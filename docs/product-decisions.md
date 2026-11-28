@@ -1,3 +1,13 @@
+## 28/11/2026 — Recuperar el expediente de moderación ya solicitado
+
+El titular muestra que Moderación → Reportes sólo presenta UUID/texto y no deja
+abrir detalle. Pide corregir ese funcionamiento. Se retoma el expediente definido
+en docs/superpowers/specs/2026-11-22-admin-report-context-design.md, cuya activación
+quedó pendiente: contenido aprobado, personas, hilo inequívoco hasta el reporte,
+historial y decisiones separadas con sus controles. La solicitud actual autoriza
+corregir y publicar este acceso; conserva los límites previos, sin sanciones de
+prueba, conversación general, cambios de métricas, dinero o nuevo APK.
+
 ## 26/11/2026 — Reportes automáticos sin pantalla de Analítica
 
 El titular pide retirar la pantalla inicial de Analítica de uso y contabilizar
