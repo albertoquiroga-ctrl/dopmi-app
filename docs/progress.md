@@ -10854,6 +10854,70 @@ completa de la política y clasificar captura nueva frente a agregado antes de
 atribuir un formato de UI a una obligación de tienda; sin añadir gates globales.
 
 
+## 28/11/2026 — Recuperar acceso al expediente de Moderación → Reportes
+
+El titular muestra el APK de Administración sin acceso al detalle. Se reprodujo
+la ausencia de Abrir expediente en la cola publicada y con RED sobre76b50607.
+Causa comprobada: el paquete de moderación preparado22/nov quedó sin activar;
+PROD aún servía0e3f3a9d y carecía de sus RPC. El APK es TWA del panel: no requiere
+otro instalador. No se retoma el contador de vistas que el titular confirmó.
+
+Integración aislada `codex/admin-report-detail-20261128`, producto
+**94bf86dbab5cce3b64769d825d63ff24617ad374**, desde76b50607 sobre analítica automática
+vigente. Recupera el expediente ya definido: reporte, publicación aprobada actual,
+personas relacionadas, conversación única ligada a la adopción hasta el corte
+del reporte e historial. Abrir no sanciona ni resuelve. Sin cambios Flutter,
+APK, avisos, dinero o referencias visuales nuevas.
+
+Revisión independiente UI/código/SQL/seguridad cerrada tras tres P2 con RED→GREEN:
+limpiar mensajes al perder autorización, recuperar foco si la cola recrea el
+botón y excluir mensajes/hilos posteriores al reporte desde transacciones
+iniciadas antes. Nuevas fechas usan clock_timestamp; históricos intactos.
+Fixture de colisiones conserva explícitamente DEFAULT now dentro de su propia
+transacción y rollback, preservando cobertura histórica tras el nuevo default.
+
+Verificación local: admin218/218 y buildPASS; SQL PostgreSQL real25/25 sinSKIP,
+con aislamiento en bases sintéticas propias y carreras reales. Suite backend
+inicial1438PASS/20SKIP/1FAIL, corregida únicamente expectativa de colisión
+temporal del fixture; dirigida22PASS/1SKIP. La suite completa se valida en la
+CI exacta[46181873330](https://github.com/albertoquiroga-ctrl/dopmi-app/actions/runs/46181873330),
+**cuatro trabajos SUCCESS** sobre94bf86db; compilación Android/iOS, analyze,
+pruebas, configuración y capturas incluidas. No hubo reset del stack ni pruebas
+sobre usuarios reales.
+
+Demo ejecutada sobre componentes reales con API y contenido ficticios:390×844,
+320×700 y1365×900; cola→Abrir expediente→detalle→chat sintético→cerrar→foco,
+sin erroresJS y diálogo dentro del viewport. Capturas revisadas. Servidor local
+propio detenido tras verificar su PID/comando; no equivale a sesión ni celular real.
+
+Backend PROD aplicado una vez **20261128194347/admin_report_context_20261128**
+tras CI web/backend SUCCESS y preflight nuevo. SQL remoto exacto al paquete
+revisado, historia78→79 y catálogo365→375; las tres modificaciones existentes son
+las previstas, estadísticas automáticas intactas. Sin acciones/lecturas/suspensiones
+reales de QA. ACL, RLS, guardas y corte legacy comprobados; Data API anónima
+401/42501. [Auditoría y mapeo de timestamps](migration-history-audit.md).
+
+**Panel publicado y verificado en producción**: Vercel
+`dpl_4PSmgEd5he2eYAC3EB5UPkbeudZB`, READY/source94bf86db/targetproduction y alias
+https://dopmi-app.vercel.app comprobados. HTTP200 y bundleindex-DJICgLoJ.js contienen
+Abrir expediente y las tres RPC nuevas; dopmi_admin_adoption_report conservado.
+La llamada anónima real sigue401/42501. Un envío, sin cambios de env ni identidad
+com.dopmi.admin; APK0.1.1(code2) carga la web y no se recompila. Cero observadores
+activos; no repetir SQL o publicación. Navegador local sin conexión y lectura
+nativa Chrome con timeout: sesión real/aceptación física pendientes. No se insiste
+en la conexión de teléfono que el titular difirió.
+
+Mini recorrido propuesto al titular: **Administración → Moderación → Reportes →
+Abrir expediente**; debe abrir diálogo con reporte/contexto y cierre accesible.
+Señal de problema: todavía UUID con resolución directa y sin botón (pantalla
+anterior), o aviso de carga/acceso fallido. Reabrir/recargar el panel para recibir
+la web nueva. El chat y las sanciones reales no se usaron como QA.
+
+Retro: el contraste temprano entre alias PROD, catálogo remoto y fuente preparada
+identificó una entrega no publicada antes de atribuir el síntoma a caché/APK.
+Se conserva ese contraste dentro del método vigente de separar implementado,
+publicado y aceptado; no agrega gates globales ni garantiza un ahorro causal.
+
 ## Reportes automáticos sin pantalla inicial — 26/11/2026
 
 Titular: quitar pantalla inicial de Analítica y registrar automáticamente el reporte.

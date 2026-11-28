@@ -956,6 +956,39 @@ prod-postflight.actual, advisors-comparison y prod-after.verified.
 Esto acredita esquema y autorización; instalación limpia, primera ficha y
 disponibilidad pública del cliente se comprueban por separado antes del piloto.
 
+## 28/11/2026 CDMX — Expediente administrativo de reportes en PROD
+
+Fuente de producto94bf86dbab5cce3b64769d825d63ff24617ad374. El archivo preparado
+20261122222843_admin_report_context.sql se integró conservando la analítica automática
+vigente; SHA256 del blob Git/LF1c82a2eb8e7d4908474b43eb52b346537cca3cee546ad80a9a4edbcfcd3bfb40.
+Aplicado una sola vez como **20261128194347 / admin_report_context_20261128**.
+No renombrar el archivo, reparar la historia ni repetir la migración.
+
+Reserva nueva exclusiva del encargo, preflight de78migraciones/365funciones y
+paquete transaccional revisado32801B, SHA256
+878a631b1d074496f8877fb5a0eb3f70bbc9001e3df21156f8630759b51b27b5.
+Bloqueo asesor y de reportes; hash transaccional conserva todos los campos
+anteriores. El backfill usa created_at real y no dispara el trigger UPDATE OF
+status de push. No resoluciones, sanciones, mensajes o reportes reales de QA.
+
+Readback: SQL remoto exacto al paquete; historia78→79 con prefijo78 idéntico.
+Funciones365→375; de las anteriores sólo cambian las tres intencionales:
+dopmi_report_content, dopmi_review_adoption y dopmi_admin_resolve_report.
+Las funciones de estadísticas y registro automático quedan idénticas. Nuevas
+tres tablas privadas con RLS y sin CRUD de anon/authenticated/service_role;
+siete helpers privados sin EXECUTE de esos roles y tres RPC públicas sólo
+authenticated, con dopmi_is_admin real. Logs/actions/suspensiones vacíos al corte.
+Reporte legacy conserva fecha y versión1; defaults futuros de hilos/mensajes
+clock_timestamp, timestamps existentes intactos y escritura directa denegada.
+Data API real: detalle anónimo rechazado HTTP401/42501, sin leer un reporte real.
+
+Delta Advisors revisado: tres INFO de [RLS privado sin políticas](https://supabase.com/docs/guides/database/database-linter?lint=0008_rls_enabled_no_policy)
+deliberados por acceso exclusivo vía RPC; tres WARN de [SECURITY DEFINER autenticado](https://supabase.com/docs/guides/database/database-linter?lint=0029_authenticated_security_definer_function_executable)
+con guardas, cutoff, ACL y pruebas negativas revisadas; índices nuevos con INFO
+de [índice aún sin uso](https://supabase.com/docs/guides/database/database-linter?lint=0005_unused_index).
+No se alteran guardas ni índices para ocultar avisos. No constituye auditoría global.
+Recibos privados: .tools/report-detail-fix-20261128/{reserved,server.verified,public.verified}.private.json.
+
 ## 26/11/2026 CDMX — Actividad automática de adopciones en PROD
 
 Fuente de producto0e3f3a9d46a90876223020a6d53f682327c8208d. Archivo

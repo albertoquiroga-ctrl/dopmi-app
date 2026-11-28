@@ -1,3 +1,24 @@
+## 28/11/2026 — Expediente de Moderación publicado
+
+Correctivo pedido por el titular al mostrar Reportes sin detalle. Continuar en
+`codex/admin-report-detail-20261128`, worktree
+`C:/Users/betoq/.codex/worktrees/dopmi-report-detail-fix`.
+Producto **94bf86dbab5cce3b64769d825d63ff24617ad374**, CI46181873330 cuatroSUCCESS.
+PROD **20261128194347/admin_report_context_20261128** aplicado una vez y leído;
+Vercel **dpl_4PSmgEd5he2eYAC3EB5UPkbeudZB** READY, aliasdopmi-app.vercel.app y
+bundleHTTP200 con Abrir expediente/RPC nuevas/estadísticas previas comprobados.
+No repetir SQL ni publicación. Sin nueva build: APK Administración0.1.1(code2)
+es TWA y recibe la web al reabrir/recargar. No cambios Flutter o dinero.
+
+Admin218PASS/buildPASS; SQLreal25/25; revisión independiente cerrada; demo
+sintética móvil/escritorio abrir→detalle→chat ficticio→cerrar/foco PASS. No se
+resolvió ni sancionó ningún reporte real. Sesión real/aceptación física pendientes:
+navegador sin conexión, Chrome nativo timeout, teléfono previamente diferido.
+Ruta propuesta: Moderación → Reportes → Abrir expediente.
+[Plan/evidencia](superpowers/plans/2026-11-22-admin-report-context.md) y última
+entrada28/nov de progress.md. No reabrir el contador confirmado por el titular ni
+absorber pendientes de otros checkouts. Referencia Irlanda d9f9aa43 sin expansión.
+
 ## Reportes automáticos sin pantalla inicial — 26/11/2026
 
 Titular: quitar pantalla inicial de Analítica y registrar automáticamente el reporte.

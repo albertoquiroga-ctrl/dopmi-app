@@ -18,8 +18,9 @@ RED/GREEN reales de esos casos; timestamps históricos y RLS de chat intactos.
 
 La aceptación genérica vieja del fixture se retiró porque sus cuentas ya aceptan
 el aviso de desarrollo vigente; no se cambia una guarda de producto para probar.
-No se resolverá el reporte real ni se ejecutarán sanciones como QA. Activación
-remota y UI publicada se comprobarán después de CI y preflight nuevos; nunca
+No se resolverá el reporte real ni se ejecutarán sanciones como QA. La nueva
+activación remota20261128194347 quedó verificada tras CI web/backend SUCCESS y
+preflight nuevo; CI46181873330 cuatroSUCCESS y UI publicada desde94bf86db. Nunca
 reutilizar una reserva, SQL ya consumido o aprobación de otro paquete.
 
 > **For agentic workers:** usar subagent-driven-development por tareas con dueños exclusivos. Root integra contratos, pruebas finales y operaciones remotas; ningún agente despliega o modifica usuarios reales.
@@ -99,15 +100,16 @@ Files: `reportModeration.ts`, `reportModeration.test.ts`, `api.ts`, gates/packag
 - [x] Pruebas RED de mapping de frontera: IDs derivados sólo por report_id, errores propagados, cursor y payload exactos de idempotencia.
 - [x] Adaptador mínimo y AdminApi; tipos compartidos congelados antes de implementación paralela.
 - [x] Revisión integrada UI/UX/código/ciberseguridad independiente y ajuste de hallazgos.
-- [ ] npm test y npm run build en apps/admin; npm test tools/verification, SQL real y CI por SHA. Sin repetir Flutter local al no cambiar móvil; gate CI obligatorio se conserva.
+- [x] npm test y npm run build en apps/admin; npm test tools/verification, SQL real y CI por SHA. Sin repetir Flutter local al no cambiar móvil; gate CI obligatorio se conserva. Fuente94bf86db, CI46181873330 cuatroSUCCESS.
 
 ## Tarea4 — Operación y comprobación (root)
 
-- [ ] Cotejar historia/defs/ACL remotos reales, incluido push; paquete SQL con preflight/reserva/postflight y recuperación sin replay.
-- [ ] Aplicar únicamente el paquete revisado al entorno autorizado, conciliar respuesta incierta antes de otra escritura; preservar servicios.
-- [ ] Publicar panel desde fuente exacta, conservar alias/env/identidad APK y verificar Vercel+UI real por separado.
-- [ ] Leer el expediente real con acceso aprobado, sin acciones de sanción/resolución. Comprobar móvil/accesibilidad con datos sintéticos y reportar límites.
-- [ ] Actualizar fuentes existentes sólo con estados materiales y recibos; aceptación del titular distinta de implementación/publicación.
+- [x] Cotejar historia/defs/ACL remotos reales, incluido push; paquete SQL con preflight/reserva/postflight y recuperación sin replay.
+- [x] Aplicar únicamente el paquete revisado al entorno autorizado, conciliar respuesta incierta antes de otra escritura; preservar servicios.
+- [x] Publicar panel desde fuente exacta, conservar alias/env/identidad APK. Vercel READY dpl_4PSmgEd5he2eYAC3EB5UPkbeudZB/source94bf86db, alias y bundleHTTP200 verificados; UI autenticada distinta y pendiente.
+- [ ] Leer el expediente real con acceso aprobado, sin acciones de sanción/resolución. Bloqueado externamente: navegador sin conexión y Chrome nativo timeout; no asumir acceso por SQL de servicio.
+- [x] Comprobar móvil/accesibilidad con datos sintéticos y reportar límites: tres viewports, abrir/chat ficticio/cerrar/foco PASS, capturas revisadas.
+- [x] Actualizar fuentes existentes sólo con estados materiales y recibos; aceptación del titular distinta de implementación/publicación.
 
 ## Evidencia intermedia
 
