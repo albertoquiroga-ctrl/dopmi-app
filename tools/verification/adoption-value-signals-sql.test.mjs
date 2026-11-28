@@ -300,6 +300,10 @@ test('a queued duplicate contact and message each create exactly one row and one
 });
 
 test('reply detection uses persisted server markers even when every message has the same timestamp', async () => {
+  // Force the historical timestamp collision explicitly. New production rows
+  // use insertion time; this regression must still cover older equal timestamps.
+  // The fixture transaction rolls this temporary default back after the test.
+  await db.exec('reset role; alter table public.dopmi_messages alter column created_at set default now();');
   const postId = await post();
   await actor(adopter);
   const thread = await value('select public.dopmi_start_thread($1) value', [postId]);
