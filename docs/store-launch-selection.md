@@ -46,11 +46,13 @@ producto calificado. [Tabla de comisiones](https://afiliados.amazon.com.mx/help/
 ## Fotos y salida a Amazon
 
 El botón «Ver producto en Amazon México» abre la ficha `/dp/ASIN` de la
-presentación seleccionada con el identificador `albertoquir0f-20`. La ficha
-incluye el aviso de afiliación. Los precios y la disponibilidad se consultan
-en Amazon. Dog Chow Complete 22.7 kg, Pedigree Balance Natural seco y Whiskas
-Esterilizados seco quedaron fuera de este corte al no localizar sus fichas
-exactas. [Formato de enlaces de Afiliados México](https://afiliados.amazon.com.mx/welcome/topic/tools).
+presentación seleccionada con el identificador `dopmi0b-20` en el código
+actualizado. Las versiones anteriores conservan `albertoquir0f-20` hasta
+actualizar la app. La ficha incluye el aviso de afiliación. Los precios y la
+disponibilidad se consultan en Amazon. Dog Chow Complete 22.7 kg, Pedigree
+Balance Natural seco y Whiskas Esterilizados seco quedaron fuera de este
+corte al no localizar sus fichas exactas.
+[Formato de enlaces de Afiliados México](https://afiliados.amazon.com.mx/welcome/topic/tools).
 
 Fotos de la vista de prueba, de `foodless`, `detrumpezvous` y colaboradores
 de Open Pet Food Facts. Los créditos individuales están en el código y en las fichas. Los JPG

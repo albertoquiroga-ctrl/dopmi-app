@@ -223,7 +223,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(
         opened.single.toString(),
-        'https://www.amazon.com.mx/dp/B0D8LZRS6H?tag=albertoquir0f-20',
+        'https://www.amazon.com.mx/dp/B0D8LZRS6H?tag=dopmi0b-20',
       );
       await tester.tap(collar);
       await tester.pumpAndSettle();
@@ -326,7 +326,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(
       opened.single.toString(),
-      'https://www.amazon.com.mx/dp/B00DUAMJDS?tag=albertoquir0f-20',
+      'https://www.amazon.com.mx/dp/B00DUAMJDS?tag=dopmi0b-20',
     );
   }, variant: amazonStoreModes);
 
