@@ -7,6 +7,7 @@ import 'package:dopmi_mobile/features/identity/experience_controller.dart';
 import 'package:dopmi_mobile/features/identity/identity_controller.dart';
 import 'package:dopmi_mobile/features/identity/identity_repository.dart';
 import 'package:dopmi_mobile/features/rescue/rescue_repository.dart';
+import 'package:dopmi_mobile/features/rescue/rescuer_home_screen.dart';
 import 'package:dopmi_mobile/features/store/store_promotion.dart';
 import 'package:dopmi_mobile/features/store/store_repository.dart';
 import 'package:dopmi_mobile/features/store/store_screen.dart';
@@ -18,13 +19,17 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'community_test.dart' show FakeCommunity;
 import 'fake_identity_repository.dart';
 import 'rescue_test.dart' show FakeRescue;
+import 'rescuer_home_screen_test.dart' show HomeRescue;
 import 'store_screen_test.dart' show StoreFake;
 
-const _copy = 'Explora alimento para perros y gatos.';
+const _copy =
+    'Las comisiones de compras elegibles en Amazon ayudan a sostener Dopmi '
+    'y conectar a tus mascotas y las de la comunidad con adoptantes.';
 
 Future<ProviderContainer> startRescuerStore(
   WidgetTester tester, {
   StoreFake? store,
+  RescueRepository? rescue,
   bool mismatchedActor = false,
   bool large = false,
 }) async {
@@ -59,7 +64,7 @@ Future<ProviderContainer> startRescuerStore(
     overrides: [
       identityRepositoryProvider.overrideWithValue(identity),
       communityRepositoryProvider.overrideWithValue(FakeCommunity()),
-      rescueRepositoryProvider.overrideWithValue(FakeRescue()),
+      rescueRepositoryProvider.overrideWithValue(rescue ?? FakeRescue()),
       storeRepositoryProvider.overrideWithValue(repository),
       if (mismatchedActor)
         storeActorProvider.overrideWith((ref) => Stream.value('other')),
@@ -81,15 +86,10 @@ Future<ProviderContainer> startRescuerStore(
 }
 
 Future<void> openRescuerStore(WidgetTester tester) async {
-  await tester.scrollUntilVisible(
-    find.text('Tienda de croquetas'),
-    350,
-    scrollable: find.byType(Scrollable).first,
-  );
-  await tester.ensureVisible(find.text('Ver más'));
+  await tester.ensureVisible(find.text('Explorar Tienda'));
   await tester.pumpAndSettle();
-  expect(find.text('Ver más').hitTestable(), findsOneWidget);
-  await tester.tap(find.text('Ver más'));
+  expect(find.text('Explorar Tienda').hitTestable(), findsOneWidget);
+  await tester.tap(find.text('Explorar Tienda'));
   await tester.pumpAndSettle();
   expect(find.byType(StoreScreen), findsOneWidget);
 }
@@ -106,6 +106,36 @@ void expectRescuerNavigation(WidgetTester tester) {
 
 void main() {
   final enabledBuild = !adoptionOnlyBuild || storeAmazonAvailable;
+  testWidgets('Store is visible below the greeting without scrolling', (
+    tester,
+  ) async {
+    await startRescuerStore(tester);
+    expect(find.text('Explorar Tienda').hitTestable(), findsOneWidget);
+    expect(find.text(_copy), findsOneWidget);
+    expect(find.byType(StorePromotion), findsOneWidget);
+    expect(
+      tester.getTopLeft(find.byType(StorePromotion)).dy,
+      greaterThan(tester.getBottomLeft(find.byType(RescuerGreeting)).dy),
+    );
+    expect(
+      tester.getBottomLeft(find.byType(StorePromotion)).dy,
+      lessThanOrEqualTo(
+        tester.getTopLeft(find.byType(RescuerHomeDashboard)).dy,
+      ),
+    );
+    expect(tester.takeException(), isNull);
+  }, skip: !enabledBuild);
+
+  testWidgets('Store remains available when the home dashboard fails', (
+    tester,
+  ) async {
+    await startRescuerStore(tester, rescue: HomeRescue()..failLoad = true);
+    expect(find.text('Explorar Tienda').hitTestable(), findsOneWidget);
+    await openRescuerStore(tester);
+    expectRescuerNavigation(tester);
+    expect(tester.takeException(), isNull);
+  }, skip: !enabledBuild);
+
   testWidgets(
     'rescuer home opens shared Store and Back retains home and five tabs',
     (tester) async {
@@ -122,7 +152,7 @@ void main() {
       container.read(routerProvider).pop();
       await tester.pumpAndSettle();
       expect(container.read(routerProvider).state.uri.path, '/rescuer');
-      expect(find.text('Tienda de croquetas'), findsOneWidget);
+      expect(find.text('Tienda Dopmi'), findsOneWidget);
       expect(find.text(_copy), findsOneWidget);
       expectRescuerNavigation(tester);
       expect(tester.takeException(), isNull);
@@ -164,10 +194,8 @@ void main() {
         store: store,
         mismatchedActor: state == 'mismatched',
       );
-      await tester.drag(find.byType(Scrollable).first, const Offset(0, -2500));
-      await tester.pumpAndSettle();
-      expect(find.text('Tienda de croquetas'), findsNothing);
-      expect(find.text('Ver más'), findsNothing);
+      expect(find.text('Tienda Dopmi'), findsNothing);
+      expect(find.text('Explorar Tienda'), findsNothing);
       expect(tester.takeException(), isNull);
     });
   }
@@ -176,10 +204,8 @@ void main() {
     tester,
   ) async {
     await startRescuerStore(tester);
-    await tester.drag(find.byType(Scrollable).first, const Offset(0, -2500));
-    await tester.pumpAndSettle();
     expect(find.byType(StorePromotion), findsNothing);
-    expect(find.text('Tienda de croquetas'), findsNothing);
+    expect(find.text('Tienda Dopmi'), findsNothing);
   }, skip: enabledBuild);
 
   testWidgets('rescuer banner remains reachable at 320px and 200% text', (
@@ -187,16 +213,16 @@ void main() {
   ) async {
     await startRescuerStore(tester, large: true);
     await tester.scrollUntilVisible(
-      find.text('Tienda de croquetas'),
+      find.text('Tienda Dopmi'),
       350,
       scrollable: find.byType(Scrollable).first,
     );
     expect(find.text(_copy), findsOneWidget);
-    await tester.ensureVisible(find.text('Ver más'));
+    await tester.ensureVisible(find.text('Explorar Tienda'));
     await tester.pumpAndSettle();
-    expect(find.text('Ver más').hitTestable(), findsOneWidget);
+    expect(find.text('Explorar Tienda').hitTestable(), findsOneWidget);
     expect(tester.takeException(), isNull);
-    await tester.tap(find.text('Ver más'));
+    await tester.tap(find.text('Explorar Tienda'));
     await tester.pumpAndSettle();
     expect(find.byType(StoreScreen), findsOneWidget);
     expectRescuerNavigation(tester);

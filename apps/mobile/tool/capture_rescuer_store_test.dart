@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:dopmi_mobile/app.dart';
+import 'package:dopmi_mobile/features/rescue/rescuer_home_screen.dart';
 import 'package:dopmi_mobile/features/store/store_promotion.dart';
 import 'package:dopmi_mobile/features/store/store_repository.dart';
 import 'package:dopmi_mobile/features/store/store_review_repository.dart';
@@ -63,7 +64,9 @@ void main() {
     final name = large ? '320x640-text200' : '390x844';
     testWidgets('capture rescuer Home and shared Store $name', (tester) async {
       await _loadFonts(tester);
-      final out = Directory('../../.tools/qa-rescuer-store-20261124/visual');
+      final out = Directory(
+        '../../.tools/rescuer-store-banner-20261201/visual',
+      );
       await tester.runAsync(() => out.create(recursive: true));
       final container = await startRescuerStore(
         tester,
@@ -81,19 +84,28 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await tester.scrollUntilVisible(
-        find.text('Tienda de croquetas'),
-        350,
-        scrollable: find.byType(Scrollable).first,
+      final homeScroll = tester.state<ScrollableState>(
+        find.byType(Scrollable).first,
       );
-      await tester.ensureVisible(find.byType(StorePromotion));
+      expect(homeScroll.position.pixels, 0);
+      expect(find.byType(StorePromotion), findsOneWidget);
+      expect(find.byType(RescuerGreeting).hitTestable(), findsOneWidget);
+      expect(find.text('Tienda Dopmi').hitTestable(), findsOneWidget);
+      expect(
+        tester.getTopLeft(find.byType(StorePromotion)).dy,
+        greaterThan(tester.getBottomLeft(find.byType(RescuerGreeting)).dy),
+      );
+      if (!large) {
+        expect(find.text('Explorar Tienda').hitTestable(), findsOneWidget);
+      }
       expectRescuerNavigation(tester);
+      // Capture the first viewport before moving to the action at large text.
       await _capture(tester, key, '${out.path}/rescuer-home-$name.png');
 
       if (large) {
-        await tester.ensureVisible(find.text('Ver más'));
+        await tester.ensureVisible(find.text('Explorar Tienda'));
         await tester.pumpAndSettle();
-        expect(find.text('Ver más').hitTestable(), findsOneWidget);
+        expect(find.text('Explorar Tienda').hitTestable(), findsOneWidget);
         await _capture(
           tester,
           key,

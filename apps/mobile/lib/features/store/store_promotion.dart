@@ -127,7 +127,7 @@ class _RescuerStoreCard extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              preview ? 'Vista previa de Tienda' : 'Tienda de croquetas',
+              preview ? 'Vista previa de Tienda' : 'Tienda Dopmi',
               style: const TextStyle(
                 color: DopmiTokens.ink,
                 fontSize: 17,
@@ -138,7 +138,8 @@ class _RescuerStoreCard extends StatelessWidget {
             Text(
               preview
                   ? 'Catálogo TEST privado. No permite compras reales.'
-                  : 'Explora alimento para perros y gatos.',
+                  : 'Las comisiones de compras elegibles en Amazon ayudan a sostener Dopmi '
+                        'y conectar a tus mascotas y las de la comunidad con adoptantes.',
               style: const TextStyle(
                 color: DopmiTokens.muted,
                 fontSize: 12,
@@ -158,7 +159,7 @@ class _RescuerStoreCard extends StatelessWidget {
                 children: [
                   Flexible(
                     child: Text(
-                      'Ver más',
+                      'Explorar Tienda',
                       style: TextStyle(
                         color: Colors.white,
                         fontWeight: FontWeight.w700,

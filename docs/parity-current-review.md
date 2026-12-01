@@ -1,3 +1,27 @@
+## 1/dic/2026 — Banner de Tienda arriba de Inicio Rescatista
+
+Encargo acotado del titular sobre base documental312e72d3/producto3363437f;
+Irlanda d9f9aa43 congelado. Se mueve la entrada existente debajo del saludo,
+fuera de la carga del tablero, con explicación de comisiones elegibles y CTA
+«Explorar Tienda». Abre la misma Tienda y conserva modo/cinco pestañas Rescatista.
+No duplica tarjetas, catálogo o rutas; no promete tiempos ni prioridad de adopción.
+
+Implementado: dos archivos de UI. Verificado: regresión inicial roja;11PASS/1SKIP
+en perfil PROD/adopciones/Amazon y48PASS de configuración. Revisión independiente
+estática: corregido P2 del test de gates para comprobar ausencia sin desplazar.
+Análisis sin incidencias; capturador2PASS/cincoPNG de widgets reales con actor
+sintético. Revisión independiente estática/visual cerrada sin P1/P2: CTA visible
+desde el inicio390px y alcanzable320px/200%, misma Tienda/cinco acciones. No son
+pruebas de teléfono, red ni fotos remotas. CI exacta por enlazar;
+publicación/instalación/aceptación nuevas no acreditadas.
+Samsung conectado leído únicamente para versión:2.3.13(454),
+prueba cerrada de Meta, que se conserva. Una versión interna superior podría
+reemplazarla en ese equipo y requiere coordinar el orden de QA.
+
+[Plan y alcance](superpowers/plans/2026-12-01-rescuer-home-store-banner.md).
+Capturas de App Store continúan pendientes del regreso del acceso manual Apple,
+paquete ya preparado en la rama codex/appstore-screenshots-20261125; sin publicación.
+
 ## 24/nov — Tutorial inicial de swipe pedido por el titular
 
 Corrección posterior al primer freeze: CI45462196838 detectó tres regresiones

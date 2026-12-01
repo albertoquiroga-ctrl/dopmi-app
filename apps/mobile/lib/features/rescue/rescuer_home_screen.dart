@@ -62,6 +62,8 @@ class RescueHomeScreen extends ConsumerWidget {
                         ),
                       ),
                       const SizedBox(height: 4),
+                      if (!adoptionOnlyBuild || storeAmazonAvailable)
+                        const StorePromotion.rescuer(),
                       Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 2),
                         child: LiveSection<Json>(
@@ -372,11 +374,6 @@ class _RescuerHomeDashboardState extends ConsumerState<RescuerHomeDashboard> {
             );
           },
         ),
-        if (!adoptionOnlyBuild || storeAmazonAvailable) ...[
-          const SizedBox(height: 20),
-          const SizedBox(height: 20),
-          const StorePromotion.rescuer(),
-        ],
       ],
     );
   }

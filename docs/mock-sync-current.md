@@ -1,3 +1,19 @@
+## 1/dic/2026 — Banner destacado de Tienda en Inicio Rescatista
+
+Continuar en codex/rescuer-home-store-banner-20261201, checkout
+candidate-git-20261014-public-profile-share. Base312e72d3/producto3363437f;
+referencia Irlanda d9f9aa43 congelada. Tarjeta existente bajo saludo, mensaje de
+comisiones elegibles y acceso a la misma Tienda sin cambiar el modo. Gates,
+SiteStripe, consentimientos y prueba cerrada454 conservados. Implementado;
+11PASS/1SKIP PROD/Amazon y48PASS configuración, analyze limpio; capturador2PASS,
+cincoPNG. Revisión independiente estática/visual sin P1/P2 tras corregir los
+tests de gates. CI exacta por enlazar; sin build ni publicación nueva.
+Samsung leído2.3.13(454): coordinar su QA antes de reemplazar por un interno mayor.
+Detalle en [parity-current-review.md](parity-current-review.md) y
+[plan](superpowers/plans/2026-12-01-rescuer-home-store-banner.md). No absorber PR8
+draft de medición de salidas ni reabrir Moderación/SQL. Capturas públicas App
+Store siguen esperando retorno de acceso manual, sin cambios publicados.
+
 ## 28/11/2026 — Expediente de Moderación publicado
 
 Correctivo pedido por el titular al mostrar Reportes sin detalle. Continuar en

@@ -10979,3 +10979,31 @@ ciclo de vida de Meta desactivados. Guardián y Stripe quedaron desactivados.
 Al cerrar la verificación del artefacto quedaron pendientes la instalación del
 454 en el Samsung, las dos acciones con consentimiento y sus recepciones en
 el panel de Meta.
+
+## 2026-12-01 · Banner de Tienda arriba de Inicio Rescatista
+
+Rama `codex/rescuer-home-store-banner-20261201` desde312e72d3/producto3363437f,
+con SiteStripec6a6c609 y referencia Irlanda d9f9aa43 congelada. Se mueve la
+tarjeta existente bajo el saludo y fuera de la carga del tablero; explica las
+comisiones elegibles y abre la misma Tienda mediante «Explorar Tienda», conservando
+modo/cinco pestañas, gates, preview TEST, enlaces y consentimientos. Sin promesas
+de rapidez, prioridad o aportes individuales; sin SQL, pagos ni servicios nuevos.
+
+Regresión inicial roja;11PASS/1SKIP con perfil PROD/adopciones/Amazon;48PASS de
+configuración; analyze sin incidencias; capturador2PASS/cincoPNG. La primera
+invocación amplia ejecutó51 pruebas correctas y1SKIP pero terminó fallida por
+pedir un archivo de prueba inexistente; no se atribuye a un defecto de producto.
+La revisión independiente corrigió un P2 en los tests de gates (comprobar ausencia
+en scroll cero) y cerró código/UI/UX/seguridad sin P1/P2. Capturas de widgets reales
+con datos sintéticos y catálogo local; no acreditan teléfono/red/fotos remotas.
+
+CI exacta por enlazar; ninguna nueva build ni publicación. GETs de distribución
+confirmaron internos Android452/iOS453 desdec6a6c609, y prueba cerrada Samsung454
+desde3363437f. ADB sólo leyó que el Samsung está en2.3.13(454); no se interrumpió
+su QA de Meta. Publicar un interno mayor puede reemplazar esa versión en testers
+de ambas pistas: se consultó el orden al titular. Capturas públicas App Store
+siguen pendientes del acceso manual Apple, sin subidas ni envío.
+
+[Plan/evidencia](superpowers/plans/2026-12-01-rescuer-home-store-banner.md),
+matriz en parity-current-review.md y capturas privadas en
+`.tools/rescuer-store-banner-20261201/visual`.
