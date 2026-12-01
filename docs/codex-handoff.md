@@ -2,6 +2,16 @@
 
 ## Arranque vigente — atribución y restauraciones, 20/11/2026
 
+**Operación autónoma autorizada 30nov:** leer [guía diaria](campaign-autonomous-operations.md),
+[reporte vigente](campaign-autonomous-report.md) y [hipótesis](campaign-hypotheses.json).
+Seguimiento diario 10:00 CDMX ACTIVE en este chat, con análisis semanal los lunes;
+programación guardada/readback, primera ejecución programada aún no comprobada.
+Servidor30nov20:33CDMX: dos primeras fichas enviadas/aprobadas ligadas a enlaces
+no QA (una p60/R1, otra ola3/R3); cero fuentes maduras 336 h. No ganador ni comparación
+pagada validada. Continúan 104 envíos documentados; este corte no añadió comentarios.
+Los ceros de25nov inferiores son históricos. Conservar saldo de28 en ola3 sin cambiar
+mensajes/asignaciones. Autonomía de marketing no habilita gasto, SDKs o builds nuevos.
+
 Actualización25nov12:55CDMX: [tercera ola y diagnóstico de conversión](campaign-placement-wave3.md).
 Se añadieron13 comentarios con prueba propia visible:6personal/7DopMi,8gatos/5perros.
 Ola3 suma20envíos,5porbrazo,10poridentidad,12gatos/8perros;28tokens sin asignar.

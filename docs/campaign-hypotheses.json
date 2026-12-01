@@ -9,7 +9,7 @@
   "hypotheses": [
     {
       "id": "H01",
-      "priority": 1,
+      "priority": 2,
       "status": "active_exploratory",
       "question": "¿Ofrecer orientación para publicar consigue más primeras fichas que explicar el beneficio de difusión?",
       "contrast": "Ola3: support v2 R2/R4 frente a control v1 R1/R3",
@@ -20,7 +20,7 @@
     },
     {
       "id": "H02",
-      "priority": 2,
+      "priority": 3,
       "status": "active_exploratory",
       "question": "¿La invitación desde el perfil personal consigue más fichas por recurso que desde DopMi?",
       "contrast": "Personal frente a DopMi dentro de cada cohorte, con mensaje y reclutamiento preservados",
@@ -30,33 +30,48 @@
     },
     {
       "id": "H03",
-      "priority": 3,
+      "priority": 4,
       "status": "planned_not_launched",
       "question": "¿Una vista previa neutral o congruente con la mascota reduce confusión y aumenta primeras fichas?",
       "contrast": "Preview actual frente a preview congruente en rutas nuevas con transporte idéntico",
-      "requirements": ["Diseño y registro previo de una cohorte nueva", "Rutas y transporte verificados", "Preview realmente observado en Facebook", "Privacidad y enlaces históricos conservados"],
+      "requirements": [
+        "Diseño y registro previo de una cohorte nueva",
+        "Rutas y transporte verificados",
+        "Preview realmente observado en Facebook",
+        "Privacidad y enlaces históricos conservados"
+      ],
       "nextAction": "Preparar propuesta y validación técnica sin alterar previews de enlaces activos",
       "evidence": "Comprobante019-R1 de25nov muestra una vista previa genérica de perro en un caso de gato; observación de interfaz, no un efecto demostrado",
       "decision": "Pendiente de lanzamiento; no atribuirle todavía pérdidas de conversión"
     },
     {
       "id": "H04",
-      "priority": 4,
+      "priority": 5,
       "status": "planned_not_launched",
       "question": "¿Una invitación breve consigue más primeras fichas con menos orientación que los pasos actuales?",
       "contrast": "Una sola redacción breve frente a control, con la misma oferta, afiliación, CTA y enlace",
-      "requirements": ["Cohorte nueva y asignación previa", "Mantener medible el acceso por enlace", "Conservar un control concurrente"],
+      "requirements": [
+        "Cohorte nueva y asignación previa",
+        "Mantener medible el acceso por enlace",
+        "Conservar un control concurrente"
+      ],
       "nextAction": "Redactar y congelar una comparación cuando termine la preparación de la prueba prioritaria",
       "evidence": "No se ha probado esta comparación",
       "decision": "Pendiente; no prometer tiempos de publicación sin medirlos"
     },
     {
       "id": "H05",
-      "priority": 5,
+      "priority": 1,
       "status": "measurement_required",
       "question": "¿Los comentarios a rescatistas consiguen más primeras fichas válidas por recurso total que Meta o Google pagados?",
       "contrast": "Benchmark concurrente por canal con primera ficha, calidad, horas, gasto, SO y ventanas comparables; causalidad requiere experimento adicional",
-      "requirements": ["Acceso autorizado a métricas existentes de Meta/Google", "Resultado de primera ficha común y deduplicado", "Cobertura por SO y ventanas verificadas", "Horas/gasto conocidos o desconocidos explícitos", "Autorización específica antes de modificar anuncios o gasto"],
+      "requirements": [
+        "Acceso autorizado a métricas existentes de Meta/Google",
+        "Resultado de primera ficha común y deduplicado",
+        "Cobertura por SO y ventanas verificadas",
+        "Horas/gasto conocidos o desconocidos explícitos",
+        "Autorización específica antes de modificar anuncios o gasto"
+      ],
       "nextAction": "Auditar señal pagada y preparar comparación; Instagram y acceso por bio esperan medición equivalente",
       "evidence": "Dos primeras fichas aprobadas observadas mediante enlaces orgánicos; no hay benchmark pagado verificado en este corte",
       "decision": "No comparable todavía; no hay canal ganador"

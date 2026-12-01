@@ -2,7 +2,10 @@
 
 Actualizado: **30/11/2026 20:33 CDMX** (01/12/2026 02:33 UTC).
 Reglas del seguimiento: [operación autónoma](campaign-autonomous-operations.md).
-La programación se verificará separadamente; este reporte acredita la consulta.
+Programación guardada y leída de vuelta: **ACTIVE**, todos los días a las 10:00
+en este chat; los lunes incorpora revisión semanal. ID operativo:
+`dopmi-experimentar-y-captar-rescatistas`. Todavía no se acredita su primera
+ejecución programada; la consulta inferior se hizo durante la configuración.
 
 ## Resultado observado
 
@@ -41,6 +44,25 @@ los ledgers privados. No se publicaron comentarios adicionales en esta revisión
   un benchmark concurrente de primera ficha verificado.
 - Minutos y costos históricos no están medidos: no calcular un CPA total con
   ceros supuestos, ni usar instalaciones o respuestas como primeras fichas.
+
+## Contexto pagado recuperado
+
+Se leyeron los cierres del chat «Revisar campañas de Google y Facebook» del
+24nov, hasta las 15:48 CDMX. Son evidencia reportada en ese chat, **no una nueva
+consulta de Meta/Google al 30nov**:
+
+- Google Ads reportó 141 conversiones de Google Play del 17–23nov. Miden
+  instalaciones atribuidas, no las primeras fichas del experimento orgánico.
+- Cuatro campañas Meta revisadas reportaron $773.72 MXN del 17–23nov e
+  instalaciones atribuidas «—». No son cero descargas ni el gasto completo de
+  la cuenta; ese gasto no se combina con las fichas orgánicas para calcular CPA.
+- La reparación de señales de instalación/apertura y Analytics se reportó
+  implementada, con publicación y recepción real pendientes. El siguiente ciclo
+  debe comprobar el estado posterior antes de usar esa señal o sugerir activación.
+
+Se recuperó este contexto sólo en lectura, sin enviar instrucciones al otro chat
+ni cambiar campañas. La prioridad de comparación pagada es verificar primero
+objetivos, cobertura, recepción y deduplicación de **primeras fichas**.
 
 ## Próxima ejecución
 

@@ -144,6 +144,10 @@ ficha y calidad, período/mercado/SO y cobertura compatibles. Leer campañas
 existentes cuando haya acceso autorizado y guardar IDs/fechas/fuente de las
 métricas privadamente; no sumar conversiones de paneles con el servidor ni
 suponer que un SDK, instalación o evento Contact representa un publicador.
+Reutilizar contexto pertinente del chat de campañas en lectura, con fecha y fuente;
+un cierre de otro chat no es una consulta actual del proveedor ni autorización
+para enviarle instrucciones o activar sus cambios. La revisión de la señal pagada
+se prepara en paralelo a los contactos vigentes, sin esperar a terminar pruebas de copy.
 
 `CPA_total = (gasto + horas × valor_hora + costos_operativos) / primeras_fichas`
 

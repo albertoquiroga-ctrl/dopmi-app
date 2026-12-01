@@ -10380,3 +10380,46 @@ automática. Sin build móvil, despliegue, registro repetido, DDL ni gasto.
 LedgerSHA8a00d897…; respaldo privado wave3-20261125-geo-private de59archivos,
 copias cotejadas, manifiestoSHA1e90a522…; ledgers60/24 intactos. Sin datos reales enGit.
 [Protocolo y relevo](campaign-placement-wave3.md).
+
+### 30/11/2026 — Seguimiento autónomo programado y dos primeras fichas aprobadas
+
+Titular pide programar comentarios, mejora continua y creación/validación autónoma
+de hipótesis para aprender qué canales/mensajes consiguen publicadores. Se preparó
+la [guía operativa](campaign-autonomous-operations.md), [reporte](campaign-autonomous-report.md)
+y [registro de cinco hipótesis](campaign-hypotheses.json), con revisión independiente
+sin P1/P2. Se preservan asignaciones/textos deola3, lectura pagada sin cambios de gasto,
+QA física pendiente, versión reciente, privacidad y consentimientos. No cambio móvil,
+landing, registro de campañas, SDK, anuncio ni presupuesto en esta configuración.
+
+SELECTPROD01dic02:33:19.758133UTC/30nov20:33CDMX: noQA p60 yola3 tienen cada una
+1fuente Android consentida retenida,1primera ficha enviada,1aprobada y1ficha total;
+ola2 yQA cero. Desglose por token02:33:41.315683UTC cotejado con ledgers: p60/R1/
+personal v1 yola3/R3/DopMi/control v1, ambos enlaces en posts de perros. No se leyó
+identidad privada de publicadores ni contenido de mensajes; enlace no identifica
+a la autora contactada. Las primeras fichas/aprobaciones ocurrieron27nov.
+0fuentes maduras336h, ambas desde clics27nov, maduran11dic; sin ganador ni causalidad.
+Los104comentarios previos no se revisitaron en Facebook y no hubo nuevos envíos.
+Ola3 mantiene20envíos y28reservas. No conteos verificados de clics/descargas,
+benchmark pagado ni minutos/costos históricos; no completar esos huecos con ceros.
+
+Creado y comprobado ACTIVE por recibo, vista de app y archivo local el seguimiento
+`dopmi-experimentar-y-captar-rescatistas`: heartbeat de este mismo chat,
+diario10:00CDMX, con análisis más profundo los lunes dentro del mismo proceso.
+Primera ejecución programada aún no verificada; depende de equipo/app y accesos.
+Las ocho rutinas previas encontradas están PAUSED y permanecieron intactas.
+No se creó un segundo escritor concurrente para los ledgers. Cada ejecución
+revisa cortes vencidos72h/7d como tardíos, métricas, hasta4bloques completos/16casos
+pertinentes sin cuota mínima, minutos activos y una próxima comparación preparada.
+No adapta brazos activos, reinicia fixtures, persigue p<.05 ni promete significancia.
+
+Recibos privados en autonomous-marketing-20261130 fuera deGit. Se corrigió una
+referencia privada de screening que decía7/R2 cuando el ledger acredita6/R3;
+razón original conservada y fecha de corrección añadida, sin cambiar asignaciones,
+hashes de ledgers ni el respaldo25nov. Los cortes históricos quedan conservados.
+
+Contexto pagado obtenido sólo en lectura del chat de campañas, cierres24nov13:12/
+15:48CDMX: Google141conversionesPlay17–23nov y4campañasMeta revisadas$773.72MXN
+con instalaciones«—». Son instalaciones/gasto histórico reportado, no primeras
+fichas, cero descargas ni consulta actual30nov. Reparación de señales se reportaba
+implementada pero publicación/recepción real pendiente; verificar estado posterior.
+No se enviaron mensajes al chat ni se asumió permiso para gasto/activación.
