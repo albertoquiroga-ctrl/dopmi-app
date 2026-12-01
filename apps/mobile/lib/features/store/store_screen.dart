@@ -1979,6 +1979,9 @@ class _StoreCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final product = group.primary;
     final ages = product.species == 'cat' ? _storeCatAgeLabels : storeAgeLabels;
+    final ageLabel = product.age == storeAllLifeStages
+        ? 'Todas las etapas'
+        : ages[product.age] ?? product.age;
     final grouped = _hasStoreFamily(group);
     final flavors = group.variants
         .map((option) => option.flavor)
@@ -2052,7 +2055,7 @@ class _StoreCard extends StatelessWidget {
                 runSpacing: 4,
                 children: [
                   Text(
-                    ages[product.age] ?? product.age,
+                    ageLabel,
                     style: const TextStyle(
                       fontSize: 12,
                       color: DopmiTokens.muted,

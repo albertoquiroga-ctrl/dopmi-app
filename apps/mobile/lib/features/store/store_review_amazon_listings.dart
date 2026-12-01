@@ -229,6 +229,16 @@ const storeReviewAmazonListings = <String, StoreReviewAmazonListing>{
     'https://m.media-amazon.com/images/I/71SvkbQq+lL._AC_SY300_SX300_QL70_ML2_.jpg',
     productUrl: 'https://www.amazon.com.mx/dp/B087F5L54Q?&linkCode=ll2&tag=dopmi0b-20&linkId=634effd06319f8a670599088ad4a595a&ref_=as_li_ss_tl',
   ),
+  'kirkland-mature-dog-0-18100': StoreReviewAmazonListing(
+    'B077M4LJ8Z',
+    'https://m.media-amazon.com/images/I/61Q05Je3OxL._AC_SL1000_.jpg',
+    productUrl: 'https://www.amazon.com.mx/dp/B077M4LJ8Z?&linkCode=ll2&tag=dopmi0b-20&linkId=a46f3d06b93572b79ca423cb8583aae9&ref_=as_li_ss_tl',
+  ),
+  'kirkland-natures-domain-0-15870': StoreReviewAmazonListing(
+    'B07BCQNR3N',
+    'https://m.media-amazon.com/images/I/31EhZFcptML.jpg',
+    productUrl: 'https://www.amazon.com.mx/dp/B07BCQNR3N?&linkCode=ll2&tag=dopmi0b-20&linkId=0e72843c1b16b2172da4a3f2028457ed&ref_=as_li_ss_tl',
+  ),
   'nupec-adult-small-0-2000': StoreReviewAmazonListing(
     'B0153V49XO',
     'https://m.media-amazon.com/images/I/51GzI9iM+FL._AC_SL1000_.jpg',

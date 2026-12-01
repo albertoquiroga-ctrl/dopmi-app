@@ -124,6 +124,30 @@ final storeReviewProducts = <StoreProduct>[
     ],
   ),
   ..._family(
+    id: 'kirkland-mature-dog',
+    brand: 'Kirkland Signature',
+    name: 'Mature Dog',
+    species: 'dog',
+    age: 'senior',
+    searchAlias: 'Costco',
+    sizes: ['small', 'medium', 'large'],
+    recipes: [
+      ('Pollo, arroz y huevo', [18.1]),
+    ],
+  ),
+  ..._family(
+    id: 'kirkland-natures-domain',
+    brand: 'Kirkland Signature',
+    name: 'Nature’s Domain',
+    species: 'dog',
+    age: storeAllLifeStages,
+    searchAlias: 'Costco',
+    sizes: ['small', 'medium', 'large'],
+    recipes: [
+      ('Salmón y camote', [15.87]),
+    ],
+  ),
+  ..._family(
     id: 'pedigree-adult',
     brand: 'Pedigree',
     name: 'Adulto',
@@ -355,6 +379,7 @@ Iterable<StoreProduct> _family({
   required String name,
   required String species,
   required String age,
+  String? searchAlias,
   List<String> sizes = const [],
   required List<(String?, List<double>)> recipes,
 }) sync* {
@@ -375,6 +400,7 @@ Iterable<StoreProduct> _family({
         familyId: id,
         familyName: name,
         flavor: flavor,
+        searchAlias: searchAlias,
       );
     }
   }

@@ -11,6 +11,8 @@ import 'store_review_amazon_listings.dart';
 import 'store_review_catalog.dart';
 import 'store_review_repository.dart';
 
+const storeAllLifeStages = 'all';
+
 class StoreProduct {
   const StoreProduct({
     required this.id,
@@ -26,6 +28,7 @@ class StoreProduct {
     this.familyId,
     this.familyName,
     this.flavor,
+    this.searchAlias,
     this.sizes = const [],
   });
   factory StoreProduct.fromJson(Map<String, dynamic> value) => StoreProduct(
@@ -50,7 +53,7 @@ class StoreProduct {
   final String id, name, brand, species, age, size, imageUrl, merchantName;
   final double weightKg;
   final String? assetKey;
-  final String? familyId, familyName, flavor;
+  final String? familyId, familyName, flavor, searchAlias;
   final List<String> sizes;
 }
 
@@ -357,7 +360,9 @@ List<StoreProduct> filterStoreProducts(
       .where(
         (item) =>
             item.species == species &&
-            (age == null || item.age == age) &&
+            (age == null ||
+                item.age == age ||
+                item.age == storeAllLifeStages) &&
             (size == null || item.size == size || item.sizes.contains(size)) &&
             (brands.isEmpty || brands.contains(item.brand)) &&
             (flavor == null || item.flavor == flavor) &&
@@ -421,6 +426,7 @@ bool _matchesStoreQuery(StoreProduct product, Iterable<String> terms) {
   final grams = '${(product.weightKg * 1000).round()} g';
   final text = _storeSearchText(
     '${product.brand} ${product.name} ${product.familyName ?? ''} '
+    '${product.searchAlias ?? ''} '
     '${product.flavor ?? ''} $weight ${weight.replaceAll(' ', '')} '
     '$grams ${grams.replaceAll(' ', '')}',
   );

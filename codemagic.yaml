@@ -135,13 +135,13 @@ workflows:
         PACKAGE_NAME: com.mycompany.dopmi
         RELEASE_NAME: 2.3.8
 
-    cache:
+    cache: &android-signed-cache
       cache_paths:
         - $FLUTTER_ROOT/.pub-cache
         - $HOME/.gradle/caches
         - $HOME/.gradle/wrapper
 
-    scripts:
+    scripts: &android-signed-scripts
       - name: Create explicit Guardian environment configuration
         script: |
           set -euo pipefail
@@ -197,9 +197,12 @@ workflows:
           firebase_android = json.loads(firebase_android_bytes)
           firebase_client = next(client for client in firebase_android['client']
               if client['client_info']['android_client_info']['package_name'] == 'com.mycompany.dopmi')
-          distribution = ('Google Play production'
-              if os.environ.get('DOPMI_PLAY_PRODUCTION_SUBMISSION') == 'true'
-              else 'Google Play internal')
+          if os.environ.get('DOPMI_ANDROID_QA_BUNDLE_ONLY') == 'true':
+              distribution = 'Signed Android QA bundle'
+          elif os.environ.get('DOPMI_PLAY_PRODUCTION_SUBMISSION') == 'true':
+              distribution = 'Google Play production'
+          else:
+              distribution = 'Google Play internal'
           Path('build/guardian-build-info.txt').write_text(
               f"Commit: {sha}\nVersion: {os.environ['RELEASE_NAME']} ({sys.argv[1]})\n"
               f"Environment: {config['DOPMI_ENVIRONMENT']}\n"
@@ -219,7 +222,7 @@ workflows:
               f"Distribution: {distribution}\n", encoding='utf-8')
           PYINFO
 
-    artifacts:
+    artifacts: &android-signed-artifacts
       - build/guardian-build-info.txt
       - build/app/outputs/bundle/release/app-release.aab
       - build/app/outputs/mapping/release/mapping.txt
@@ -229,6 +232,30 @@ workflows:
         credentials: $GCLOUD_SERVICE_ACCOUNT_CREDENTIALS
         track: internal
         submit_as_draft: false
+
+  android-qa-bundle:
+    name: Dopmi Android — Signed bundle for private QA
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    working_directory: apps/mobile
+
+    environment:
+      <<: *android-signed-environment
+      groups:
+        - dopmi_supabase
+        - dopmi_firebase
+        - dopmi_production_maps
+      vars:
+        <<: *android-signed-vars
+        DOPMI_ANDROID_QA_BUNDLE_ONLY: 'true'
+        DOPMI_ENVIRONMENT: production
+        DOPMI_ADOPTION_ONLY: 'true'
+        DOPMI_STORE_REVIEW: 'false'
+        DOPMI_STORE_AMAZON_PUBLIC: 'true'
+
+    cache: *android-signed-cache
+    scripts: *android-signed-scripts
+    artifacts: *android-signed-artifacts
 
   android-play-production:
     <<: *android-signed-release
