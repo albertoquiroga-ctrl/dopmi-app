@@ -209,7 +209,7 @@ workflows:
               if client['client_info']['android_client_info']['package_name'] == 'com.mycompany.dopmi')
           distribution = ('Google Play production'
               if os.environ.get('DOPMI_PLAY_PRODUCTION_SUBMISSION') == 'true'
-              else 'Google Play internal')
+              else 'Google Play ' + os.environ.get('GOOGLE_PLAY_TRACK', 'internal'))
           Path('build/guardian-build-info.txt').write_text(
               f"Commit: {sha}\nVersion: {os.environ['RELEASE_NAME']} ({sys.argv[1]})\n"
               f"Environment: {config['DOPMI_ENVIRONMENT']}\n"

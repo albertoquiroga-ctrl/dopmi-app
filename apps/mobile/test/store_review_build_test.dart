@@ -10,6 +10,13 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+// This URL is a parser fixture. No test sends a request to Amazon.
+const _fixtureAsin = 'B000000001';
+const _fixtureImage = 'https://m.media-amazon.com/images/I/photo.jpg';
+const _fixtureUrl =
+    'https://www.amazon.com.mx/dp/B000000001'
+    '?ref_=fixture&linkId=fixture&tag=dopmi0b-20&linkCode=fixture';
+
 void main() {
   test('the adoption-only build exposes only the explicit Store route', () {
     expect(adoptionOnlyRouteRedirect(Uri.parse('/store')), '/home');
@@ -106,7 +113,7 @@ void main() {
   });
 
   test(
-    'each visible Amazon presentation has a photo and a direct tagged link',
+    'each visible Amazon presentation preserves its full SiteStripe URL',
     () async {
       String? actor;
       final repository = StoreReviewRepository(
@@ -133,7 +140,12 @@ void main() {
         final link = await repository.productLink(product.id);
         expect(link?.host, 'www.amazon.com.mx');
         expect(link?.path, '/dp/${listing.asin}');
-        expect(link?.queryParameters, {'tag': 'dopmi0b-20'});
+        expect(link?.toString(), listing.productUrl);
+        expect(link?.queryParameters['tag'], 'dopmi0b-20');
+        expect(
+          link?.queryParameters.keys,
+          containsAll(['ref_', 'linkId', 'tag', 'linkCode']),
+        );
         final image = storeReviewAmazonArtworkFor(product.id)?.image;
         expect(image, isA<NetworkImage>());
         expect((image as NetworkImage).url, listing.imageUri.toString());
@@ -174,12 +186,11 @@ void main() {
         expect(kit.map((item) => item.listing.asin).toSet(), hasLength(4));
         for (final item in kit) {
           expect(item.imageUri?.host, 'm.media-amazon.com');
-          expect(
-            await repository.productLink(item.id),
-            Uri.https('www.amazon.com.mx', '/dp/${item.listing.asin}', {
-              'tag': 'dopmi0b-20',
-            }),
-          );
+          final link = await repository.productLink(item.id);
+          expect(link?.host, 'www.amazon.com.mx');
+          expect(link?.path, '/dp/${item.listing.asin}');
+          expect(link?.queryParameters['tag'], 'dopmi0b-20');
+          expect(link?.toString(), item.listing.productUrl);
         }
       }
       expect(
@@ -189,28 +200,88 @@ void main() {
     },
   );
 
+  test('accepts complete SiteStripe URLs without rewriting them', () {
+    for (final url in [
+      _fixtureUrl,
+      _fixtureUrl.replaceFirst('?', '?&'),
+      _fixtureUrl.replaceFirst('?', '?th=1&'),
+    ]) {
+      final listing = StoreReviewAmazonListing(
+        _fixtureAsin,
+        _fixtureImage,
+        productUrl: url,
+      );
+      expect(listing.productUri?.toString(), url);
+    }
+  });
+
+  test('rejects incomplete and unsafe SiteStripe URLs', () {
+    final invalidUrls = [
+      '',
+      'https://www.amazon.com.mx/dp/$_fixtureAsin?tag=dopmi0b-20',
+      _fixtureUrl.replaceFirst('https:', 'http:'),
+      _fixtureUrl.replaceFirst(
+        'www.amazon.com.mx',
+        'www.amazon.com.mx.example',
+      ),
+      _fixtureUrl.replaceFirst('www.amazon.com.mx', 'shop@www.amazon.com.mx'),
+      _fixtureUrl.replaceFirst('www.amazon.com.mx', 'www.amazon.com.mx:443'),
+      _fixtureUrl.replaceFirst('www.amazon.com.mx', 'www.amazon.com'),
+      _fixtureUrl.replaceFirst(_fixtureAsin, 'B000000002'),
+      _fixtureUrl.replaceFirst('/dp/', '/gp/'),
+      '$_fixtureUrl#details',
+      _fixtureUrl.replaceFirst('dopmi0b-20', 'oldtag-20'),
+      '$_fixtureUrl&tag=dopmi0b-20',
+      '$_fixtureUrl&%74ag=oldtag-20',
+      '$_fixtureUrl&linkId=duplicate',
+      _fixtureUrl.replaceFirst('&linkId=fixture', ''),
+      _fixtureUrl.replaceFirst('linkId=fixture', 'linkId='),
+      _fixtureUrl.replaceFirst('linkId=fixture', 'linkId=%FF'),
+      _fixtureUrl.replaceFirst('ref_=fixture', 'ref_=%26tag=oldtag-20'),
+      _fixtureUrl.replaceFirst('ref_=fixture', 'next=https://example.test'),
+      _fixtureUrl.replaceFirst('&linkId', '&&linkId'),
+      _fixtureUrl.replaceFirst('?', '?&&'),
+      '$_fixtureUrl&',
+      '$_fixtureUrl&th=2',
+      '$_fixtureUrl&th=1&th=1',
+    ];
+    for (final url in invalidUrls) {
+      final listing = StoreReviewAmazonListing(
+        _fixtureAsin,
+        _fixtureImage,
+        productUrl: url,
+      );
+      expect(listing.productUri, isNull, reason: 'Rejected candidate: $url');
+    }
+  });
+
   test('missing and unsafe listings cannot appear or open a link', () async {
     final sample = storeReviewProducts.first;
     for (final invalid in [
       const StoreReviewAmazonListing(
         'not-an-asin',
         'https://m.media-amazon.com/images/I/photo.jpg',
+        productUrl: _fixtureUrl,
       ),
       const StoreReviewAmazonListing(
         'B000000001',
         'http://m.media-amazon.com/images/I/photo.jpg',
+        productUrl: _fixtureUrl,
       ),
       const StoreReviewAmazonListing(
         'B000000001',
         'https://m.media-amazon.com.example.test/images/I/photo.jpg',
+        productUrl: _fixtureUrl,
       ),
       const StoreReviewAmazonListing(
         'B000000001',
         'https://user@m.media-amazon.com/images/I/photo.jpg',
+        productUrl: _fixtureUrl,
       ),
       const StoreReviewAmazonListing(
         'B000000001',
         'https://m.media-amazon.com/search',
+        productUrl: _fixtureUrl,
       ),
     ]) {
       final repository = StoreReviewRepository(

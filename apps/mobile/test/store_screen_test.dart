@@ -1,7 +1,9 @@
 import 'dart:async';
 
 import 'package:dopmi_mobile/features/adoption/community_repository.dart';
+import 'package:dopmi_mobile/features/store/store_kit_item.dart';
 import 'package:dopmi_mobile/features/store/store_repository.dart';
+import 'package:dopmi_mobile/features/store/store_review_amazon_listings.dart';
 import 'package:dopmi_mobile/features/store/store_review_repository.dart';
 import 'package:dopmi_mobile/features/store/store_screen.dart';
 import 'package:flutter/material.dart';
@@ -154,7 +156,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text('Croquetas para perros y gatos'), findsOneWidget);
+      expect(find.text('Alimento para perros y gatos'), findsOneWidget);
       expect(
         find.text('Elige un producto y compra en Amazon México.'),
         findsOneWidget,
@@ -222,10 +224,11 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(openAmazon);
       await tester.pumpAndSettle();
-      expect(
-        opened.single.toString(),
-        'https://www.amazon.com.mx/dp/B0D8LZRS6H?tag=dopmi0b-20',
-      );
+      final collarListing = storeReviewKitItems
+          .singleWhere((item) => item.id == 'kit-cat-collar')
+          .listing;
+      expect(opened.single.path, '/dp/B0D8LZRS6H');
+      expect(opened.single.toString(), collarListing.productUrl);
       await tester.tap(collar);
       await tester.pumpAndSettle();
       expect(handoff, findsOneWidget);
@@ -329,10 +332,9 @@ void main() {
     tester.view.physicalSize = const Size(377, 852);
     tester.platformDispatcher.clearTextScaleFactorTestValue();
     await tester.pumpAndSettle();
-    expect(
-      opened.single.toString(),
-      'https://www.amazon.com.mx/dp/B00DUAMJDS?tag=dopmi0b-20',
-    );
+    final listing = storeReviewAmazonListings['pedigree-mini-0-10000']!;
+    expect(opened.single.path, '/dp/B00DUAMJDS');
+    expect(opened.single.toString(), listing.productUrl);
   }, variant: amazonStoreModes);
 
   test('variant matching combines flavor, presentation and breed size', () {
@@ -626,7 +628,7 @@ void main() {
         },
       );
       expect(find.text('Vista previa de Tienda'), findsOneWidget);
-      expect(find.text('Croquetas para perros y gatos'), findsNothing);
+      expect(find.text('Alimento para perros y gatos'), findsNothing);
       expect(find.text(_affiliateHeading), findsNothing);
       expect(
         find.textContaining('Catálogo TEST. No permite compras reales.'),

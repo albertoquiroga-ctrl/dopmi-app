@@ -1251,7 +1251,7 @@ class _StoreHero extends StatelessWidget {
                             header: true,
                             child: Text(
                               amazonProductLinks
-                                  ? 'Croquetas para perros y gatos'
+                                  ? 'Alimento para perros y gatos'
                                   : 'Lo esencial para su nueva casa',
                               style: const TextStyle(
                                 fontFamily: DopmiTokens.bodyFont,

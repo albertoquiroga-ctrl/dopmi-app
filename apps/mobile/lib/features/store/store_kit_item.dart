@@ -27,6 +27,7 @@ const storeReviewKitItems = <StoreKitItem>[
     listing: StoreReviewAmazonListing(
       'B0BVWN7DVR',
       'https://m.media-amazon.com/images/I/51nPgoVArIL._AC_SL1000_.jpg',
+      productUrl: 'https://www.amazon.com.mx/dp/B0BVWN7DVR?th=1&linkCode=ll2&tag=dopmi0b-20&linkId=8f34c81f25ac63296160fc6aa75b1fe7&ref_=as_li_ss_tl',
     ),
   ),
   StoreKitItem(
@@ -38,6 +39,7 @@ const storeReviewKitItems = <StoreKitItem>[
     listing: StoreReviewAmazonListing(
       'B0CZPKZSWJ',
       'https://m.media-amazon.com/images/I/51IrqG4WQvL._AC_SL1000_.jpg',
+      productUrl: 'https://www.amazon.com.mx/dp/B0CZPKZSWJ?th=1&linkCode=ll2&tag=dopmi0b-20&linkId=d8b73caa9637f80858dcf03fab13eeba&ref_=as_li_ss_tl',
     ),
   ),
   StoreKitItem(
@@ -49,6 +51,7 @@ const storeReviewKitItems = <StoreKitItem>[
     listing: StoreReviewAmazonListing(
       'B0D3DTXH6R',
       'https://m.media-amazon.com/images/I/51PvXGJ2KyL._AC_SL1500_.jpg',
+      productUrl: 'https://www.amazon.com.mx/dp/B0D3DTXH6R?th=1&linkCode=ll2&tag=dopmi0b-20&linkId=8db9dea30b14fef16d74a722bffa2cdf&ref_=as_li_ss_tl',
     ),
   ),
   StoreKitItem(
@@ -60,6 +63,7 @@ const storeReviewKitItems = <StoreKitItem>[
     listing: StoreReviewAmazonListing(
       'B00OP6SVJW',
       'https://m.media-amazon.com/images/I/71zJAg+iTDL._AC_SL1500_.jpg',
+      productUrl: 'https://www.amazon.com.mx/dp/B00OP6SVJW?th=1&linkCode=ll2&tag=dopmi0b-20&linkId=0c5fa97121730628c35f12e622a8bf5b&ref_=as_li_ss_tl',
     ),
   ),
   StoreKitItem(
@@ -71,6 +75,7 @@ const storeReviewKitItems = <StoreKitItem>[
     listing: StoreReviewAmazonListing(
       'B0D8LZRS6H',
       'https://m.media-amazon.com/images/I/51h67f9CuLL._AC_SL1500_.jpg',
+      productUrl: 'https://www.amazon.com.mx/dp/B0D8LZRS6H?th=1&linkCode=ll2&tag=dopmi0b-20&linkId=5ec0b41af0bdf681ff3bec1d52d9ce07&ref_=as_li_ss_tl',
     ),
   ),
   StoreKitItem(
@@ -82,6 +87,7 @@ const storeReviewKitItems = <StoreKitItem>[
     listing: StoreReviewAmazonListing(
       'B0F6GZHJFN',
       'https://m.media-amazon.com/images/I/31DLtgjFZpL._AC_SY300_SX300_QL70_ML2_.jpg',
+      productUrl: 'https://www.amazon.com.mx/dp/B0F6GZHJFN?&linkCode=ll2&tag=dopmi0b-20&linkId=a543707af0b8f05a7fa052f0792e37f3&ref_=as_li_ss_tl',
     ),
   ),
   StoreKitItem(
@@ -93,6 +99,7 @@ const storeReviewKitItems = <StoreKitItem>[
     listing: StoreReviewAmazonListing(
       'B00OP6SMCI',
       'https://m.media-amazon.com/images/I/71WgHnZShvL._AC_SL1500_.jpg',
+      productUrl: 'https://www.amazon.com.mx/dp/B00OP6SMCI?th=1&linkCode=ll2&tag=dopmi0b-20&linkId=c9524a9d29828b6586a5db04db873b5b&ref_=as_li_ss_tl',
     ),
   ),
   StoreKitItem(
@@ -104,6 +111,7 @@ const storeReviewKitItems = <StoreKitItem>[
     listing: StoreReviewAmazonListing(
       'B0DPNLTVGN',
       'https://m.media-amazon.com/images/I/715L2vLxLuL._AC_SL1500_.jpg',
+      productUrl: 'https://www.amazon.com.mx/dp/B0DPNLTVGN?th=1&linkCode=ll2&tag=dopmi0b-20&linkId=4e25ac44c7da7542b07df8b1b942dd3e&ref_=as_li_ss_tl',
     ),
   ),
 ];
