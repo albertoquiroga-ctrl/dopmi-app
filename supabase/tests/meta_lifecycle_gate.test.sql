@@ -22,16 +22,24 @@ select ok(not has_function_privilege('anon','public.dopmi_set_meta_ads_gate(bool
 select ok(not has_function_privilege('authenticated','public.dopmi_set_meta_ads_gate(boolean)','execute'),
   'accounts cannot open the gate');
 
-update private.dopmi_meta_ads_gate set enabled=false where singleton;
+update private.dopmi_meta_ads_gate set enabled=false,lifecycle_enabled=default where singleton;
 set local role anon;
 select is(public.dopmi_meta_lifecycle_enabled(),false,'anonymous client sees the closed gate');
 reset role;
 update private.dopmi_meta_ads_gate set enabled=true where singleton;
 set local role anon;
-select is(public.dopmi_meta_lifecycle_enabled(),true,'anonymous client sees the existing gate open');
+select is(public.dopmi_meta_lifecycle_enabled(),false,'enabling value events leaves lifecycle closed by default');
+reset role;
+update private.dopmi_meta_ads_gate set lifecycle_enabled=true where singleton;
+set local role anon;
+select is(public.dopmi_meta_lifecycle_enabled(),true,'anonymous client sees lifecycle open when both gates are open');
 set local role authenticated;
 select is(public.dopmi_meta_lifecycle_enabled(),true,'account sees the same operational state');
 reset role;
+update private.dopmi_meta_ads_gate set enabled=false where singleton;
+select is(public.dopmi_meta_lifecycle_enabled(),false,'closing general measurement disables lifecycle too');
+update private.dopmi_meta_ads_gate set enabled=true,lifecycle_enabled=false where singleton;
+select is(public.dopmi_meta_lifecycle_enabled(),false,'lifecycle can be disabled while value events remain enabled');
 delete from private.dopmi_meta_ads_gate where singleton;
 set local role anon;
 select is(public.dopmi_meta_lifecycle_enabled(),false,'missing singleton fails closed');
