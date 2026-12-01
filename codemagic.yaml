@@ -545,3 +545,28 @@ workflows:
         submit_to_app_store: true
         cancel_previous_submissions: false
         release_type: AFTER_APPROVAL
+  play-454-developer-apks:
+    name: Download existing Samsung 454 APKs from Google Play
+    instance_type: linux_x2
+    max_build_duration: 15
+    environment:
+      java: 17
+      groups:
+        - dopmi_google_play
+    scripts:
+      - name: Read existing Play APKs for the Samsung
+        script: |
+          set -euo pipefail
+          scratch="$(mktemp -d)"
+          trap 'rm -rf -- "$scratch"' EXIT
+          curl --fail --silent --show-error --location --proto '=https' \
+            https://github.com/google/bundletool/releases/download/1.18.3/bundletool-all-1.18.3.jar \
+            --output "$scratch/bundletool.jar"
+          echo "a099cfa1543f55593bc2ed16a70a7c67fe54b1747bb7301f37fdfd6d91028e29  $scratch/bundletool.jar" | sha256sum --check --status
+          python3 -m venv "$scratch/venv"
+          env -u GCLOUD_SERVICE_ACCOUNT_CREDENTIALS "$scratch/venv/bin/pip" \
+            --quiet --disable-pip-version-check install 'google-auth[requests]==2.43.0'
+          "$scratch/venv/bin/python" scripts/play-454-qa/download.py "$scratch"
+    artifacts:
+      - qa-apk-output/*.apk
+      - qa-apk-output/no-variant.txt
