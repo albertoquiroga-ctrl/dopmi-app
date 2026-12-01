@@ -1,5 +1,11 @@
 ## 1/dic/2026 — Banner destacado de Tienda en Inicio Rescatista
 
+Continuación posterior autorizada: publicar en Play interno y TestFlight cuando
+pase iOS; reemplazar454 está permitido. Attempt3/job143004819637 también terminó
+sin ejecutor por capacidad ARM64. Cambia sólo el ejecutor iOS a macos-26-intel,
+conservando los cuatro gates y el mismo árbol móvil57455aa9 del banner c5124603.
+Tagv2/CI nueva por enlazar; cero envíos nativos todavía. Ver continuación del plan.
+
 Continuar en codex/rescuer-home-store-banner-20261201, checkout
 candidate-git-20261014-public-profile-share. Base312e72d3/producto3363437f;
 referencia Irlanda d9f9aa43 congelada. Tarjeta existente bajo saludo, mensaje de

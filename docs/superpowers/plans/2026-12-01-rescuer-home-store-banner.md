@@ -42,3 +42,24 @@ Siguiente acción de Codex: comprobar disponibilidad nueva de ejecutor y acredit
 sólo iOS del mismo candidato, sin otro POST por demora. El titular tiene pendiente elegir el orden entre la
 QA Meta454 instalada y un interno mayor; se conserva454 mientras no responda.
 Distribución, prueba instalada y aceptación de este banner siguen pendientes.
+
+## Continuación autorizada y recuperación de CI
+
+El titular autorizó reintentar iOS y, al aprobar, publicar esta misma versión en
+Play interno y TestFlight; acepta reemplazar454 para probar el banner. Supersede
+la espera de elección de orden anterior, sin autorizar promoción pública.
+
+Attempt3 del mismo run46729770729, job143004819637, volvió a cancelarse sin
+ejecutor/pasos. Anotaciones verificadas: capacidad macOS ARM64. Aplicando la guía
+de diagnóstico, la única variable que cambia es ios.runs-on:macos-26-intel.
+Conserva macOS26/Xcode26 y cada paso/gate; la hipótesis se verificará con el nuevo
+flujo completo, sin omitir los cuatro trabajos. Referencias oficiales:
+https://docs.github.com/en/actions/reference/runners/github-hosted-runners y
+https://github.com/actions/runner-images/blob/main/images/macos/macos-26-Readme.md.
+
+El árbol apps/mobile permanece57455aa91da8c991d9ca264f74a4e8acd510bcd0, idéntico
+al producto c5124603; no se altera UI, dependencias, servicios, permisos o firma.
+Congelar tag codex/rescuer-home-store-banner-20261201-v2 y enlazar la nueva CI
+exacta antes de cualquier envío. Helpers de distribución revisados con caché
+ligada a build/fuente/tipo/SHA256; siete pruebas offline PASS. Deben actualizarse
+sus vínculos a fuente/CI nuevas antes de crear ventanas o reservar envíos.
