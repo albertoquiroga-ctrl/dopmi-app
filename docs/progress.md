@@ -10428,3 +10428,19 @@ Actualización del 30 de noviembre de 2026. El titular movió el mismo seguimien
 diario a las 11:00 de Monterrey para evitar empalmes. Al cierre de la revisión del
 1 de diciembre recibirá en este chat los comentarios nuevos verificados, las nuevas
 primeras fichas aprobadas desde el corte anterior y lo aprendido por mensaje y perfil.
+
+## 1 de diciembre de 2026 · captación
+
+La primera revisión programada se ejecutó a partir de las 11:00 de Monterrey.
+Quedaron verificados cuatro comentarios nuevos sobre perros, dos desde cada
+perfil y dos por mensaje. El acumulado llegó a 108. La ola 3 suma 24 envíos
+(12 por especie y 12 por perfil) y quedan 24 lugares sin asignar. En las 20 revisiones
+tardías de comentarios citados a 72 horas, 18 eran visibles. Una autora
+agradeció el texto de beneficio de DopMi. En 17 no apareció respuesta y en dos
+casos no se pudo observar el comentario. La fase social cerró a las 11:46 de
+Monterrey y el corte final del servidor se tomó a las 11:47:07.383865. Desde
+el corte del 30 de noviembre se registraron cero fuentes nuevas, primeras fichas
+enviadas nuevas y aprobaciones nuevas. Las dos primeras fichas acumuladas siguen
+aprobadas. Todavía no hay fuentes maduras a 336 horas ni registros de los tres
+hitos de mensajes para estas fuentes. La siguiente revisión es el 2 de diciembre
+a las 11:00 de Monterrey. [Reporte de captación](campaign-autonomous-report.md)

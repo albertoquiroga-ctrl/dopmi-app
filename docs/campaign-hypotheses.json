@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-01T02:33:41.315683Z",
+  "updatedAt": "2026-12-01T17:47:07.383865Z",
   "scope": "Captación de primeras fichas originales mediante esfuerzos de marketing de DopMi",
   "protocol": "docs/campaign-autonomous-operations.md",
   "primaryOutcome": "Primera ficha original por cuenta elegible enviada a revisión dentro de la ventana de atribución vigente",
@@ -15,7 +15,7 @@
       "contrast": "Ola3: support v2 R2/R4 frente a control v1 R1/R3",
       "experimentId": "resc_mty_20261124_wave3_v2",
       "nextAction": "Completar saldo elegible sin cambiar textos, observar fuentes/eventos y preparar confirmación independiente si el instrumento y volumen lo permiten",
-      "evidence": "Corte30nov: una primera ficha aprobada ligada a control R3; cero fuentes maduras336h",
+      "evidence": "Al 1 de diciembre, la ola 3 tiene una primera ficha aprobada ligada al mensaje de beneficio desde DopMi y ninguna fuente con 336 horas cumplidas. En el seguimiento de 20 comentarios anteriores se observó un agradecimiento de la autora a ese mensaje. Dos hilos fueron inaccesibles.",
       "decision": "Inconclusa; una ficha no valida superioridad"
     },
     {
@@ -25,7 +25,7 @@
       "question": "¿La invitación desde el perfil personal consigue más fichas por recurso que desde DopMi?",
       "contrast": "Personal frente a DopMi dentro de cada cohorte, con mensaje y reclutamiento preservados",
       "nextAction": "Mantener balance y medir minutos; separar cohortes, fase geográfica y texto",
-      "evidence": "Dos fichas aprobadas: una desde enlace de personal R1 en p60 y otra desde DopMi R3 en ola3",
+      "evidence": "Al 1 de diciembre hay una aprobación vinculada a un enlace del perfil personal en el piloto 60 y otra a un enlace de DopMi en la ola 3. En esta última se han publicado 12 comentarios por perfil. Los envíos de hoy aún tienen poco tiempo de observación.",
       "decision": "Inconclusa; cohortes distintas no forman un contraste aleatorio entre sí"
     },
     {
@@ -40,9 +40,84 @@
         "Preview realmente observado en Facebook",
         "Privacidad y enlaces históricos conservados"
       ],
-      "nextAction": "Preparar propuesta y validación técnica sin alterar previews de enlaces activos",
+      "nextAction": "Revisar el borrador prospectivo de un único contraste visual; resolver inventario, preview real, QA y prerregistro final antes de cualquier lanzamiento, sin alterar enlaces o asignaciones activos",
       "evidence": "Comprobante019-R1 de25nov muestra una vista previa genérica de perro en un caso de gato; observación de interfaz, no un efecto demostrado",
-      "decision": "Pendiente de lanzamiento; no atribuirle todavía pérdidas de conversión"
+      "decision": "Borrador preparado el1dic, sin lanzar ni congelar; no atribuir al preview pérdidas de conversión ni seleccionar recursos por las dos fichas históricas",
+      "draftDesign": {
+        "version": "2026-12-01-preview-resource-v1-draft",
+        "status": "draft_not_frozen_not_launched",
+        "scope": "Único contraste nuevo propuesto después de reconciliar ola3; la auditoría de medición pagada H05 continúa en paralelo y conserva su prioridad",
+        "experimentId": null,
+        "registeredPlacements": 0,
+        "newSpendAuthorized": false,
+        "singleFactor": "Recurso de miniatura del enlace en comentarios sobre gatos: fotografía genérica de perro vigente frente a imagen neutral de DopMi",
+        "interpretation": "Compara estos dos recursos visuales completos; no separa efectos de fotografía, marca, relevancia de especie o confianza ni estima incremento total de adopciones o usuarios",
+        "control": {
+          "armId": "preview_dog_control_symbolic",
+          "resource": "La misma miniatura genérica de perro usada actualmente, congelada por URL y hash antes del prerregistro final",
+          "concurrent": true
+        },
+        "treatment": {
+          "armId": "preview_neutral_dopmi_symbolic",
+          "resource": "Una única imagen neutral de DopMi sin mascota, nueva, revisada y congelada por URL y hash antes del prerregistro final"
+        },
+        "constants": [
+          "Sólo publicaciones de rescates propios de gatos con adopción activa; mismos criterios vigentes de autoría, antigüedad de0–6 días de calendario, ubicación declarada o probable permitida y exclusiones",
+          "Identidad de página DopMi en ambos brazos y sólo grupos cuya participación lo permita; no alternar con perfil personal para completar inventario",
+          "Texto beneficio v1 literal y misma CTA, afiliación, oferta gratuita, referencia real a la mascota y política de orientación; no ofrecer el tratamiento support v2 en esta comparación",
+          "Mismo título, descripción, dimensiones y formato de tarjeta; únicamente cambia el recurso visual, con texto alternativo accesible fiel a cada recurso",
+          "Rutas y tokens nuevos de igual formato y longitud, misma descarga directa y gramática de transporte; los valores de token identifican colocaciones distintas, no se reutiliza una URL para ambos recursos",
+          "Misma cadencia planificada dentro de cada par, criterios de selección, cantidad asignada y registro de minutos; sin modificar anuncios, presupuestos, producto o consentimiento"
+        ],
+        "populationAndAssignment": {
+          "operatingCap": 48,
+          "proposedGroups": 8,
+          "matchedGroupPairs": 4,
+          "contactsPerGroup": 6,
+          "assignmentUnit": "Grupo de Facebook, un único recurso asignado por grupo en esta cohorte",
+          "outcomeUnit": "Conteo de cuentas elegibles con primera ficha atribuida a tokens del grupo; no cuentas supuestamente identificadas como autoras de Facebook",
+          "procedure": [
+            "Inventariar grupos ya permitidos y definir cuatro pares antes de revelar asignaciones, usando inventario de rescates de gatos, reglas, actividad y exposición previa conocida; no asumir que ocho grupos elegibles están disponibles",
+            "Al incorporar cada par, congelar seis candidatas elegibles nuevas por grupo en orden reproducible y evidencia previa al resultado; deduplicar contra todas las olas, otros grupos y exclusiones, sin inferir identidad humana entre cuentas",
+            "Aleatorizar1:1 dentro de cada par, con semilla y mecanismo de ocultamiento/revelación documentados antes del primer contacto; no acreditar ocultamiento hasta verificar que el operador no accede a la asignación antes de congelar candidatas",
+            "Revalidar antes de enviar y contactar ambos grupos del par en una franja comparable predefinida; ante fallo o pérdida de elegibilidad después de asignar, conservar el contacto en el denominador y no reemplazarlo",
+            "Conservar fase de admisión, certeza geográfica y momento por separado; registrar cruces conocidos y exposición histórica sin cambiar de recurso a un grupo durante el ensayo"
+          ],
+          "limits": "El grupo reduce exposición mezclada dentro del mismo hilo/comunidad, pero no demuestra audiencias independientes: lectores, enlaces compartidos y grupos solapados pueden cruzar brazos. Si la separación no es defendible, limitar el resultado a factibilidad y rendimiento atribuido descriptivo; no proclamar causalidad"
+        },
+        "outcomesAndWindows": {
+          "primary": "Cuentas Android consentidas retenidas y elegibles con primera ficha original enviada dentro de336h del clic validado, atribuida a esta cohorte; rendimiento por100 contactos asignados",
+          "deduplication": "Preservar primera fuente elegible inmutable por cuenta, propietario y revisión de consentimiento. Una cuenta cuenta una sola vez en el total Android, sin reasignarla entre tokens/grupos; fuentes históricas no se reinician para hacerlas entrar. QA fuera de numeradores y denominadores; no reconstruir bajas ni unir identidades sociales con cuentas de la app",
+          "assignmentDenominator": "Todos los contactos congelados y asignados, incluidos no enviados, pendientes, ocultos, rechazados o fallidos; lugares todavía no asignados no son contactos ni ceros. Visibles y tokens con al menos una ficha se reportan como diagnósticos separados",
+          "secondary": [
+            "Aprobación de la misma primera ficha a plazo común de14d desde su envío, con pendientes y tiempo de revisión separados",
+            "Minutos activos de búsqueda, publicación, orientación y revisión, con desconocidos explícitos; gasto nuevo cero y sin CPA finito cuando no hay primeras fichas",
+            "Respuestas públicas a72h/7d, clasificadas por autora/lector y observabilidad, sin contarlas como fichas o instalaciones",
+            "Preview realmente visible, tarjeta ausente o distinta, moderación, rechazos y cruces conocidos; no excluir casos por estos resultados posteriores a asignación"
+          ],
+          "recruitmentWindow": "Hasta28d desde el inicio futuro fijado antes de reclutar, sin cuota mínima; detener al máximo48 o al cierre predefinido, nunca por ranking o p-valor",
+          "acquisitionWindow": "Para cada colocación, aceptar en el análisis principal los clics válidos desde su envío hasta7d después; conservar clics posteriores en seguimiento separado sin romper enlaces ni cambiar el reloj del backend",
+          "primaryClose": "Esperar336h después del último clic admisible: como máximo21d después del último comentario enviado si su ventana de captación termina a7d. La aprobación a14d desde el envío de ficha puede requerir un corte de calidad posterior",
+          "coverage": "iOS público permanece agregado y separado; no imputar cero individual ni sumar sus campañas Apple con Android. Diferencias de consentimiento/retención limitan la interpretación a adquisición observable"
+        },
+        "analysisAndDecision": {
+          "classification": "Piloto de factibilidad y estimación exploratoria prerregistrable; no ensayo confirmatorio ni tamaño calculado para detectar eficacia",
+          "singlePrimaryContrast": "Diferencia tratamiento menos control en primeras fichas por100 contactos asignados, calculada por grupo y resumida dentro de los cuatro pares; los lectores no son unidades aleatorizadas nuevas",
+          "uncertainty": "Con cuatro pares completos hay sólo16 asignaciones posibles; una prueba bilateral simétrica exacta por intercambio dentro de pares tiene p mínimo0.125. No presentar este piloto como capaz de confirmar superioridad al5%, ni ajustar modelos multivariables/asintóticos con pocos grupos",
+          "incompleteOrContaminated": "Conservar todos los grupos/contactos asignados, explicar desbalances, fallas y cruces y no eliminar un par por resultados malos. Si la exposición cruzada o la medición impiden atribuir el contraste, reportarlo descriptivamente sin significancia ni ganador",
+          "businessEffect": "Antes del prerregistro final fijar la mejora práctica en rendimiento y tiempo/costo que justificaría confirmar el recurso; no derivarla retrospectivamente de la diferencia observada",
+          "nextDecision": "Cerrar en fecha/capacidad, documentar entrega real de previews y variabilidad con su incertidumbre, y decidir si preparar confirmación independiente. Ocho grupos no bastan por sí solos para calcular con precisión su tamaño; requerir baseline adicional, efecto práctico y análisis/multiplicidad fijados antes de reclutar"
+        },
+        "launchGates": [
+          "Reconciliar ola3 y su saldo sin cambiar mensajes, tokens, asignaciones o denominadores; no usar sus contactos como control concurrente de esta prueba",
+          "Verificar QA física p60 pendiente y medición de la nueva cohorte con recorrido elegible real, sin reusar primeros hitos consumidos, fabricar mascotas o insertar fuentes/hitos por SQL",
+          "Comprobar que Facebook muestra de verdad los dos recursos con título, descripción y transporte equivalentes en rutas nuevas y que og:url/canonical/caché no colapsan ambos brazos; si no es posible, no lanzar ni sustituir silenciosamente por imágenes adjuntas",
+          "Revisión independiente del delta de rutas/registro/recursos, privacidad y enlaces históricos; conservar las autorizaciones específicas de despliegue y producto, sin gasto ni nuevos SDKs",
+          "Antes del primer contacto, completar ID de experimento y brazos definitivos, URLs/hashes, inventario y pares, semilla/manifest privado, mecanismo de revelación, fechas absolutas de inicio/cierre, mejora práctica, métricas y análisis; congelar versión/hash y conservar revisión independiente",
+          "No hay tokens nuevos registrados, rutas activadas, imágenes creadas, grupos inspeccionados ni envíos acreditados por este borrador. Si falta inventario o cambia un supuesto esencial, revisar el diseño antes de congelar/lanzar, nunca después de ver resultados"
+        ],
+        "evidenceLimit": "Preparado el1dic sólo con documentación y evidencia de interfaz del25nov; el último agregado leído para este registro sigue siendo30nov20:33Monterrey. Las dos fichas históricas, ambas controlv1/perros, no validan este contraste visual en gatos"
+      }
     },
     {
       "id": "H04",
@@ -73,7 +148,7 @@
         "Autorización específica antes de modificar anuncios o gasto"
       ],
       "nextAction": "Auditar señal pagada y preparar comparación; Instagram y acceso por bio esperan medición equivalente",
-      "evidence": "Dos primeras fichas aprobadas observadas mediante enlaces orgánicos; no hay benchmark pagado verificado en este corte",
+      "evidence": "El cierre del 1 de diciembre conserva dos primeras fichas aprobadas vinculadas a enlaces orgánicos. Sigue pendiente verificar una medición concurrente y comparable de primeras fichas en Meta y Google.",
       "decision": "No comparable todavía; no hay canal ganador"
     }
   ]

@@ -2,15 +2,14 @@
 
 ## Arranque vigente — atribución y restauraciones, 20/11/2026
 
-**Operación autónoma autorizada 30nov:** leer [guía diaria](campaign-autonomous-operations.md),
-[reporte vigente](campaign-autonomous-report.md) y [hipótesis](campaign-hypotheses.json).
-Seguimiento diario a las 11:00 de Monterrey en este chat, con análisis semanal los lunes;
-programación guardada/readback, primera ejecución programada aún no comprobada.
-Servidor30nov20:33CDMX: dos primeras fichas enviadas/aprobadas ligadas a enlaces
-no QA (una p60/R1, otra ola3/R3); cero fuentes maduras 336 h. No ganador ni comparación
-pagada validada. Continúan 104 envíos documentados; este corte no añadió comentarios.
-Los ceros de25nov inferiores son históricos. Conservar saldo de28 en ola3 sin cambiar
-mensajes/asignaciones. Autonomía de marketing no habilita gasto, SDKs o builds nuevos.
+**Captación de rescatistas, 1 de diciembre.** La revisión diaria comenzó a
+las 11:00 de Monterrey. Se verificaron cuatro comentarios nuevos, dos por
+perfil. El acumulado es de 108, con 24 en la ola 3. En las 20
+revisiones públicas atrasadas se observaron 18 comentarios y un agradecimiento
+de la autora. El servidor cerró a las 11:47 con cero aprobaciones nuevas y
+dos primeras fichas aprobadas acumuladas, una del piloto 60/R1 y otra de la
+ola 3/R3. La siguiente revisión es el 2 de diciembre a las 11:00 de Monterrey. [Reporte vigente](campaign-autonomous-report.md) ·
+[Guía diaria](campaign-autonomous-operations.md) · [Hipótesis](campaign-hypotheses.json)
 
 Actualización25nov12:55CDMX: [tercera ola y diagnóstico de conversión](campaign-placement-wave3.md).
 Se añadieron13 comentarios con prueba propia visible:6personal/7DopMi,8gatos/5perros.

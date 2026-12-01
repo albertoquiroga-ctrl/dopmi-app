@@ -1,12 +1,13 @@
 # Atribución para el chat de campañas
 
-Corte:25/11/2026, CDMX. Destinatario: **Revisar campañas de Google y Facebook**.
-Actualización operativa30nov: [seguimiento autónomo diario](campaign-autonomous-operations.md)
-activo a las 11:00 de Monterrey en este chat, con análisis semanal los lunes. El [reporte verificado](campaign-autonomous-report.md)
-registra2primerasfichas enviadas y aprobadas noQA,1p60/R1 y1ola3/R3,0fuentes maduras336h.
-Los ceros del25nov inferiores son históricos. Sin envíos nuevos en esta revisión,
-sin atribuir identidades sociales ni declarar ganador. [Hipótesis](campaign-hypotheses.json)
-y próximos brazos separados; mantener transporte/consentimiento y pautas existentes.
+Para el chat **Revisar campañas de Google y Facebook**. En la revisión del 1 de
+diciembre se verificaron cuatro comentarios nuevos, dos por perfil. Las dos
+primeras fichas aprobadas del experimento orgánico se vinculan a un enlace del
+perfil personal (piloto 60/R1) y otro de DopMi (ola 3/R3), ambos con el mensaje
+de beneficio. El corte final del día a las 11:47 de Monterrey registró cero
+aprobaciones nuevas. Esos
+resultados todavía no permiten una comparación entre perfiles ni con pauta
+pagada. [Reporte vigente](campaign-autonomous-report.md) · [Hipótesis](campaign-hypotheses.json)
 
 Este es el contrato operativo compartido; los contactos orgánicos autorizados
 se distinguen de las campañas pagadas y de su aceptación técnica.

@@ -1,13 +1,12 @@
 # Cola vigente — integración de producción25/nov/2026
 
-**Prioridad30nov:** [operación autónoma de captación](campaign-autonomous-operations.md)
-programada diariamente a las 11:00 de Monterrey en este chat, con análisis semanal los lunes.
-Leer [reporte actual](campaign-autonomous-report.md) e [hipótesis](campaign-hypotheses.json):
-dos primeras fichas aprobadas no QA, cero fuentes maduras336h, sin ganador; se mantienen
-104comentarios documentados y28reservas deola3. Próximo ciclo: revisiones públicas
-vencidas como tardías, corte real, minutos activos, bloques vigentes y preparación
-de prueba posterior. Pauta de sólo lectura, sin gasto/cambios de anuncios autorizados.
-Programación no equivale a ejecución; la primera programada aún no está comprobada.
+**Prioridad tras la revisión del 1 de diciembre.** Revalidar los dos casos de
+gatos preseleccionados y reunir otros dos para el siguiente bloque de la ola 3.
+Se añadieron cuatro comentarios verificados (108 acumulados).
+Se completaron las 20 observaciones tardías previstas a 72 horas. El corte
+final del servidor (11:47 de Monterrey) registró dos primeras fichas aprobadas
+históricas y cero nuevas. Siguiente revisión el 2 de diciembre a las 11:00.
+[Reporte vigente](campaign-autonomous-report.md) · [Hipótesis](campaign-hypotheses.json)
 
 Continuación25nov12:55CDMX de la [tercera ola](campaign-placement-wave3.md):
 13comentarios nuevos con comprobante propio visible; ola3 suma20envíos,5porbrazo,

@@ -1,11 +1,12 @@
 # Tercera ola MTY — protocolo prospectivo
 
-Continuación autorizada30nov: [operación autónoma](campaign-autonomous-operations.md)
-y [reporte actual](campaign-autonomous-report.md). Programación diaria activa a las 11:00 de Monterrey,
-sin primera ejecución programada comprobada. Corte servidor30nov20:33CDMX: ola3
-tiene1fuente/primera ficha/aprobación noQA (R3),0maduras336h; p60 tiene otra, ola2cero.
-No se publicaron comentarios nuevos durante esa revisión. Se conservan20envíos,
-28reservas, manifiesto y criterios; los resultados del25nov inferiores son históricos.
+**Revisión del 1 de diciembre.** Se agregaron cuatro comentarios verificados
+en publicaciones de perros, uno por variante. La ola 3 lleva 24 de 48 envíos,
+12 por perfil y 12 por especie. Para el siguiente bloque hay dos casos de gatos
+preseleccionados y pendientes de contactar. De los 20 comentarios antiguos
+revisados hoy, se vieron 18 y en uno la autora agradeció el comentario de DopMi
+con el mensaje de beneficio. La ola conserva una primera ficha aprobada anterior,
+vinculada a R3. [Reporte vigente y cobertura](campaign-autonomous-report.md)
 
 Actualización prospectiva25nov12:22:15CDMX: el titular autorizó incluir rescates
 propios de grupos locales permitidos sin municipio declarado, como **zona

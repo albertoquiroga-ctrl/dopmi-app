@@ -33,8 +33,8 @@ disponibles; una programación guardada no acredita una ejecución ni acceso fut
 
 1. **Reconciliar.** Leer handoff, esta guía, reporte, hipótesis y último progreso.
    Verificar rama, HEAD/remoto y cambios ajenos. Para datos, leer primero los
-   ledgers reales; el último corte conocido es 104 envíos, no una cuenta que se
-   incremente por recordar tareas. Una sola persona/agente escribe cada ledger.
+   ledgers reales y conciliar los envíos comprobados con el último cierre del
+   reporte. Una sola persona o agente escribe cada ledger.
    Preservar fuentes recientes, arreglos de producto, privacidad y consentimientos.
 2. **Medir.** Consultar únicamente agregados autorizados en Supabase PROD por
    experimento, brazo y SO: fuentes retenidas consentidas, primera ficha única,
@@ -51,8 +51,8 @@ disponibles; una programación guardada no acredita una ejecución ni acceso fut
    Atender preguntas recibidas con la misma política útil en todos los brazos;
    sin privados ni recordatorios no solicitados. Respetar peticiones de no contacto.
 4. **Continuar contactos pertinentes.** Agotar primero el saldo elegible de la
-   ola 3 con sus mensajes, tokens y reglas congelados. Próximo bloque completo
-   reservado: 6, de perros. Balancear por asignación, sin elegir el brazo con más
+   ola 3 con sus mensajes, tokens y reglas congelados. Consultar el manifiesto
+   y el ledger para identificar el próximo bloque y su especie. Balancear por asignación, sin elegir el brazo con más
    resultados tempranos. Tanda operativa predeterminada: hasta cuatro bloques
    completos (16 contactos) por ejecución, sin mínimo ni cuota a cumplir; terminar
    antes si no hay casos elegibles o aparece una restricción. Conservar ambas
