@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:dopmi_mobile/core/measurement.dart';
 import 'package:dopmi_mobile/features/adoption/community_repository.dart';
 import 'package:dopmi_mobile/features/store/store_kit_item.dart';
 import 'package:dopmi_mobile/features/store/store_repository.dart';
@@ -9,8 +10,10 @@ import 'package:dopmi_mobile/features/store/store_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'community_test.dart' show FakeCommunity;
+import 'measurement_test.dart' show AnalyticsSpy, DiagnosticsSpy;
 
 const _affiliateHeading = 'Enlaces de afiliado';
 const _affiliateDisclosure =
@@ -123,8 +126,31 @@ class StoreFake implements StoreRepository {
   }
 }
 
+Future<MeasurementController> _storeMeasurement(
+  AnalyticsSpy analytics, {
+  required bool consent,
+}) async {
+  SharedPreferences.setMockInitialValues({});
+  final controller = MeasurementController(
+    await SharedPreferences.getInstance(),
+    'test',
+    analytics,
+    DiagnosticsSpy(),
+  );
+  await controller.owner('play-tester');
+  if (consent) await controller.setAnalytics(true);
+  return controller;
+}
+
 void main() {
-  final amazonStoreModes = ValueVariant<bool>({true, false});
+  final amazonStoreModes =
+      ValueVariant<({bool preview, bool? consent, bool launchSucceeds})>({
+        (preview: true, consent: true, launchSucceeds: true),
+        (preview: false, consent: true, launchSucceeds: true),
+        (preview: false, consent: false, launchSucceeds: true),
+        (preview: false, consent: true, launchSucceeds: false),
+        (preview: false, consent: null, launchSucceeds: true),
+      });
 
   testWidgets(
     'cat kit explains the affiliate link and opens only after confirmation',
@@ -137,6 +163,10 @@ void main() {
       final changes = StreamController<String?>.broadcast();
       addTearDown(() => unawaited(changes.close()));
       String? actor = 'play-tester';
+      final analytics = AnalyticsSpy();
+      final measurement = await tester.runAsync(
+        () => _storeMeasurement(analytics, consent: true),
+      );
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
@@ -144,8 +174,10 @@ void main() {
               StoreReviewRepository(
                 currentUser: () => actor,
                 changes: changes.stream,
+                preview: false,
               ),
             ),
+            measurementControllerProvider.overrideWith((_) => measurement),
             communityRepositoryProvider.overrideWithValue(FakeCommunity()),
             storeLinkOpenerProvider.overrideWithValue((uri) async {
               opened.add(uri);
@@ -212,11 +244,13 @@ void main() {
       expect(affiliateHeading, findsOneWidget);
       expect(affiliateNotice, findsOneWidget);
       expect(opened, isEmpty);
+      expect(analytics.events, isEmpty);
       await tester.tap(find.text('Seguir en DopMi'));
       await tester.pumpAndSettle();
       expect(handoff, findsNothing);
       expect(collar, findsOneWidget);
       expect(opened, isEmpty);
+      expect(analytics.events, isEmpty);
       await tester.tap(collar);
       await tester.pumpAndSettle();
       final openAmazon = find.text('Ir a Amazon México');
@@ -229,6 +263,8 @@ void main() {
           .listing;
       expect(opened.single.path, '/dp/B0D8LZRS6H');
       expect(opened.single.toString(), collarListing.productUrl);
+      expect(analytics.events, [FirebaseProductAnalytics.amazonStoreOutbound]);
+      expect(analytics.eventParameters.single, {'asin': collarListing.asin});
       await tester.tap(collar);
       await tester.pumpAndSettle();
       expect(handoff, findsOneWidget);
@@ -238,12 +274,24 @@ void main() {
       expect(handoff, findsNothing);
       expect(find.byKey(const ValueKey('store-kit-screen')), findsNothing);
       expect(opened, hasLength(1));
+      expect(analytics.events, hasLength(1));
       expect(tester.takeException(), isNull);
     },
   );
 
-  testWidgets('Amazon Store opens the selected presentation', (tester) async {
-    final preview = amazonStoreModes.currentValue!;
+  testWidgets('Amazon Store sends the selected presentation to the launcher', (
+    tester,
+  ) async {
+    final mode = amazonStoreModes.currentValue!;
+    final preview = mode.preview;
+    final analytics = AnalyticsSpy();
+    final consent = mode.consent;
+    final measurement = consent == null
+        ? null
+        : await tester.runAsync(
+            () => _storeMeasurement(analytics, consent: consent),
+          );
+    if (preview) addTearDown(measurement!.dispose);
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(377, 852);
     addTearDown(tester.view.resetDevicePixelRatio);
@@ -259,13 +307,17 @@ void main() {
       ProviderScope(
         overrides: [
           storeRepositoryProvider.overrideWithValue(repository),
+          measurementControllerProvider.overrideWith((_) {
+            if (consent == null) throw StateError('analytics unavailable');
+            return measurement;
+          }),
           storePreviewImageProvider.overrideWithValue(
             storeReviewAmazonArtworkFor,
           ),
           communityRepositoryProvider.overrideWithValue(FakeCommunity()),
           storeLinkOpenerProvider.overrideWithValue((uri) async {
             opened.add(uri);
-            return true;
+            return mode.launchSucceeds;
           }),
         ],
         child: const MaterialApp(home: Scaffold(body: StoreScreen())),
@@ -335,6 +387,15 @@ void main() {
     final listing = storeReviewAmazonListings['pedigree-mini-0-10000']!;
     expect(opened.single.path, '/dp/B00DUAMJDS');
     expect(opened.single.toString(), listing.productUrl);
+    if (mode.launchSucceeds) {
+      expect(find.textContaining('No pudimos abrir el comercio'), findsNothing);
+    }
+    if (preview || consent != true || !mode.launchSucceeds) {
+      expect(analytics.events, isEmpty);
+    } else {
+      expect(analytics.events, [FirebaseProductAnalytics.amazonStoreOutbound]);
+      expect(analytics.eventParameters.single, {'asin': listing.asin});
+    }
   }, variant: amazonStoreModes);
 
   test('variant matching combines flavor, presentation and breed size', () {

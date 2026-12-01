@@ -215,6 +215,23 @@ void main() {
     }
   });
 
+  test('identifies an outbound ASIN only for the Amazon México affiliate', () {
+    expect(
+      StoreReviewAmazonListing.asinForProductUri(Uri.parse(_fixtureUrl)),
+      _fixtureAsin,
+    );
+    for (final url in [
+      _fixtureUrl.replaceFirst('www.amazon.com.mx', 'other.example'),
+      _fixtureUrl.replaceFirst('dopmi0b-20', 'other-20'),
+      '$_fixtureUrl&tag=other-20',
+    ]) {
+      expect(
+        StoreReviewAmazonListing.asinForProductUri(Uri.parse(url)),
+        isNull,
+      );
+    }
+  });
+
   test('rejects incomplete and unsafe SiteStripe URLs', () {
     final invalidUrls = [
       '',
