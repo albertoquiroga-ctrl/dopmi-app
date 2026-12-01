@@ -7,7 +7,14 @@ comisiones elegibles y acceso a la misma Tienda sin cambiar el modo. Gates,
 SiteStripe, consentimientos y prueba cerrada454 conservados. Implementado;
 11PASS/1SKIP PROD/Amazon y48PASS configuración, analyze limpio; capturador2PASS,
 cincoPNG. Revisión independiente estática/visual sin P1/P2 tras corregir los
-tests de gates. CI exacta por enlazar; sin build ni publicación nueva.
+tests de gates. Fuente congelada c5124603af60ef1e001384f6e531027e3b78c352,
+tag codex/rescuer-home-store-banner-20261201-v1, CI46729770729.
+Flutter/web-base/backend SUCCESS; iOS inicial cancelado sin ejecutor por capacidad
+macOS. Reintento único del mismo SHA/attempt2/job142954192935 también cancelado
+sin ejecutor por la misma capacidad. Tres chequeos verdes conservados con tiempos
+originales verificados; ambos observadores terminales. No repetir POST sin nueva
+evidencia de disponibilidad de ejecutor; falta acreditar iOS antes de distribuir.
+Sin envíos Codemagic ni publicación nueva de este banner.
 Samsung leído2.3.13(454): coordinar su QA antes de reemplazar por un interno mayor.
 Detalle en [parity-current-review.md](parity-current-review.md) y
 [plan](superpowers/plans/2026-12-01-rescuer-home-store-banner.md). No absorber PR8

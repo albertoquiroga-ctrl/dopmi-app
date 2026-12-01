@@ -10997,7 +10997,25 @@ La revisión independiente corrigió un P2 en los tests de gates (comprobar ause
 en scroll cero) y cerró código/UI/UX/seguridad sin P1/P2. Capturas de widgets reales
 con datos sintéticos y catálogo local; no acreditan teléfono/red/fotos remotas.
 
-CI exacta por enlazar; ninguna nueva build ni publicación. GETs de distribución
+Producto c5124603af60ef1e001384f6e531027e3b78c352, tag
+`codex/rescuer-home-store-banner-20261201-v1`,
+[CI46729770729](https://github.com/albertoquiroga-ctrl/dopmi-app/actions/runs/46729770729):
+Flutter (incluida suite completa/capturas), web/base y backend SUCCESS. iOS fue
+cancelado sin ejecutor ni pasos: GitHub confirmó falta de capacidad macOS arm64.
+Revisión independiente acotada de la recuperación cerrada: se reservó y pidió
+una sola repetición de iOS, HTTP201, mismo SHA/attempt2/job142954192935; también
+cancelada sin ejecutor ni pasos. Las dos anotaciones finales confirman la misma
+falta de capacidad macOS arm64. No se acredita CI completa ni compilación iOS.
+La API replica los tres resultados verdes con nuevos IDs de registro, pero
+conserva tiempos originales; el observador verifica ese arrastre por SHA/run,
+identidades, estado y tiempos antes de aceptar cuatro SUCCESS. No se repiten
+chequeos aprobados ni se altera código para este incidente de infraestructura.
+Ambos observadores terminales; no hay trabajo de vigilancia abierto. Recibo final
+con IDs, tiempos y anotaciones en `.tools/rescuer-store-banner-20261201/ci-terminal.private.json`.
+Codex deberá obtener nueva evidencia de disponibilidad de ejecutor y cerrar sólo
+iOS del mismo candidato; no lanzar otro POST por demora o repetir Linux.
+
+Este paquete no ha enviado builds Codemagic ni publicaciones nuevas. GETs de distribución
 confirmaron internos Android452/iOS453 desdec6a6c609, y prueba cerrada Samsung454
 desde3363437f. ADB sólo leyó que el Samsung está en2.3.13(454); no se interrumpió
 su QA de Meta. Publicar un interno mayor puede reemplazar esa versión en testers

@@ -12,8 +12,16 @@ estática: corregido P2 del test de gates para comprobar ausencia sin desplazar.
 Análisis sin incidencias; capturador2PASS/cincoPNG de widgets reales con actor
 sintético. Revisión independiente estática/visual cerrada sin P1/P2: CTA visible
 desde el inicio390px y alcanzable320px/200%, misma Tienda/cinco acciones. No son
-pruebas de teléfono, red ni fotos remotas. CI exacta por enlazar;
-publicación/instalación/aceptación nuevas no acreditadas.
+pruebas de teléfono, red ni fotos remotas. Fuente c5124603af60ef1e001384f6e531027e3b78c352,
+tag codex/rescuer-home-store-banner-20261201-v1, CI46729770729: Flutter,
+web/base y backend SUCCESS. iOS inicial cancelado sin ejecutor/steps por capacidad
+macOS; reintento único aceptado201 del mismo código, attempt2/job142954192935,
+también cancelado sin ejecutor ni pasos por capacidad. Anotaciones finales leídas;
+CI global no aprobada. Los tres resultados aprobados conservan tiempos originales,
+aunque la API de GitHub crea nuevos IDs de registro para attempt2. No se repiten.
+Publicación/instalación/aceptación nuevas no acreditadas. Ambos observadores
+terminales; no reintentar a ciegas. Próxima acción Codex: acreditar disponibilidad
+de ejecutor y cerrar sólo iOS del mismo candidato antes de distribuir.
 Samsung conectado leído únicamente para versión:2.3.13(454),
 prueba cerrada de Meta, que se conserva. Una versión interna superior podría
 reemplazarla en ese equipo y requiere coordinar el orden de QA.
