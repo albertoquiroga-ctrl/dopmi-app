@@ -226,7 +226,7 @@ Future<void> _captureAmazonStore(WidgetTester tester) async {
       );
     }
 
-    final affiliateNotice = find.textContaining('Como afiliado de Amazon');
+    final affiliateNotice = find.textContaining('Como Afiliado de Amazon');
     expect(
       tester.getBottomLeft(affiliateNotice).dy,
       lessThan(size.height - 72),

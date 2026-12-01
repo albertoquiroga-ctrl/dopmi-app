@@ -12,7 +12,7 @@ import 'community_test.dart' show FakeCommunity;
 
 const _affiliateHeading = 'Enlaces de afiliado';
 const _affiliateDisclosure =
-    'Como afiliado de Amazon, DopMi recibe una comisión por compras elegibles.';
+    'Como Afiliado de Amazon, percibo dinero con las compras elegibles.';
 
 const storeFixtureProducts = [
   StoreProduct(
