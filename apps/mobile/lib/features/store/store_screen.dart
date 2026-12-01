@@ -5,9 +5,11 @@ import 'package:flutter_svg/flutter_svg.dart';
 import '../../core/design_tokens.dart';
 import '../../core/donor_canvas.dart';
 import '../../core/donor_notification_button.dart';
+import '../../core/measurement.dart';
 import '../../core/warm_filter_dialog.dart';
 import 'store_kit_item.dart';
 import 'store_repository.dart';
+import 'store_review_amazon_listings.dart';
 
 const _storeCream = Color(0xfffaf1e7);
 const _storeBorder = Color(0xffeaded3);
@@ -282,6 +284,7 @@ class _StoreContentState extends ConsumerState<_StoreContent> {
     BuildContext feedbackContext,
   ) async {
     final catalog = widget.catalog;
+    final actor = widget.actor;
     if (opening != null ||
         !canOpenProduct(productId, catalog, feedbackContext)) {
       return;
@@ -296,6 +299,10 @@ class _StoreContentState extends ConsumerState<_StoreContent> {
           return;
         }
       }
+      final measurement = catalog.amazonProductLinks && !catalog.preview
+          ? _readStoreMeasurement()
+          : null;
+      final recordOutbound = measurement?.prepareAmazonStoreOutbound(actor);
       final repository = ref.read(storeRepositoryProvider);
       final link = await repository.productLink(productId);
       if (!feedbackContext.mounted ||
@@ -306,6 +313,13 @@ class _StoreContentState extends ConsumerState<_StoreContent> {
       if (link == null) throw StateError('not available');
       final opened = await ref.read(storeLinkOpenerProvider)(link);
       if (!opened) throw StateError('not opened');
+      if (recordOutbound != null &&
+          mounted &&
+          repository.userId == actor &&
+          identical(_readStoreMeasurement(), measurement)) {
+        final asin = StoreReviewAmazonListing.asinForProductUri(link);
+        if (asin != null) recordOutbound(asin);
+      }
       // Returning from the merchant is not a purchase confirmation.
     } catch (_) {
       if (feedbackContext.mounted &&
@@ -320,6 +334,15 @@ class _StoreContentState extends ConsumerState<_StoreContent> {
       }
     } finally {
       if (mounted) setState(() => opening = null);
+    }
+  }
+
+  MeasurementController? _readStoreMeasurement() {
+    try {
+      return ref.read(measurementControllerProvider);
+    } catch (_) {
+      // Optional analytics must never prevent opening the merchant.
+      return null;
     }
   }
 

@@ -10,6 +10,7 @@ class AnalyticsSpy implements ProductAnalytics {
   bool enabledValue = false;
   int resets = 0;
   final events = <String>[];
+  final eventParameters = <Map<String, Object>?>[];
   @override
   Future<void> pause() async => enabledValue = false;
   @override
@@ -21,13 +22,25 @@ class AnalyticsSpy implements ProductAnalytics {
   @override
   Future<void> event(String name, {Map<String, Object>? parameters}) async {
     events.add(name);
+    eventParameters.add(parameters);
   }
 }
 
 class FirebaseAnalyticsSpy implements FirebaseAnalytics {
   final collections = <bool>[];
   final consents = <Map<String, bool?>>[];
+  final events = <({String name, Map<String, Object>? parameters})>[];
   int resets = 0;
+
+  @override
+  Future<void> logEvent({
+    required String name,
+    Map<String, Object>? parameters,
+    List<AnalyticsEventItem>? items,
+    AnalyticsCallOptions? callOptions,
+  }) async {
+    events.add((name: name, parameters: parameters));
+  }
 
   @override
   Future<void> setAnalyticsCollectionEnabled(bool enabled) async {
@@ -873,7 +886,76 @@ void main() {
         await controller.event(name);
       }
       expect(analytics.events.toSet(), FirebaseProductAnalytics.allowed);
+      expect(analytics.eventParameters, everyElement(isNull));
       controller.dispose();
+    },
+  );
+
+  test('Amazon outbound carries only a catalog ASIN to Firebase', () async {
+    final firebase = FirebaseAnalyticsSpy();
+    final analytics = FirebaseProductAnalytics(firebase);
+    const event = FirebaseProductAnalytics.amazonStoreOutbound;
+
+    await analytics.event(event, parameters: {'asin': 'B00DUAMJDS'});
+    for (final parameters in [
+      null,
+      {'asin': 'not-an-asin'},
+      {'asin': 123},
+      {'asin': 'B00DUAMJDS', 'user_id': 'example'},
+    ]) {
+      await expectLater(
+        analytics.event(event, parameters: parameters),
+        throwsArgumentError,
+      );
+    }
+    await expectLater(
+      analytics.event(
+        'adoption_form_opened',
+        parameters: {'asin': 'B00DUAMJDS'},
+      ),
+      throwsArgumentError,
+    );
+    expect(firebase.events.single.name, event);
+    expect(firebase.events.single.parameters, {'asin': 'B00DUAMJDS'});
+  });
+
+  test(
+    'Amazon outbound requires consent at confirmation and completion',
+    () async {
+      SharedPreferences.setMockInitialValues({});
+      final analytics = AnalyticsSpy();
+      final controller = MeasurementController(
+        await SharedPreferences.getInstance(),
+        'test',
+        analytics,
+        DiagnosticsSpy(),
+      );
+      addTearDown(controller.dispose);
+      await controller.owner('alice');
+
+      expect(controller.prepareAmazonStoreOutbound('alice'), isNull);
+      await controller.setAnalytics(true);
+      expect(controller.prepareAmazonStoreOutbound('bob'), isNull);
+      final confirmed = controller.prepareAmazonStoreOutbound('alice')!;
+      confirmed('wrong');
+      expect(analytics.events, isEmpty);
+      confirmed('B00DUAMJDS');
+      expect(analytics.events, [FirebaseProductAnalytics.amazonStoreOutbound]);
+      expect(analytics.eventParameters.single, {'asin': 'B00DUAMJDS'});
+
+      final beforeRevocation = controller.prepareAmazonStoreOutbound('alice')!;
+      await controller.setAnalytics(false);
+      await controller.setAnalytics(true);
+      beforeRevocation('B00DUAMJDS');
+      expect(analytics.events, hasLength(1));
+
+      final beforeAccountSwitch = controller.prepareAmazonStoreOutbound(
+        'alice',
+      )!;
+      await controller.owner('bob');
+      await controller.setAnalytics(true);
+      beforeAccountSwitch('B00DUAMJDS');
+      expect(analytics.events, hasLength(1));
     },
   );
 

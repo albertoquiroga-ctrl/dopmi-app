@@ -15,7 +15,7 @@ class StoreReviewAmazonListing {
   static const _siteStripeParameters = {'linkCode', 'tag', 'linkId', 'ref_'};
   static final _siteStripeValue = RegExp(r'^[A-Za-z0-9_-]+$');
 
-  static final _asinPattern = RegExp(r'^[A-Z0-9]{10}$');
+  static final _productPath = RegExp(r'^/dp/([A-Z0-9]{10})$');
   static final _imagePath = RegExp(
     r'^/images/I/[A-Za-z0-9._+%-]+\.(jpg|png|webp)$',
   );
@@ -34,17 +34,23 @@ class StoreReviewAmazonListing {
   }
 
   Uri? get productUri {
-    final url = productUrl;
-    if (!_asinPattern.hasMatch(asin) || imageUri == null) {
-      return null;
-    }
-    final uri = Uri.tryParse(url);
+    final uri = Uri.tryParse(productUrl);
     // url_launcher serializes this Uri again. Reject input that would change.
     if (uri == null ||
-        uri.toString() != url ||
+        uri.toString() != productUrl ||
+        imageUri == null ||
+        asinForProductUri(uri) != asin) {
+      return null;
+    }
+    return uri;
+  }
+
+  /// Identifies a product only for a valid Amazon México SiteStripe link.
+  static String? asinForProductUri(Uri uri) {
+    final asin = _productPath.firstMatch(uri.path)?.group(1);
+    if (asin == null ||
         uri.scheme != 'https' ||
         uri.authority != 'www.amazon.com.mx' ||
-        uri.path != '/dp/$asin' ||
         uri.hasFragment) {
       return null;
     }
@@ -71,7 +77,7 @@ class StoreReviewAmazonListing {
         (parameters['th']?.single ?? '1') != '1') {
       return null;
     }
-    return uri;
+    return asin;
   }
 }
 

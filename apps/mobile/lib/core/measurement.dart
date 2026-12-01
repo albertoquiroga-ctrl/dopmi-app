@@ -25,6 +25,8 @@ abstract interface class ErrorDiagnostics {
 class FirebaseProductAnalytics implements ProductAnalytics {
   const FirebaseProductAnalytics(this.analytics);
   final FirebaseAnalytics analytics;
+  static const amazonStoreOutbound = 'store_amazon_outbound';
+  static final _catalogAsin = RegExp(r'^[A-Z0-9]{10}$');
   static const allowed = {
     'sign_up_completed',
     'contact_started',
@@ -76,13 +78,24 @@ class FirebaseProductAnalytics implements ProductAnalytics {
 
   @override
   Future<void> event(String name, {Map<String, Object>? parameters}) async {
-    if (!allowed.contains(name)) throw ArgumentError.value(name, 'name');
-    if (parameters != null && parameters.isNotEmpty) {
-      throw ArgumentError.value(
-        parameters,
-        'parameters',
-        'Dopmi measurement events do not accept payloads',
-      );
+    if (name == amazonStoreOutbound) {
+      final asin = parameters?['asin'];
+      if (parameters?.length != 1 ||
+          asin is! String ||
+          !_catalogAsin.hasMatch(asin)) {
+        throw ArgumentError(
+          'Amazon Store outbound requires only a catalog ASIN',
+        );
+      }
+    } else {
+      if (!allowed.contains(name)) throw ArgumentError.value(name, 'name');
+      if (parameters != null && parameters.isNotEmpty) {
+        throw ArgumentError.value(
+          parameters,
+          'parameters',
+          'Dopmi measurement events do not accept payloads',
+        );
+      }
     }
     await analytics.logEvent(name: name, parameters: parameters);
   }
@@ -536,6 +549,35 @@ class MeasurementController extends ChangeNotifier {
         'Dopmi measurement events do not accept payloads',
       );
     }
+    await _sendAnalyticsEvent(name);
+  }
+
+  /// Capture consent at confirmation. Call only after the external launch
+  /// succeeds, so an opt-in during resolution never backfills that action.
+  void Function(String asin)? prepareAmazonStoreOutbound(String? actor) {
+    if (actor == null || ownerId != actor || !analyticsConsentCurrent) {
+      return null;
+    }
+    final revision = analyticsRevision;
+    return (asin) {
+      if (ownerId != actor ||
+          analyticsRevision != revision ||
+          !FirebaseProductAnalytics._catalogAsin.hasMatch(asin)) {
+        return;
+      }
+      unawaited(
+        _sendAnalyticsEvent(
+          FirebaseProductAnalytics.amazonStoreOutbound,
+          parameters: {'asin': asin},
+        ),
+      );
+    };
+  }
+
+  Future<void> _sendAnalyticsEvent(
+    String name, {
+    Map<String, Object>? parameters,
+  }) async {
     if (!analyticsConsentCurrent || ownerId == null) {
       lastAnalyticsEvent = name;
       lastAnalyticsResult = 'omitido_sin_consentimiento';
@@ -543,7 +585,7 @@ class MeasurementController extends ChangeNotifier {
       return;
     }
     try {
-      await analytics.event(name);
+      await analytics.event(name, parameters: parameters);
       lastAnalyticsEvent = name;
       lastAnalyticsResult = 'aceptado_por_sdk';
     } catch (cause) {
