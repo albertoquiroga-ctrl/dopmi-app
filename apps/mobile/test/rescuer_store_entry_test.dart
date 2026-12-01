@@ -20,8 +20,7 @@ import 'fake_identity_repository.dart';
 import 'rescue_test.dart' show FakeRescue;
 import 'store_screen_test.dart' show StoreFake;
 
-const _copy =
-    'Compra a través de nuestra tienda y ayuda a que las mascotas en DopMi lleguen a más personas.';
+const _copy = 'Explora alimento para perros y gatos.';
 
 Future<ProviderContainer> startRescuerStore(
   WidgetTester tester, {
@@ -83,7 +82,7 @@ Future<ProviderContainer> startRescuerStore(
 
 Future<void> openRescuerStore(WidgetTester tester) async {
   await tester.scrollUntilVisible(
-    find.text('Croquetas con causa'),
+    find.text('Tienda de croquetas'),
     350,
     scrollable: find.byType(Scrollable).first,
   );
@@ -123,7 +122,7 @@ void main() {
       container.read(routerProvider).pop();
       await tester.pumpAndSettle();
       expect(container.read(routerProvider).state.uri.path, '/rescuer');
-      expect(find.text('Croquetas con causa'), findsOneWidget);
+      expect(find.text('Tienda de croquetas'), findsOneWidget);
       expect(find.text(_copy), findsOneWidget);
       expectRescuerNavigation(tester);
       expect(tester.takeException(), isNull);
@@ -167,7 +166,7 @@ void main() {
       );
       await tester.drag(find.byType(Scrollable).first, const Offset(0, -2500));
       await tester.pumpAndSettle();
-      expect(find.text('Croquetas con causa'), findsNothing);
+      expect(find.text('Tienda de croquetas'), findsNothing);
       expect(find.text('Ver más'), findsNothing);
       expect(tester.takeException(), isNull);
     });
@@ -180,7 +179,7 @@ void main() {
     await tester.drag(find.byType(Scrollable).first, const Offset(0, -2500));
     await tester.pumpAndSettle();
     expect(find.byType(StorePromotion), findsNothing);
-    expect(find.text('Croquetas con causa'), findsNothing);
+    expect(find.text('Tienda de croquetas'), findsNothing);
   }, skip: enabledBuild);
 
   testWidgets('rescuer banner remains reachable at 320px and 200% text', (
@@ -188,7 +187,7 @@ void main() {
   ) async {
     await startRescuerStore(tester, large: true);
     await tester.scrollUntilVisible(
-      find.text('Croquetas con causa'),
+      find.text('Tienda de croquetas'),
       350,
       scrollable: find.byType(Scrollable).first,
     );

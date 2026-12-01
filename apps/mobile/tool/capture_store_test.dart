@@ -315,16 +315,17 @@ Future<void> _captureAmazonStore(WidgetTester tester) async {
       }
 
       final home = find.byType(StoreScreen);
-      final funding = find.text(
-        'Las comisiones ayudan a sostener la app de adopción',
-      );
-      expect(funding, findsOneWidget);
+      final affiliateNotice = find.textContaining('Como afiliado de Amazon');
+      expect(affiliateNotice, findsOneWidget);
       if (scale <= 1.15) {
-        expect(tester.getBottomLeft(funding).dy, lessThan(size.height - 72));
+        expect(
+          tester.getBottomLeft(affiliateNotice).dy,
+          lessThan(size.height - 72),
+        );
       }
       await capture('home');
       if (scale > 1.15) {
-        await reveal(funding, within: home);
+        await reveal(affiliateNotice, within: home);
         await capture('home-mission');
       }
 
@@ -389,13 +390,13 @@ Future<void> _captureAmazonStore(WidgetTester tester) async {
       );
       await reveal(detailAction, within: detail);
       expect(tester.getSize(detailAction).height, greaterThanOrEqualTo(48));
-      expect(find.textContaining('Enlace de afiliado'), findsOneWidget);
+      expect(affiliateNotice, findsOneWidget);
       await capture('detail-actions');
       await tester.tap(detailAction.hitTestable());
       await tester.pumpAndSettle();
       final handoff = find.byKey(const ValueKey('store-amazon-handoff'));
       expect(handoff, findsOneWidget);
-      expect(funding, findsOneWidget);
+      expect(affiliateNotice, findsOneWidget);
       expect(
         find.descendant(
           of: handoff,
@@ -404,7 +405,7 @@ Future<void> _captureAmazonStore(WidgetTester tester) async {
         findsOneWidget,
       );
       await capture('handoff');
-      await reveal(funding, within: handoff);
+      await reveal(affiliateNotice, within: handoff);
       if (scale > 1.15) await capture('handoff-funding');
       final amazon = find.widgetWithText(FilledButton, 'Ir a Amazon México');
       await reveal(amazon, within: handoff);

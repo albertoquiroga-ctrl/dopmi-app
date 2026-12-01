@@ -82,7 +82,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       await tester.scrollUntilVisible(
-        find.text('Croquetas con causa'),
+        find.text('Tienda de croquetas'),
         350,
         scrollable: find.byType(Scrollable).first,
       );

@@ -13,7 +13,7 @@ import 'store_repository.dart';
 const _storeCream = Color(0xfffaf1e7);
 const _storeBorder = Color(0xffeaded3);
 const _amazonAffiliateDisclosure =
-    'Como afiliado de Amazon, DopMi puede recibir una comisión por compras elegibles hechas desde esta Tienda.';
+    'Como afiliado de Amazon, DopMi recibe una comisión por compras elegibles.';
 
 /// Gate for every navigation entry/banner. This does not authorize the route:
 /// StoreScreen and the link RPC independently enforce current availability.
@@ -1060,8 +1060,7 @@ class _StoreKitScreenState extends State<_StoreKitScreen> {
                 children: [
                   const Text(
                     'Cada artículo se compra por separado en Amazon México. '
-                    'Como afiliado de Amazon, DopMi puede recibir una '
-                    'comisión por compras elegibles.',
+                    '$_amazonAffiliateDisclosure',
                     style: TextStyle(
                       fontSize: 13,
                       height: 1.5,
@@ -1252,7 +1251,7 @@ class _StoreHero extends StatelessWidget {
                             header: true,
                             child: Text(
                               amazonProductLinks
-                                  ? 'Más hogares para más mascotas'
+                                  ? 'Croquetas para perros y gatos'
                                   : 'Lo esencial para su nueva casa',
                               style: const TextStyle(
                                 fontFamily: DopmiTokens.bodyFont,
@@ -1267,7 +1266,7 @@ class _StoreHero extends StatelessWidget {
                           const SizedBox(height: 8),
                           Text(
                             amazonProductLinks
-                                ? 'Elige un producto y compra en Amazon MX.'
+                                ? 'Elige un producto y compra en Amazon México.'
                                 : 'Alimento para cada etapa.',
                             style: const TextStyle(
                               fontSize: 13,
@@ -1279,7 +1278,7 @@ class _StoreHero extends StatelessWidget {
                           if (amazonProductLinks) ...[
                             const SizedBox(height: 8),
                             const Text(
-                              'Las comisiones ayudan a sostener la app de adopción',
+                              _amazonAffiliateDisclosure,
                               style: TextStyle(
                                 fontSize: 12,
                                 height: 1.45,
@@ -1311,8 +1310,8 @@ class _StoreHero extends StatelessWidget {
   );
 }
 
-class _StoreAdoptionFunding extends StatelessWidget {
-  const _StoreAdoptionFunding();
+class _StoreAffiliateNotice extends StatelessWidget {
+  const _StoreAffiliateNotice();
 
   @override
   Widget build(BuildContext context) => Padding(
@@ -1326,7 +1325,7 @@ class _StoreAdoptionFunding extends StatelessWidget {
               radius: 19,
               backgroundColor: DopmiTokens.saffronSoft,
               foregroundColor: DopmiTokens.cafeStrong,
-              child: Icon(Icons.home_outlined, size: 23),
+              child: Icon(Icons.info_outline, size: 23),
             ),
           ),
           const SizedBox(width: 12),
@@ -1338,7 +1337,7 @@ class _StoreAdoptionFunding extends StatelessWidget {
               Semantics(
                 header: true,
                 child: const Text(
-                  'Las comisiones ayudan a sostener la app de adopción',
+                  'Enlaces de afiliado',
                   style: TextStyle(
                     color: DopmiTokens.ink,
                     fontSize: 16,
@@ -1663,7 +1662,7 @@ class _StoreProductDetailState extends State<_StoreProductDetail> {
                   const SizedBox(height: 5),
                   Text(
                     widget.amazonProductLinks
-                        ? 'Enlace de afiliado · DopMi puede recibir una comisión.'
+                        ? _amazonAffiliateDisclosure
                         : widget.preview
                         ? 'Catálogo TEST. No permite compras reales.'
                         : 'Consulta el precio y compra en ${selected.merchantName}.',
@@ -1689,13 +1688,13 @@ class _StoreAmazonHandoff extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final largeText = MediaQuery.textScalerOf(context).scale(16) > 26;
-    final funding = DecoratedBox(
+    final affiliateNotice = DecoratedBox(
       decoration: BoxDecoration(
         color: Colors.white,
         border: Border.all(color: _storeBorder),
         borderRadius: BorderRadius.circular(20),
       ),
-      child: const _StoreAdoptionFunding(),
+      child: const _StoreAffiliateNotice(),
     );
     return Scaffold(
       key: const ValueKey('store-amazon-handoff'),
@@ -1730,9 +1729,15 @@ class _StoreAmazonHandoff extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 16),
-                  if (largeText) ...[funding, const SizedBox(height: 14)],
+                  if (largeText) ...[
+                    affiliateNotice,
+                    const SizedBox(height: 14),
+                  ],
                   const _StoreAmazonJourney(),
-                  if (!largeText) ...[const SizedBox(height: 14), funding],
+                  if (!largeText) ...[
+                    const SizedBox(height: 14),
+                    affiliateNotice,
+                  ],
                   const SizedBox(height: 12),
                   const ListTile(
                     contentPadding: EdgeInsets.zero,

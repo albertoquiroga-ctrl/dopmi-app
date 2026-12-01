@@ -46,7 +46,7 @@ class StorePromotion extends ConsumerWidget {
                             Text(
                               preview
                                   ? 'Catálogo TEST privado. No permite compras reales.'
-                                  : 'Encuentra alimento y compra en comercios autorizados. Las comisiones ayudan a mantener Dopmi.',
+                                  : 'Encuentra alimento para perros y gatos.',
                             ),
                             const SizedBox(height: 16),
                             Container(
@@ -127,7 +127,7 @@ class _RescuerStoreCard extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              preview ? 'Vista previa de Tienda' : 'Croquetas con causa',
+              preview ? 'Vista previa de Tienda' : 'Tienda de croquetas',
               style: const TextStyle(
                 color: DopmiTokens.ink,
                 fontSize: 17,
@@ -136,7 +136,9 @@ class _RescuerStoreCard extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             Text(
-              preview ? 'Catálogo TEST privado. No permite compras reales.' : 'Compra a través de nuestra tienda y ayuda a que las mascotas en DopMi lleguen a más personas.',
+              preview
+                  ? 'Catálogo TEST privado. No permite compras reales.'
+                  : 'Explora alimento para perros y gatos.',
               style: const TextStyle(
                 color: DopmiTokens.muted,
                 fontSize: 12,
