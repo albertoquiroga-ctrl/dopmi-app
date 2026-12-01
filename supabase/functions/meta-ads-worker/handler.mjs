@@ -63,11 +63,12 @@ async function rpc(db, name, params) {
   return data;
 }
 
-async function deliver(fetchImpl, url, token, event) {
+async function deliver(fetchImpl, url, token, event, testCode) {
   // Meta accepts the token as a POST form field. Do not put the secret in a URL.
   const body = new FormData();
   body.set('access_token', token);
   body.set('data', JSON.stringify([event]));
+  if (testCode) body.set('test_event_code', testCode);
   const response = await fetchImpl(url, {
     method: 'POST',
     body,
@@ -80,6 +81,23 @@ async function deliver(fetchImpl, url, token, event) {
   }
   const result = await response.json();
   return result?.events_received === 1 && !result.error;
+}
+
+// The existing scheduler POSTs {}. The test caller must name its dataset,
+// an active Events Manager test code and individual pending event IDs.
+async function dispatchOptions(request, datasetId) {
+  const raw = await request.text();
+  if (raw.length > 1024) throw new Error('invalid_dispatch_request');
+  const options = raw.trim() ? JSON.parse(raw) : {};
+  if (!options || typeof options !== 'object' || Array.isArray(options)) throw new Error('invalid_dispatch_request');
+  if (!Object.keys(options).length) return null;
+  if (Object.keys(options).sort().join(',') !== 'dataset_id,event_ids,test_event_code' ||
+      options.dataset_id !== datasetId || typeof options.test_event_code !== 'string' ||
+      !/^TEST[0-9]{4,12}$/.test(options.test_event_code) || !Array.isArray(options.event_ids) ||
+      options.event_ids.length < 1 || options.event_ids.length > 2 ||
+      options.event_ids.some(id => typeof id !== 'string' || !uuid.test(id) || id === zeroUuid) ||
+      new Set(options.event_ids).size !== options.event_ids.length) throw new Error('invalid_dispatch_request');
+  return options;
 }
 
 export function createMetaAdsWorkerHandler({ env, createDb, fetchImpl = fetch, now = Date.now }) {
@@ -96,10 +114,21 @@ export function createMetaAdsWorkerHandler({ env, createDb, fetchImpl = fetch, n
     }
     const url = 'https://graph.facebook.com/' + graphVersion + '/' + datasetId + '/events';
 
+    let options;
+    try {
+      options = await dispatchOptions(request, datasetId);
+    } catch {
+      return reply({ error: 'invalid_dispatch_request' }, 400);
+    }
     try {
       const db = createDb();
-      const rows = await rpc(db, 'dopmi_claim_meta_ads_events', { batch_size: 10 });
+      const rows = options
+        ? await rpc(db, 'dopmi_claim_meta_ads_test_events', { event_ids: options.event_ids })
+        : await rpc(db, 'dopmi_claim_meta_ads_events', { batch_size: 10 });
       if (!Array.isArray(rows)) return reply({ error: 'meta_ads_unavailable' }, 503);
+      if (options && rows.some(row => !options.event_ids.includes(row?.event_id))) {
+        return reply({ error: 'unexpected_test_selection' }, 503);
+      }
       const result = { delivered: 0, skipped: 0, failed: 0 };
       for (const row of rows) {
         if (!uuid.test(row?.event_id) || !uuid.test(row?.lease_token)) {
@@ -111,7 +140,7 @@ export function createMetaAdsWorkerHandler({ env, createDb, fetchImpl = fetch, n
         let state = 'skipped';
         try {
           if (event && await rpc(db, 'dopmi_meta_ads_event_allowed', lease) === true) {
-            state = await deliver(fetchImpl, url, token, event) ? 'delivered' : 'failed';
+            state = await deliver(fetchImpl, url, token, event, options?.test_event_code) ? 'delivered' : 'failed';
           }
         } catch {
           state = 'failed';

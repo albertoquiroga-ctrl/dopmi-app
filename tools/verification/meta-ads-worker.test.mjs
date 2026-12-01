@@ -35,7 +35,7 @@ function fixture({ settings = {}, rows = [event], allow = true, fetchImpl, rpcEr
       async rpc(name, input) {
         effects.push([name, input]);
         if (name === rpcError) return { error: { message: 'private backend failure' } };
-        if (name === 'dopmi_claim_meta_ads_events') return { data: rows };
+        if (name === 'dopmi_claim_meta_ads_events' || name === 'dopmi_claim_meta_ads_test_events') return { data: rows };
         if (name === 'dopmi_meta_ads_event_allowed') return { data: allow };
         return { data: complete };
       },
@@ -47,10 +47,11 @@ function fixture({ settings = {}, rows = [event], allow = true, fetchImpl, rpcEr
       return fetchImpl ? fetchImpl() : Response.json({ events_received: 1, fbtrace_id: 'private-trace' });
     },
   });
-  const invoke = ({ method = 'POST', authorization = 'Bearer ' + workerSecret } = {}) =>
+  const invoke = ({ method = 'POST', authorization = 'Bearer ' + workerSecret, body } = {}) =>
     handler(new Request('https://dopmi.example/functions/v1/meta-ads-worker', {
       method,
       headers: { authorization },
+      body,
     }));
   return { invoke, effects, meta };
 }
@@ -88,6 +89,7 @@ test('worker rechecks the active lease then sends the exact Android app event an
   ]);
   assert.equal(String(meta[0].url), 'https://graph.facebook.com/v27.0/' + datasetId + '/events');
   assert.equal(meta[0].init.body.get('access_token'), metaAccessToken);
+  assert.equal(meta[0].init.body.has('test_event_code'), false);
   assert.equal(meta[0].init.method, 'POST');
   assert.equal(meta[0].init.redirect, 'error');
   assert.deepEqual(JSON.parse(meta[0].init.body.get('data')), [
@@ -104,6 +106,40 @@ test('worker rechecks the active lease then sends the exact Android app event an
       },
     },
   ]);
+});
+
+test('test dispatch names a matching dataset and exact event IDs and uses the same CAPI envelope', async () => {
+  const id2 = '4f01a7c8-360e-453a-ace3-f55660e55e01';
+  const rows = [event, { ...event, event_id: id2, event_name: 'SubmitApplication' }];
+  const { invoke, effects, meta } = fixture({ rows });
+  const options = { dataset_id: datasetId, event_ids: [eventId, id2], test_event_code: 'TEST99122' };
+  const response = await invoke({ body: JSON.stringify(options) });
+  assert.deepEqual(await response.json(), { delivered: 2, skipped: 0, failed: 0 });
+  assert.deepEqual(effects[0], ['dopmi_claim_meta_ads_test_events', { event_ids: [eventId, id2] }]);
+  assert.deepEqual(meta.map(request => request.init.body.get('test_event_code')), ['TEST99122', 'TEST99122']);
+  const events = meta.map(request => JSON.parse(request.init.body.get('data'))[0]);
+  assert.deepEqual(events.map(item => [item.event_name, item.event_id, item.action_source]), [
+    ['Contact', eventId, 'app'], ['SubmitApplication', id2, 'app'],
+  ]);
+  assert.ok(events.every(item => !('test_event_code' in item)));
+});
+
+test('malformed or nonmatching test dispatches cannot fall back to the regular worker', async () => {
+  const options = { dataset_id: datasetId, event_ids: [eventId], test_event_code: 'TEST99122' };
+  const { invoke, effects } = fixture();
+  for (const body of ['{', 'null', '[]', ...[
+    { ...options, dataset_id: '123' }, { ...options, test_event_code: '' }, { ...options, event_ids: [] },
+    { ...options, event_ids: [eventId, eventId] }, { ...options, event_ids: ['bad'] }, { ...options, extra: true },
+  ].map(item => JSON.stringify(item))]) {
+    assert.equal((await invoke({ body })).status, 400);
+  }
+  assert.deepEqual(effects, []);
+  const wrong = fixture({ rows: [event, { ...event, event_id: leaseToken }] });
+  assert.equal((await wrong.invoke({ body: JSON.stringify(options) })).status, 503);
+  assert.deepEqual(wrong.meta, []);
+  const revoked = fixture({ allow: false });
+  assert.deepEqual(await (await revoked.invoke({ body: JSON.stringify(options) })).json(), { delivered: 0, skipped: 1, failed: 0 });
+  assert.deepEqual(revoked.meta, []);
 });
 
 test('withdrawal or obsolete lease skips vendor dispatch', async () => {
