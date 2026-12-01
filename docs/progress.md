@@ -10957,3 +10957,25 @@ del lector Publishing y estados heredados del candidato antes del único POST.
 Experimento acotado conservado: comprobar contrato entre lector de artefacto y
 lector Publishing y rechazar explícitamente la build anterior; siete guardas PASS
 antes del envío. No se añaden gates globales ni se atribuye ahorro causal a esta muestra.
+
+## 2026-12-01 · Android 454 en la pista cerrada de Samsung
+
+Se integró la medición voluntaria de Meta del cliente de adopción con la Tienda
+vigente y los enlaces de Amazon de `c6a6c609`. La fuente compilada es
+`3363437fd4a388ec77d6fcacd5c952cd1cfd1efe`, fijada por la etiqueta
+`codex/meta-samsung-3363437f-20261201`. Pasaron el análisis de Flutter,
+2,264 pruebas del cliente (cinco omitidas), las 48 pruebas de configuración y
+los cuatro trabajos de [aceptación integrada](https://github.com/albertoquiroga-ctrl/dopmi-app/actions/runs/46695951581).
+
+El [trabajo de Codemagic](https://codemagic.io/app/6ab062cf7e534c19e9884a3b/build/6b0efd222f2e3d195b73292d)
+publicó DopMi 2.3.13 (454) en Google Play y consultó la pista cerrada
+`samsung-meta-qa` después de la publicación. El AAB descargado tiene SHA-256
+`9d9026cf0a3a7076d81863e775b97155c525c5e8e4f3139a8d48ec1746a6d8dc`.
+La firma de carga coincide con la del AAB 439. El manifiesto y la configuración
+confirman `com.mycompany.dopmi`, Firebase `dopmi-production`, backend de
+producción, medición de anuncios disponible con consentimiento y eventos de
+ciclo de vida de Meta desactivados. Guardián y Stripe quedaron desactivados.
+
+Al cerrar la verificación del artefacto quedaron pendientes la instalación del
+454 en el Samsung, las dos acciones con consentimiento y sus recepciones en
+el panel de Meta.
