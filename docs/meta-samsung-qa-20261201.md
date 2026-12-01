@@ -11,7 +11,15 @@ La cuenta ficticia habilitó «Medición publicitaria» desde la app a las 13:29
 | Primer mensaje manual del segundo usuario, sin consentimiento | 13:42:07 | Mensaje guardado. Cero eventos publicitarios para esa cuenta. |
 | Primer envío de otra ficha, sin consentimiento | 13:43:07 | Ficha enviada a revisión. La cuenta conservó cero eventos publicitarios. |
 
-La cuenta positiva revocó el permiso desde el Samsung. En el control negativo la segunda cuenta y el build 454 estaban habilitados para ambas acciones durante toda la prueba. Cada positivo utilizó un identificador de evento separado y el código que ofrecía el Administrador de eventos de Meta. El acuse del transporte y la aparición en el panel son comprobaciones independientes.
+La cuenta positiva revocó el permiso desde el Samsung. En el control negativo la segunda cuenta y el build 454 estaban habilitados para ambas acciones durante toda la prueba. Cada positivo utilizó un identificador de evento separado y el código que ofrecía el Administrador de eventos de Meta.
+
+## Recepción visible en Meta
+
+A las 14:14 de Ciudad de México, el resumen del conjunto DopMi, filtrado al 1 de diciembre, mostró una recepción de «Contactar» y una de «Enviar solicitud». Ambos aparecían activos, con «API de conversiones» como origen. La última recepción figuraba hacía 40 y 36 minutos, respectivamente. Al volver a leer el panel a las 14:19, figuraban hacía 46 y 41 minutos. En cada desglose de las 13:00 el panel registró un evento procesado por el servidor y uno para Android (`serverProcessedCount=1`, `androidProcessedCount=1`). Son dos desgloses de la misma recepción por evento. [Resumen del conjunto DopMi para el 1 de diciembre](https://eventsmanager.facebook.com/events_manager2/list/dataset/1839761860506617/overview?business_id=733426408896859&date=2026-12-01_2026-12-01)
+
+En los dos conjuntos de anuncios Android en borrador, «Enviar solicitud» era la única opción disponible en el selector de evento de optimización. «Contactar» seguía pendiente de aparecer ahí. Google Play mostraba la compilación 452 al público y la 454 a los verificadores del canal cerrado `samsung-meta-qa`.
+
+## Cierre de la prueba
 
 Los propietarios retiraron los dos envíos desde «Retirar de revisión para editar». A las 13:47:04, producción confirmó que los dos habían regresado a borrador con sus identificadores y horas originales de envío. Ambos quedaron fuera de la cola de moderación y conservaron `published_at` vacío.
 
