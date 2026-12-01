@@ -10423,3 +10423,8 @@ con instalaciones«—». Son instalaciones/gasto histórico reportado, no prime
 fichas, cero descargas ni consulta actual30nov. Reparación de señales se reportaba
 implementada pero publicación/recepción real pendiente; verificar estado posterior.
 No se enviaron mensajes al chat ni se asumió permiso para gasto/activación.
+
+Actualización del 30 de noviembre de 2026. El titular movió el mismo seguimiento
+diario a las 11:00 de Monterrey para evitar empalmes. Al cierre de la revisión del
+1 de diciembre recibirá en este chat los comentarios nuevos verificados, las nuevas
+primeras fichas aprobadas desde el corte anterior y lo aprendido por mensaje y perfil.

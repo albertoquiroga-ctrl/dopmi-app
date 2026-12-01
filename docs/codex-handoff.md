@@ -4,7 +4,7 @@
 
 **Operación autónoma autorizada 30nov:** leer [guía diaria](campaign-autonomous-operations.md),
 [reporte vigente](campaign-autonomous-report.md) y [hipótesis](campaign-hypotheses.json).
-Seguimiento diario 10:00 CDMX ACTIVE en este chat, con análisis semanal los lunes;
+Seguimiento diario a las 11:00 de Monterrey en este chat, con análisis semanal los lunes;
 programación guardada/readback, primera ejecución programada aún no comprobada.
 Servidor30nov20:33CDMX: dos primeras fichas enviadas/aprobadas ligadas a enlaces
 no QA (una p60/R1, otra ola3/R3); cero fuentes maduras 336 h. No ganador ni comparación

@@ -2,7 +2,7 @@
 
 Corte:25/11/2026, CDMX. Destinatario: **Revisar campañas de Google y Facebook**.
 Actualización operativa30nov: [seguimiento autónomo diario](campaign-autonomous-operations.md)
-ACTIVE a10:00CDMX en este chat, lunes análisis semanal; [reporte verificado](campaign-autonomous-report.md)
+activo a las 11:00 de Monterrey en este chat, con análisis semanal los lunes. El [reporte verificado](campaign-autonomous-report.md)
 registra2primerasfichas enviadas y aprobadas noQA,1p60/R1 y1ola3/R3,0fuentes maduras336h.
 Los ceros del25nov inferiores son históricos. Sin envíos nuevos en esta revisión,
 sin atribuir identidades sociales ni declarar ganador. [Hipótesis](campaign-hypotheses.json)

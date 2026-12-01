@@ -1,7 +1,7 @@
 # Tercera ola MTY — protocolo prospectivo
 
 Continuación autorizada30nov: [operación autónoma](campaign-autonomous-operations.md)
-y [reporte actual](campaign-autonomous-report.md). Programación diaria10:00CDMX ACTIVE,
+y [reporte actual](campaign-autonomous-report.md). Programación diaria activa a las 11:00 de Monterrey,
 sin primera ejecución programada comprobada. Corte servidor30nov20:33CDMX: ola3
 tiene1fuente/primera ficha/aprobación noQA (R3),0maduras336h; p60 tiene otra, ola2cero.
 No se publicaron comentarios nuevos durante esa revisión. Se conservan20envíos,

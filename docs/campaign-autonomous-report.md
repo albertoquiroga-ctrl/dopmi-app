@@ -1,9 +1,11 @@
 # Captación de publicadores — último corte verificado
 
-Actualizado: **30/11/2026 20:33 CDMX** (01/12/2026 02:33 UTC).
+Corte de resultados del **30/11/2026 a las 20:33 de Monterrey** (01/12/2026 02:33 UTC).
 Reglas del seguimiento: [operación autónoma](campaign-autonomous-operations.md).
-Programación guardada y leída de vuelta: **ACTIVE**, todos los días a las 10:00
-en este chat; los lunes incorpora revisión semanal. ID operativo:
+La rutina está activa en este chat todos los días a las **11:00 de Monterrey**.
+Si el programador la despierta antes de esa hora, espera hasta las 11:00 para
+iniciar el trabajo de campaña.
+Los lunes incorpora la revisión semanal. ID operativo:
 `dopmi-experimentar-y-captar-rescatistas`. Todavía no se acredita su primera
 ejecución programada; la consulta inferior se hizo durante la configuración.
 
@@ -65,6 +67,14 @@ ni cambiar campañas. La prioridad de comparación pagada es verificar primero
 objetivos, cobertura, recepción y deduplicación de **primeras fichas**.
 
 ## Próxima ejecución
+
+El martes 1 de diciembre, al terminar la revisión de las 11:00, informar en este
+chat los comentarios nuevos verificados en la ejecución y las primeras fichas
+aprobadas vinculadas a los enlaces del experimento desde el último corte agregado
+(01/12 02:33:19.758133 UTC). Excluir QA, dar la hora del nuevo corte y distinguir
+los conteos nuevos de los acumulados. Reportar los ceros verificados y señalar
+cualquier cifra que no haya sido posible comprobar. Describir qué se observa por
+mensaje y por perfil (personal o DopMi), qué sigue incierto y la siguiente hipótesis.
 
 Revisar cortes públicos vencidos, obtener nuevo agregado sin repetir conversiones,
 medir minutos y continuar bloques de la ola 3. Preparar una sola comparación

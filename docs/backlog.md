@@ -1,7 +1,7 @@
 # Cola vigente — integración de producción25/nov/2026
 
 **Prioridad30nov:** [operación autónoma de captación](campaign-autonomous-operations.md)
-programada diariamente10:00CDMX en este chat, ACTIVE verificado, lunes análisis semanal.
+programada diariamente a las 11:00 de Monterrey en este chat, con análisis semanal los lunes.
 Leer [reporte actual](campaign-autonomous-report.md) e [hipótesis](campaign-hypotheses.json):
 dos primeras fichas aprobadas no QA, cero fuentes maduras336h, sin ganador; se mantienen
 104comentarios documentados y28reservas deola3. Próximo ciclo: revisiones públicas

@@ -9,10 +9,10 @@ y las asignaciones de la [ola 3](campaign-placement-wave3.md).
 
 ## Agenda y fuentes de verdad
 
-Un único seguimiento recurrente en este chat, todos los días a las **10:00,
-America/Mexico_City**. Los lunes realiza además el análisis semanal dentro de la
-misma ejecución. Es una elección operativa de Codex, no un horario impuesto por
-el titular. No crear otro proceso que escriba sobre los mismos ledgers.
+El titular fijó un único seguimiento diario a las **11:00 de Monterrey**
+(`America/Mexico_City`) para evitar que coincida con sus otras rutinas.
+Los lunes el análisis semanal forma parte de la misma ejecución. Esta rutina
+mantiene un solo proceso de escritura para los registros del experimento.
 Comprobar el estado real de la programación antes de afirmar que está activa.
 La ejecución local depende de que el equipo, la aplicación y los accesos estén
 disponibles; una programación guardada no acredita una ejecución ni acceso futuro.
