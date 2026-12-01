@@ -1,5 +1,21 @@
 # Auditoría del historial de migraciones
 
+## 1 de diciembre de 2026 — Control de Meta previo al registro
+
+Producción registró **20261201213116 / separate_meta_lifecycle_gate**, que corresponde
+a `20261201212758_separate_meta_lifecycle_gate.sql`, SHA-256
+`43e8da05905d09e94e575645448418b13530bbf7f9831754f5e77ee53131763a`.
+A las 15:31:32 CDMX, los controles de eventos de adopción y de medición previa al
+registro estaban apagados. La entrega programada estaba inactiva y la purga estaba
+activa. Los clientes anónimos y autenticados conservan acceso a la consulta de
+estado booleana. La tabla de configuración sigue siendo privada.
+
+La regresión local reprodujo que abrir los eventos de adopción también abría la
+medición previa al registro. Tras la migración, PostgreSQL y PGlite verificaron las
+16 aserciones de estados y permisos, las 37 del recorrido de prueba y las 111
+del envío de eventos. La CLI de Supabase verificó las 16 aserciones en una base
+local desechable.
+
 ## 25/11/2026 CDMX — Reportes de adopción en PROD
 
 Autorización humana de esta conversación: «Dale». Fuentea8601c25/CI45717438879
