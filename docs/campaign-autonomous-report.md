@@ -1,0 +1,54 @@
+# Captación de publicadores — último corte verificado
+
+Actualizado: **30/11/2026 20:33 CDMX** (01/12/2026 02:33 UTC).
+Reglas del seguimiento: [operación autónoma](campaign-autonomous-operations.md).
+La programación se verificará separadamente; este reporte acredita la consulta.
+
+## Resultado observado
+
+| Cohorte orgánica | Contactos documentados | Etiquetas no QA habilitadas | Fuentes Android consentidas retenidas | Primeras fichas enviadas | Primeras fichas aprobadas |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Piloto 60 | 60 | 60 | 1 | 1 | 1 |
+| Ola 2 | 24 | 24 | 0 | 0 | 0 |
+| Ola 3 | 20 | 48 | 1 | 1 | 1 |
+| Total | **104** | **132** | **2** | **2** | **2** |
+
+QA separada: una etiqueta original habilitada y cero fuentes/eventos observados.
+Los tres hitos de mensajes están en cero para estas fuentes. No se consultó
+contenido de mensajes, cuentas privadas ni identidad de quien publicó en la app.
+
+Una ficha viene de R1/perfil personal del piloto; la otra de R3/DopMi en ola 3.
+Ambas usan el mensaje de beneficio v1 y provienen de enlaces colocados en casos
+de perros. Eso describe dos resultados: **no prueba que ese texto, perfil o
+especie sea mejor**, ni que las cuentas de la app sean las autoras contactadas.
+Los envíos/aprobaciones ocurrieron el 27nov; la relación por token coincide con
+los ledgers privados. No se publicaron comentarios adicionales en esta revisión.
+
+## Cobertura y madurez
+
+- Cero fuentes han cumplido 336 h desde sus clics validados del 27nov; estos
+  relojes cumplen el 11dic. Las fichas ya observadas no desaparecen por inmadurez,
+  pero no hay cierre de ventana que permita comparar resultados finales.
+- Los 104 contactos son envíos documentados a distintos momentos. Su visibilidad
+  actual y las respuestas no se revisaron en esta consulta de servidor. Recuperar
+  como tardíos los cortes públicos vencidos del 27–28nov, sin fabricar historia.
+- En ola 3 quedan 28 lugares sin asignar y los mensajes/asignaciones congelados.
+  Su corte social previo es 10 por perfil, 12 gatos/8 perros y 10 municipios
+  declarados/10 zonas probables. Los esquemas anteriores conservan su propia
+  clasificación; no imputar municipio confirmado a sus textos ambiguos.
+- No hay conteo verificado de clics humanos/descargas, ni acceso nuevo a métricas
+  pagadas de Vercel. iOS continúa agregado por brazo; Meta/Google carecen aquí de
+  un benchmark concurrente de primera ficha verificado.
+- Minutos y costos históricos no están medidos: no calcular un CPA total con
+  ceros supuestos, ni usar instalaciones o respuestas como primeras fichas.
+
+## Próxima ejecución
+
+Revisar cortes públicos vencidos, obtener nuevo agregado sin repetir conversiones,
+medir minutos y continuar bloques de la ola 3. Preparar una sola comparación
+posterior a partir del [registro de hipótesis](campaign-hypotheses.json), conservando
+control y trazabilidad. Auditar medición pagada antes de comparar canales.
+
+Consulta PROD de sólo lectura a 02:33:19.758133 UTC y desglose por token a
+02:33:41.315683 UTC. Recibos y cruce con ledgers quedan en
+`.tools/campaign-placement-pilot/autonomous-marketing-20261130/`, fuera de Git.
