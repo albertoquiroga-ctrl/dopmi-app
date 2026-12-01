@@ -52,10 +52,14 @@ disponibles; una programación guardada no acredita una ejecución ni acceso fut
    sin privados ni recordatorios no solicitados. Respetar peticiones de no contacto.
 4. **Continuar contactos pertinentes.** Agotar primero el saldo elegible de la
    ola 3 con sus mensajes, tokens y reglas congelados. Consultar el manifiesto
-   y el ledger para identificar el próximo bloque y su especie. Balancear por asignación, sin elegir el brazo con más
-   resultados tempranos. Tanda operativa predeterminada: hasta cuatro bloques
-   completos (16 contactos) por ejecución, sin mínimo ni cuota a cumplir; terminar
-   antes si no hay casos elegibles o aparece una restricción. Conservar ambas
+   y el ledger para identificar el primer bloque disponible **de cada especie**.
+   Revalidar los casos pendientes y mantener dos listas por orden de descubrimiento.
+   Al revisar cada grupo guardar todos los casos elegibles de ambas especies.
+   Enviar el bloque de cuatro que esté completo y seguir buscando en los demás
+   grupos permitidos aunque la otra lista tenga sólo uno, dos o tres casos.
+   Procurar 16 contactos verificados en la revisión de las 11 (o el saldo de la
+   ola si es menor). Mantener el máximo de cuatro bloques por ejecución y el
+   equilibrio de las asignaciones originales. Conservar ambas
    identidades, criterio de 0–6 días, área declarada/probable autorizada, autoría
    propia y deduplicación de todas las olas. Registrar municipio desconocido como
    tal; no convertir esquemas históricos sin `geographicStatus` en declarados.
@@ -63,6 +67,12 @@ disponibles; una programación guardada no acredita una ejecución ni acceso fut
    reenviar. Pendientes de moderación permanecen en el denominador. No eludir
    restricciones cambiando perfil, grupo o cuenta, ni responder captchas sin la
    intervención exigida. Usar sólo el control de navegador autorizado y disponible.
+   En el recibo privado llevar un conteo de publicaciones únicas evaluadas por
+   grupo, duplicadas, descartadas por motivo, elegibles por especie y enviadas.
+   Si la tanda queda corta, indicar cuántas candidatas quedaron por especie, qué
+   grupos se alcanzaron a revisar y por qué terminó la búsqueda. Si sólo se
+   recorrió parte del inventario, indicar hasta dónde se llegó. Conservar el
+   punto de reanudación para la siguiente revisión de las 11.
 5. **Aprender.** Actualizar hipótesis con lo observado y su limitación. Si falta
    señal, investigar cobertura/consentimiento y el recorrido, sin imputar que un
    lector o autora concreta instaló/publicó. Si sólo hay fuentes inmaduras,
@@ -99,6 +109,24 @@ cohorte fijar prospectivamente una ventana de adquisición y esperar 336 horas
 tras su último clic elegible; registrar clics tardíos aparte sin romper enlaces.
 Los cortes públicos de 72 h/7 d no sustituyen esta ventana. La ola 3 sigue siendo
 exploratoria; no inventar a posteriori una fecha confirmatoria que no se congeló.
+
+**Antigüedad de la publicación original (H06).** Al seleccionar cada caso
+guardar en el registro privado la fecha/hora o etiqueta que muestra Facebook,
+cuándo se leyó y la zona horaria si está comprobada. Al verificar el envío
+unir ese dato a la hora real del comentario por su colocación. Si Facebook
+sólo da una fecha o redondea una etiqueta, conservar el rango posible. En la
+comparación principal clasificar sólo los rangos íntegramente por debajo de
+24 horas o íntegramente desde 24 horas dentro de la elegibilidad vigente.
+Reportar aparte los casos ambiguos, las fechas ausentes y los envíos fallidos.
+La hora de un repost o la última actividad del hilo no fecha el post original.
+
+En cada franja reportar primeras fichas originales enviadas a revisión y
+aprobaciones por separado por cada 100 comentarios enviados, incluyendo los
+que no generaron una fuente. Mostrar numeradores, denominadores y seguimiento
+comparable por cohorte. Revisar grupo, especie, perfil y mensaje antes de
+interpretar diferencias. La comparación es observacional. Mantener el orden
+de descubrimiento y comentar al reunir el bloque, sin retrasar casos ni
+descartar los más antiguos que siguen dentro de los 0–6 días de calendario.
 
 No cerrar por el primer `p < 0.05`, perseguir significancia aumentando N hasta
 ganar, cambiar la asignación diaria, ni llamar empate a datos insuficientes.

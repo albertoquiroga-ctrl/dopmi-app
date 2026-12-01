@@ -42,6 +42,30 @@ es una señal de recepción del mensaje. Con dos fichas en cohortes distintas y
 una respuesta pública, aún no podemos distinguir el efecto del texto, del perfil
 o de la especie. Cualquier lector del comentario puede usar su enlace.
 
+### Antigüedad del post al comentar
+
+Se cruzaron los 108 envíos de las tres cohortes con las dos aprobaciones del
+corte. El registro privado incluye 54 fechas estructuradas. En otros 51 casos
+la fecha se pudo reconstruir con las notas de selección. En publicaciones
+compartidas se usó la fecha del post que recibió el comentario. La antigüedad
+del rescate original puede ser mayor. Los días se calcularon con la fecha de
+envío en Monterrey.
+
+| Días de calendario entre post y comentario | Comentarios enviados | Primeras fichas aprobadas atribuidas |
+| --- | ---: | ---: |
+| Mismo día | 31 | 1 |
+| Día anterior | 26 | 0 |
+| 2–3 días | 24 | 1 |
+| 4–6 días | 13 | 0 |
+| 7 o más días (cohortes anteriores) | 11 | 0 |
+| Indeterminado | 3 | 0 |
+
+El primer post con una aprobación mostraba 42 minutos al seleccionarlo. El
+otro se había publicado dos días de calendario antes del comentario. El conteo
+incluye tres comentarios enviados a moderación. Las cohortes tienen distinto
+tiempo de seguimiento. Dos aprobaciones no permiten estimar una ventaja fiable.
+La comparación en horas de H06 comienza después de este corte.
+
 ### Cobertura y ventana de atribución
 
 - Ninguna de las dos fuentes ha cumplido las 336 horas desde su clic validado.
@@ -74,10 +98,16 @@ objetivos, cobertura, recepción y deduplicación de **primeras fichas**.
 
 ## Siguiente revisión · 2 de diciembre, 11:00 de Monterrey
 
-Hay dos casos de gatos preseleccionados sin contactar. Revalidar su vigencia
-y reunir dos casos más para completar el siguiente bloque. Continuar las
-revisiones a siete días cuando venzan y preparar la siguiente comparación con
-control concurrente. Desde el inicio de la rutina hasta el cierre de la fase social
-a las 11:46 transcurrieron aproximadamente 45 minutos, incluida la coordinación.
-Se registró tiempo de ejecución, sin estimar horas-persona ni costo histórico. [Guía operativa](campaign-autonomous-operations.md) ·
+Los cuatro posts comentados el 1 de diciembre se publicaron esa mañana. Se
+contactó un bloque de perros y quedaron dos casos de gatos en espera. La fase
+social cerró a las 11:46. El registro no acredita que se agotaran los grupos ni
+un límite impuesto por Facebook. La antigüedad todavía no se había comparado
+como hipótesis.
+
+Revalidar los dos casos de gatos y recorrer los grupos autorizados buscando
+ambas especies. El bloque 7 se puede completar con gatos y el 8 con perros
+en cuanto esté listo cualquiera. Procurar 16 comentarios verificados durante
+la revisión y anotar el motivo de cierre si son menos. En adelante, registrar
+la edad del post al comentar para evaluar H06. Mantener las revisiones a siete
+días cuando venzan. [Guía operativa](campaign-autonomous-operations.md) ·
 [Hipótesis y estado de las pruebas](campaign-hypotheses.json)

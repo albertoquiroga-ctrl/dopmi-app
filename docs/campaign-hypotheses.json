@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-01T17:47:07.383865Z",
+  "updatedAt": "2026-12-01T18:42:24Z",
   "scope": "Captación de primeras fichas originales mediante esfuerzos de marketing de DopMi",
   "protocol": "docs/campaign-autonomous-operations.md",
   "primaryOutcome": "Primera ficha original por cuenta elegible enviada a revisión dentro de la ventana de atribución vigente",
@@ -150,6 +150,17 @@
       "nextAction": "Auditar señal pagada y preparar comparación; Instagram y acceso por bio esperan medición equivalente",
       "evidence": "El cierre del 1 de diciembre conserva dos primeras fichas aprobadas vinculadas a enlaces orgánicos. Sigue pendiente verificar una medición concurrente y comparable de primeras fichas en Meta y Google.",
       "decision": "No comparable todavía; no hay canal ganador"
+    },
+    {
+      "id": "H06",
+      "priority": 2,
+      "status": "active_exploratory",
+      "question": "¿Comentar cuando el post original de adopción es más reciente se asocia con más primeras fichas en DopMi?",
+      "contrast": "Menos de 24 horas frente a 24 horas o más al enviar el comentario, entre publicaciones elegibles de la misma ola. Los rangos que cruzan el umbral quedan como indeterminados.",
+      "primaryMetric": "Primeras fichas originales atribuidas y enviadas a revisión por 100 comentarios enviados en cada franja, incluyendo comentarios sin fuente retenida. Reportar aprobaciones aparte.",
+      "nextAction": "Capturar la hora o etiqueta original, cuándo se leyó y cuándo se comentó. Presentar conteos, denominadores y cobertura a seguimiento comparable por cohorte. Mantener grupo, especie, perfil y mensaje para evaluar diferencias de composición.",
+      "evidence": "Exploración retrospectiva al corte del 1 de diciembre, anterior al registro de H06. De las dos primeras fichas aprobadas, una está vinculada a un comentario en un post que mostraba 42 minutos y la otra a un post de dos días de calendario antes del contacto. Las cuatro colocaciones nuevas fueron en posts de esa mañana.",
+      "decision": "Abierta. La edad del post se observa sin asignación aleatoria. Preservar los casos más antiguos elegibles y su orden de contacto. El histórico por día de calendario se analiza aparte del contraste prospectivo en horas."
     }
   ]
 }

@@ -10444,3 +10444,13 @@ enviadas nuevas y aprobaciones nuevas. Las dos primeras fichas acumuladas siguen
 aprobadas. Todavía no hay fuentes maduras a 336 horas ni registros de los tres
 hitos de mensajes para estas fuentes. La siguiente revisión es el 2 de diciembre
 a las 11:00 de Monterrey. [Reporte de captación](campaign-autonomous-report.md)
+
+Tras el cierre se auditó el volumen y se registró H06 sobre la antigüedad de
+la publicación al comentar. De las dos aprobaciones acumuladas, una se vinculó
+a un post que mostraba 42 minutos y otra a un post de dos días de calendario
+antes del contacto. La revisión de las 11 ahora busca ambas especies a la vez
+y puede completar el siguiente bloque disponible de cualquiera de ellas.
+Se fijó como objetivo operativo alcanzar 16 envíos verificados cuando haya
+casos pertinentes, con desglose de búsqueda, descartes y motivo de cierre
+si hay menos. El cambio conserva una sola ejecución diaria y se verificó en
+la programación. [Hipótesis y métricas](campaign-hypotheses.json)
