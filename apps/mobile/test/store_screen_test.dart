@@ -154,7 +154,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text('Croquetas para perros y gatos'), findsOneWidget);
+      expect(find.text('Alimento para perros y gatos'), findsOneWidget);
       expect(
         find.text('Elige un producto y compra en Amazon México.'),
         findsOneWidget,
@@ -433,7 +433,7 @@ void main() {
         },
       );
       expect(find.text('Vista previa de Tienda'), findsOneWidget);
-      expect(find.text('Croquetas para perros y gatos'), findsNothing);
+      expect(find.text('Alimento para perros y gatos'), findsNothing);
       expect(find.text(_affiliateHeading), findsNothing);
       expect(
         find.textContaining('Catálogo TEST. No permite compras reales.'),
