@@ -13,7 +13,7 @@ import 'store_repository.dart';
 const _storeCream = Color(0xfffaf1e7);
 const _storeBorder = Color(0xffeaded3);
 const _amazonAffiliateDisclosure =
-    'Como afiliado de Amazon, DopMi recibe una comisión por compras elegibles.';
+    'Como Afiliado de Amazon, percibo dinero con las compras elegibles.';
 
 /// Gate for every navigation entry/banner. This does not authorize the route:
 /// StoreScreen and the link RPC independently enforce current availability.

@@ -315,7 +315,7 @@ Future<void> _captureAmazonStore(WidgetTester tester) async {
       }
 
       final home = find.byType(StoreScreen);
-      final affiliateNotice = find.textContaining('Como afiliado de Amazon');
+      final affiliateNotice = find.textContaining('Como Afiliado de Amazon');
       expect(affiliateNotice, findsOneWidget);
       if (scale <= 1.15) {
         expect(
@@ -400,7 +400,7 @@ Future<void> _captureAmazonStore(WidgetTester tester) async {
       expect(
         find.descendant(
           of: handoff,
-          matching: find.textContaining('Como afiliado de Amazon'),
+          matching: find.textContaining('Como Afiliado de Amazon'),
         ),
         findsOneWidget,
       );
