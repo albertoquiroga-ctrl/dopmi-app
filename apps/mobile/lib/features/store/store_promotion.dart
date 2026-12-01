@@ -40,7 +40,7 @@ class StorePromotion extends ConsumerWidget {
                       Text(
                         preview
                             ? 'Catálogo TEST privado. No permite compras reales.'
-                            : 'Encuentra alimento y compra en comercios autorizados. Las comisiones ayudan a mantener Dopmi.',
+                            : 'Encuentra alimento para perros y gatos.',
                       ),
                       const SizedBox(height: 16),
                       Container(

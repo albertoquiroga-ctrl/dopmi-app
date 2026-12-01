@@ -133,7 +133,7 @@ void main() {
         final link = await repository.productLink(product.id);
         expect(link?.host, 'www.amazon.com.mx');
         expect(link?.path, '/dp/${listing.asin}');
-        expect(link?.queryParameters, {'tag': 'albertoquir0f-20'});
+        expect(link?.queryParameters, {'tag': 'dopmi0b-20'});
         final image = storeReviewAmazonArtworkFor(product.id)?.image;
         expect(image, isA<NetworkImage>());
         expect((image as NetworkImage).url, listing.imageUri.toString());
@@ -177,7 +177,7 @@ void main() {
           expect(
             await repository.productLink(item.id),
             Uri.https('www.amazon.com.mx', '/dp/${item.listing.asin}', {
-              'tag': 'albertoquir0f-20',
+              'tag': 'dopmi0b-20',
             }),
           );
         }

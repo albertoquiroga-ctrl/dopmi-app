@@ -24,7 +24,7 @@ class StoreReviewAmazonListing {
   }
 
   Uri? get productUri => _asinPattern.hasMatch(asin) && imageUri != null
-      ? Uri.https('www.amazon.com.mx', '/dp/$asin', {'tag': 'albertoquir0f-20'})
+      ? Uri.https('www.amazon.com.mx', '/dp/$asin', {'tag': 'dopmi0b-20'})
       : null;
 }
 

@@ -10,9 +10,9 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'community_test.dart' show FakeCommunity;
 
-const _adoptionFunding = 'Las comisiones ayudan a sostener la app de adopción';
+const _affiliateHeading = 'Enlaces de afiliado';
 const _affiliateDisclosure =
-    'Como afiliado de Amazon, DopMi puede recibir una comisión por compras elegibles hechas desde esta Tienda.';
+    'Como afiliado de Amazon, DopMi recibe una comisión por compras elegibles.';
 
 const storeFixtureProducts = [
   StoreProduct(
@@ -154,15 +154,15 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text('Más hogares para más mascotas'), findsOneWidget);
+      expect(find.text('Croquetas para perros y gatos'), findsOneWidget);
       expect(
-        find.text('DopMi acerca a rescatistas y familias que quieren adoptar.'),
+        find.text('Elige un producto y compra en Amazon México.'),
         findsOneWidget,
       );
       expect(find.text('Precio y pago en Amazon México'), findsOneWidget);
-      final fundingHeading = find.text(_adoptionFunding);
+      final affiliateHeading = find.text(_affiliateHeading);
       final affiliateNotice = find.text(_affiliateDisclosure);
-      expect(fundingHeading, findsOneWidget);
+      expect(affiliateHeading, findsOneWidget);
       expect(affiliateNotice, findsOneWidget);
       expect(
         tester.getBottomLeft(affiliateNotice).dy,
@@ -180,6 +180,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('store-kit-screen')), findsOneWidget);
       expect(find.text('Kit de adopción para gatos'), findsOneWidget);
+      expect(find.textContaining(_affiliateDisclosure), findsOneWidget);
       expect(opened, isEmpty);
       expect(
         find.byKey(const ValueKey('store-kit-amazon-kit-dog-leash')),
@@ -206,7 +207,7 @@ void main() {
       expect(find.text('Precio y pago'), findsOneWidget);
       expect(find.text('Código de afiliado incluido'), findsOneWidget);
       expect(find.text('Tu compra continúa en Amazon'), findsOneWidget);
-      expect(fundingHeading, findsOneWidget);
+      expect(affiliateHeading, findsOneWidget);
       expect(affiliateNotice, findsOneWidget);
       expect(opened, isEmpty);
       await tester.tap(find.text('Seguir en DopMi'));
@@ -223,7 +224,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(
         opened.single.toString(),
-        'https://www.amazon.com.mx/dp/B0D8LZRS6H?tag=albertoquir0f-20',
+        'https://www.amazon.com.mx/dp/B0D8LZRS6H?tag=dopmi0b-20',
       );
       await tester.tap(collar);
       await tester.pumpAndSettle();
@@ -286,7 +287,7 @@ void main() {
       find.text('Vista previa TEST'),
       preview ? findsOneWidget : findsNothing,
     );
-    expect(find.textContaining('Enlace de afiliado'), findsOneWidget);
+    expect(find.text(_affiliateDisclosure), findsOneWidget);
     final size = find.byKey(
       const ValueKey('store-variant-pedigree-mini-0-10000'),
     );
@@ -309,9 +310,13 @@ void main() {
       of: find.byKey(const ValueKey('store-amazon-handoff')),
       matching: find.byType(Scrollable),
     );
-    final funding = find.text(_adoptionFunding);
-    await tester.scrollUntilVisible(funding, 120, scrollable: handoffScroll);
-    expect(funding, findsOneWidget);
+    final affiliateNotice = find.text(_affiliateDisclosure);
+    await tester.scrollUntilVisible(
+      affiliateNotice,
+      120,
+      scrollable: handoffScroll,
+    );
+    expect(affiliateNotice, findsOneWidget);
     final continueToAmazon = find.text('Ir a Amazon México');
     await tester.scrollUntilVisible(
       continueToAmazon,
@@ -326,7 +331,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(
       opened.single.toString(),
-      'https://www.amazon.com.mx/dp/B00DUAMJDS?tag=albertoquir0f-20',
+      'https://www.amazon.com.mx/dp/B00DUAMJDS?tag=dopmi0b-20',
     );
   }, variant: amazonStoreModes);
 
@@ -428,8 +433,8 @@ void main() {
         },
       );
       expect(find.text('Vista previa de Tienda'), findsOneWidget);
-      expect(find.text('Más hogares para más mascotas'), findsNothing);
-      expect(find.text(_adoptionFunding), findsNothing);
+      expect(find.text('Croquetas para perros y gatos'), findsNothing);
+      expect(find.text(_affiliateHeading), findsNothing);
       expect(
         find.textContaining('Catálogo TEST. No permite compras reales.'),
         findsOneWidget,

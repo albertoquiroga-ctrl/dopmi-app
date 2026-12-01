@@ -226,10 +226,11 @@ Future<void> _captureAmazonStore(WidgetTester tester) async {
       );
     }
 
-    final funding = find.text(
-      'Las comisiones ayudan a sostener la app de adopción',
+    final affiliateNotice = find.textContaining('Como afiliado de Amazon');
+    expect(
+      tester.getBottomLeft(affiliateNotice).dy,
+      lessThan(size.height - 72),
     );
-    expect(tester.getBottomLeft(funding).dy, lessThan(size.height - 72));
     await capture('hero');
     final search = find.byKey(const ValueKey('store-search'));
     await tester.ensureVisible(search);
@@ -248,7 +249,7 @@ Future<void> _captureAmazonStore(WidgetTester tester) async {
     await tester.pumpAndSettle();
     final handoff = find.byKey(const ValueKey('store-amazon-handoff'));
     expect(handoff, findsOneWidget);
-    expect(tester.getBottomLeft(funding).dy, lessThan(size.height));
+    expect(tester.getBottomLeft(affiliateNotice).dy, lessThan(size.height));
     await capture('handoff');
 
     final handoffScroll = find.descendant(
