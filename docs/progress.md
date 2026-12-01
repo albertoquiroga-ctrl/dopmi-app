@@ -10454,3 +10454,11 @@ Se fijó como objetivo operativo alcanzar 16 envíos verificados cuando haya
 casos pertinentes, con desglose de búsqueda, descartes y motivo de cierre
 si hay menos. El cambio conserva una sola ejecución diaria y se verificó en
 la programación. [Hipótesis y métricas](campaign-hypotheses.json)
+
+El titular pidió combinar captación directa e investigación de usuarios en
+cada revisión. La rutina de las 11 recupera la decisión previa, atiende las
+dudas que las rescatistas expresan, cuenta los resultados y deja una acción
+con predicción y fecha de comprobación. El primer seguimiento observará si
+buscar ambas especies permite superar los cuatro contactos del último corte
+y acercarse al objetivo de 16. Las primeras fichas se revisan por separado
+cuando haya transcurrido el plazo de atribución. [Guía diaria](campaign-autonomous-operations.md)

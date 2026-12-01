@@ -73,7 +73,15 @@ disponibles; una programación guardada no acredita una ejecución ni acceso fut
    grupos se alcanzaron a revisar y por qué terminó la búsqueda. Si sólo se
    recorrió parte del inventario, indicar hasta dónde se llegó. Conservar el
    punto de reanudación para la siguiente revisión de las 11.
-5. **Aprender.** Actualizar hipótesis con lo observado y su limitación. Si falta
+5. **Escuchar y aprender.** Al abrir el reporte, retomar la decisión anterior
+   y comprobar su predicción cuando venza el plazo. Durante la captación,
+   leer el caso antes de usar la invitación asignada. Si la autora pregunta
+   cómo publicar, responder a su duda concreta con el siguiente paso que pueda
+   dar en DopMi. En el registro privado distinguir lo que dijo o hizo de lo
+   que inferimos. Resumir en el reporte sólo los patrones observados y cuántos
+   hilos pudieron leerse. Una objeción expresa, una conversación sin respuesta
+   visible y un hilo inaccesible se registran por separado.
+   Actualizar hipótesis con lo observado y su limitación. Si falta
    señal, investigar cobertura/consentimiento y el recorrido, sin imputar que un
    lector o autora concreta instaló/publicó. Si sólo hay fuentes inmaduras,
    mantener seguimiento. Si hay fuentes maduras sin ficha, investigar fricción
@@ -86,6 +94,13 @@ disponibles; una programación guardada no acredita una ejecución ni acceso fut
    relaciones con tokens quedan fuera de Git. Los commits documentales usan
    `[skip ci]`; comprobar push/remoto. Informar avances y bloqueos concretos,
    distinguiendo programado, ejecutado y verificado.
+   Cerrar cada revisión con una decisión que pueda retomarse al día siguiente:
+   qué se observó, qué se hará, qué resultado se espera y cuándo se comprobará.
+   Aplicar las mejoras operativas compatibles con el protocolo en la primera
+   oportunidad. Por ejemplo, retomar un grupo con casos elegibles por hora y
+   verificar si rinde contactos nuevos. Un cambio de mensaje, perfil o enlace
+   se prueba en una cohorte con control. Si aún falta seguimiento, anotar qué
+   evidencia se espera y cuándo estará disponible.
 
 Una falta de conexión no detiene el análisis/preparación independiente. Registrar
 qué no pudo consultarse y el último dato válido; evitar repetir en cada ejecución
