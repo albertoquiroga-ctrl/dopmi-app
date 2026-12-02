@@ -23,7 +23,7 @@ def record(**fields):
 
 
 def cli(*args, json_output=True):
-    cmd = ["app-store-connect", *args, "--log-stream", "stderr", "--no-color", "--disable-jwt-cache", "--api-server-error-retries", "0"]
+    cmd = ["app-store-connect", *args, "--log-stream", "stderr", "--no-color", "--disable-jwt-cache", "--api-server-error-retries", "1"]
     if json_output:
         cmd.append("--json")
     result = subprocess.run(cmd, capture_output=True, encoding="utf-8", timeout=180)
