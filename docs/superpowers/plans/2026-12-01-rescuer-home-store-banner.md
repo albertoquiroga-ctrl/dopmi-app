@@ -99,3 +99,56 @@ blob del test9dc97e26 idéntico al9PASS. Analyze45090 perdido tras reinicio: res
 Rehidratar .tools ignorado mediante GET con procedencia explícita; no nuevos POST.
 Cola Flutter conciliada con Analytics46782746212/27c29be0: esperar su cierre,
 sin absorber ese alcance. Ver última entrada de progress.md.
+
+## Conciliación final de distribución — 1/dic/2026 CDMX
+
+Fuente V3 `3295f68b2087f30208bc7dfb366444c6cfee3801`, tagv3 inmutable.
+[CI46786153481](https://github.com/albertoquiroga-ctrl/dopmi-app/actions/runs/46786153481)
+terminó cuatroSUCCESS: Flutter143136514847, web/base143136515221,
+iOS143136515307 y backend143136515390. La prueba de equivalencia enumera3479
+entradas tracked idénticas fuera del test y los cuatro MD; no acredita igualdad
+de runtime/binarios ni teléfono. Android456 conserva su fuente real8c7fa10d.
+
+Se reconstruyeron transporte/operación/verificación privados y se cerró su
+revisión: raíz independiente del autor para ops/transporte,15 pruebas offline
+PASS, y revisión estática separada de artefactos. El revisor padre terminó por
+límite de uso: no se le atribuye un veredicto final. Los siete hashes revisados
+quedan en el manifiesto privado. GET fresco recuperó AAB/ZIP456 con sus hashes
+exactos y confirmó internal/completed; firma/pin anteriores se mantienen como
+evidencia histórica de esos bytes, no como nueva ejecución criptográfica.
+
+Ventana nueva19:47:28→19:52:28 CDMX, cerrada19:52:43; abierta durante el último
+paso CI, sin permitir enviar antes de cuatroSUCCESS. Preflight detuvo con
+IOS_HISTORY_ADVANCED_REVIEW_REQUIRED antes de reservar o enviar. El historial
+ya contenía el envío de otro chat2.3.14(459), fuente
+1a135f6d1a91b3060eff5da574c62e111c08a70d, CM6b0f6e7c641715665bd6f1c5.
+GET fresco:15SUCCESS, tarea Apple6b0f758863b3feefc627381c terminada. Correos
+oficiales1a234669402ca615 y1a2346691045c6a5 confirman procesamiento y
+TestFlight disponible. SHA del IPA local recalculado
+e46329e978bf799290cb5b0c56a90b0238287608a7de470e398677dbe71b7302;
+ZIP72934f222cfd7aee5316e743ddabd4f200bc481938ff2aad2110246052819c60.
+Su validación criptográfica pertenece al recibo del otro integrador; aquí se
+comprobaron hashes, metadata remota, perfil y disponibilidad. No se certifica
+el conjunto de38 archivos distintos ni se atribuye nuestra CI a esa fuente.
+
+No enviar otra2.3.13 sobre2.3.14 ni modificar el candidato ajeno. Esta recuperación
+generó cero POST nativos; se conservan los dos POST originales de V2, uno Android
+publicado y otro iOS fallido. El control de historia evitó una entrega duplicada
+y la regresión de versión en el siguiente envío real ya necesario.
+
+El diff confirma posición y CTA del banner en459, con texto «Explora alimento
+para perros y gatos». El otro integrador reconoce que sustituyó la explicación
+de comisiones por criterio propio, sin instrucción expresa del titular. La
+[ayuda oficial de Amazon México](https://afiliados.amazon.com.mx/help/node/topic/G8TW5AE9XL2VX9VM),
+apartado Recordatorios importantes, prohíbe solicitar apoyo mediante enlaces,
+incluido presentar las ganancias para una organización. Este hallazgo respalda
+conservar el texto neutral del candidato conjunto; no equivale a aceptación
+humana del cambio ni resuelve la explicación pedida sobre el uso de las comisiones.
+No se creó otro candidato ni otra build para imponer una redacción distinta.
+
+El titular autorizó en el otro chat el orden456→458 con sus datos conservados.
+Ese chat01a22f8d-a793-7782-b770-c8b944bbf6cb conserva la coordinación exclusiva
+del Samsung; último estado desconectado/454, con paquetes oficiales de Play
+verificados listos para actualización por USB. No fue necesaria la inscripción
+interna para esa alternativa. Instalación/recorrido/aceptación pendientes; este
+chat no reanuda control paralelo. No promoción pública, migraciones ni pagos.

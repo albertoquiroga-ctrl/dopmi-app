@@ -1,4 +1,20 @@
-## 1/dic/2026 — Banner de Tienda arriba de Inicio Rescatista
+## 1/dic/2026 — Banner: distribución conciliada; QA física pendiente
+
+| Etapa | Evidencia y límite |
+|---|---|
+| Implementado | Banner bajo saludo, CTA y catálogo compartido; fuente UIc5124603/V28c7fa10d. |
+| Verificado | V33295f68b/tagv3, CI46786153481 cuatroSUCCESS; sólo test/documentos nuevos,3479 entradas tracked restantes idénticas. Revisión de helpers cerrada;15 pruebas offline PASS. |
+| Publicado Android |2.3.13(456), CM6b0f4b65b280f94e846b47b7, internal/completed reconfirmado por GET; AAB/ZIP con hashes exactos. Fuente8c7, no3295. |
+| Publicado iOS | Versión conjunta de otro chat2.3.14(459), fuente1a135f6d, CM6b0f6e7c641715665bd6f1c5;15SUCCESS y correos oficiales de TestFlight disponible. No es el mismo candidato3295. |
+| Diferencia abierta |459 conserva posición/CTA, pero reemplaza el texto de causa por «Explora alimento para perros y gatos». No hay decisión expresa del titular sobre ese reemplazo; regla Amazon sobre solicitar apoyo confirmada. |
+| Instalado y aceptado | No acreditados. Última lectura Samsung454; otro chat coordina456→458 tras reconexión USB. Sin control paralelo de este chat. |
+
+La ventana propia iOS cumplió cinco minutos. Preflight bloqueó la historia
+avanzada antes de reserva/POST; no se publicó una2.3.13 sobre2.3.14. No hay nueva
+build que vigilar ni autorización pública añadida. Detalle y fuente Amazon en
+[plan](superpowers/plans/2026-12-01-rescuer-home-store-banner.md).
+
+## Corte anterior — Banner de Tienda arriba de Inicio Rescatista
 
 Irlanda d9f9aa43 congelado; base documental312e72d3/producto3363437f. Tarjeta
 existente bajo saludo y fuera de la carga del tablero: comisiones elegibles,

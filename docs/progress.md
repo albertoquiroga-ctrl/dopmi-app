@@ -11097,3 +11097,36 @@ Codex mantiene detenidos nuevos Flutter/CI/Codemagic de este lote hasta liberar
 la cola. Conserva coordinación de Codemagic y teléfono. La intervención concreta
 es usar el worktree administrado adjunto; su registro y los cinco archivos se
 comprobaron en el siguiente trabajo necesario de recuperación.
+
+## 1/dic/2026 CDMX — CI V3 aprobada y envío redundante detenido
+
+V33295f68b2087f30208bc7dfb366444c6cfee3801/tagv3 quedó publicado en Git y
+CI46786153481 aprobó los cuatro trabajos: Flutter143136514847, web/base143136515221,
+iOS143136515307 y backend143136515390. El correctivo es sólo test/documentos;
+3479 entradas tracked restantes idénticas a8c7fa10d. No se repitió Android456.
+Helpers reconstruidos con revisión independiente cerrada y15 pruebas offline
+PASS; rehidratación GET del AAB/ZIP456 confirmó hashes exactos y Publishing
+internal/completed, distinguiendo los journals perdidos de la evidencia nueva.
+
+Ventana propia iOS19:47:28→19:52:28, cerrada19:52:43 CDMX. Preflight terminó
+IOS_HISTORY_ADVANCED_REVIEW_REQUIRED, sin reserva ni POST: ya existía la
+2.3.14(459), fuente1a135f6d/CM6b0f6e7c641715665bd6f1c5, del chat de catálogo.
+GET fresco confirmó15SUCCESS y tarea Apple terminada. Dos correos oficiales de
+Apple acreditan procesamiento y disponibilidad TestFlight; hashes del IPA/ZIP
+locales recalculados y cotejados con sus recibos. No se atribuye nuestra CI a
+esa fuente ni se certifican aquí todos sus cambios. No se envió una versión
+anterior sobre la conjunta. Cero POST nativos desde esta recuperación.
+
+El candidato conjunto conserva posición/CTA del banner pero usa «Explora alimento
+para perros y gatos». Su integrador reconoció el cambio por criterio propio;
+la ayuda oficial de Amazon México sí prohíbe solicitar apoyo usando enlaces.
+No se marca aceptada esa diferencia ni completada la explicación de causa pedida.
+Fuente, hashes, correos y alcance de revisión en el cierre del
+[plan](superpowers/plans/2026-12-01-rescuer-home-store-banner.md).
+
+Coordinación conciliada: el otro chat01a22f8d-a793-7782-b770-c8b944bbf6cb controla
+exclusivamente el Samsung en orden autorizado456→458, con paquetes firmados por
+Play y sesión/datos conservados; teléfono desconectado en su última lectura454.
+Inscripción interna innecesaria para esa alternativa USB. QA instalada y
+aceptación pendientes. Este chat no ejecutó más acciones sobre el teléfono ni
+abrió CUA. No promoción pública, SQL, credenciales, servicios o dinero nuevos.

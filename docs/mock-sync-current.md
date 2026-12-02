@@ -1,4 +1,39 @@
-## 1/dic/2026 — Banner de Tienda: Android456 publicado; recuperación iOS
+## 1/dic/2026 — Banner: CI V3 aprobada; distribución conciliada con 459
+
+V3 `3295f68b2087f30208bc7dfb366444c6cfee3801`, tag
+`codex/rescuer-home-store-banner-20261201-v3`, cerró CI46786153481 cuatroSUCCESS.
+Sólo test/documentos cambian respecto de8c7fa10d;3479 entradas tracked restantes
+idénticas. Android2.3.13(456) conserva su fuente8c7 y publicación interna comprobada;
+no se recompila ni se atribuye instalación/aceptación. Helpers reconstruidos:
+revisión independiente cerrada y15 pruebas offline PASS. Rehidratación GET del
+AAB/ZIP456 confirma hashes exactos y Publishing internal/completed, sin simular
+los journals originales perdidos.
+
+Ventana iOS real19:47:28→19:52:28 CDMX, cerrada19:52:43. Preflight detuvo antes
+de reserva/POST: IOS_HISTORY_ADVANCED_REVIEW_REQUIRED. Otro chat ya distribuyó
+2.3.14(459), fuente1a135f6d1a91b3060eff5da574c62e111c08a70d,
+CM6b0f6e7c641715665bd6f1c5. GET fresco confirma15SUCCESS y tarea Apple terminada;
+correos oficiales de Apple confirman procesamiento y TestFlight disponible.
+No enviar2.3.13 encima de2.3.14. Cero POST nativos nuevos en esta recuperación;
+V3 queda conservada como evidencia, sin nuevo candidato iOS reservado.
+
+459 conserva posición/CTA del banner, pero sustituye el texto de causa por
+«Explora alimento para perros y gatos». Su integrador confirma que fue criterio
+propio, no decisión expresa del titular. La regla vigente de Amazon México sí
+prohíbe solicitar apoyo mediante enlaces; no se da por aceptada esa diferencia
+ni por cumplida la explicación pedida. Véase el cierre del plan y la fuente oficial.
+
+Samsung: última lectura454; no hay QA instalada456/458 acreditada. El chat
+01a22f8d-a793-7782-b770-c8b944bbf6cb coordina exclusivamente la secuencia autorizada
+456→458 con paquetes firmados por Play, pendiente reconexión USB. La inscripción
+interna ya no es necesaria para ese recorrido alternativo. Este chat no controla
+el teléfono en paralelo. Sin promoción pública, SQL, servicios ni pagos nuevos;
+capturas públicas App Store siguen con retorno manual Apple pendiente.
+
+[Paridad](parity-current-review.md), [plan](superpowers/plans/2026-12-01-rescuer-home-store-banner.md)
+y última entrada de progress.md. El corte siguiente queda como historial.
+
+## Corte anterior — Android456 publicado; recuperación iOS
 
 Continuar en codex/rescuer-home-store-banner-20261201, worktree administrado
 C:/Users/betoq/.codex/worktrees/dopmi-rescuer-banner-recovery/candidate-git-20261014. Base312e72d3/producto3363437f;
