@@ -1,4 +1,4 @@
-"""Fetch the Play-issued external-distribution artifacts of DopMi 454 for one QA handset."""
+"""Fetch the Play-issued external-distribution artifacts of DopMi 456 for one QA handset."""
 import base64
 import binascii
 import copy
@@ -14,7 +14,7 @@ import urllib.parse
 import urllib.request
 
 PACKAGE = "com.mycompany.dopmi"
-VERSION_CODE = "454"
+VERSION_CODE = "456"
 VERSION_NAME = "2.3.13"
 CERT = "1ff930410c43b6daaa179cbe9946c79134f36ba0f0e00a00b793ce21336faa87"
 PUBLISHER = f"https://androidpublisher.googleapis.com/androidpublisher/v3/applications/{PACKAGE}/generatedApks/{VERSION_CODE}"
@@ -161,7 +161,7 @@ def main():
     jobs = matching_files(groups[0], work) if groups else []
     if not jobs:
         OUTPUT.mkdir()
-        (OUTPUT / "no-variant.txt").write_text("No complete Google-issued external-distribution APK set matched the registered signer and Samsung device spec for com.mycompany.dopmi version 454.\n", encoding="utf-8")
+        (OUTPUT / "no-variant.txt").write_text("No complete Google-issued external-distribution APK set matched the registered signer and Samsung device spec for com.mycompany.dopmi version 456.\n", encoding="utf-8")
         print("Google Play returned no matching external-distribution set for this device.")
         return
     tools = android_tools()

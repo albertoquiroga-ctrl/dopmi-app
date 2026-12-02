@@ -545,8 +545,8 @@ workflows:
         submit_to_app_store: true
         cancel_previous_submissions: false
         release_type: AFTER_APPROVAL
-  play-454-developer-apks:
-    name: Download existing Samsung 454 APKs from Google Play
+  play-456-developer-apks:
+    name: Download existing Samsung 456 APKs from Google Play
     instance_type: linux_x2
     max_build_duration: 15
     environment:
