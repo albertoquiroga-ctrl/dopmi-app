@@ -26,6 +26,10 @@ class QaError(ValueError):
     pass
 
 
+class ChangesFlagInapplicable(QaError):
+    """Play requires a draft-only commit without the separate review toggle."""
+
+
 def require(is_valid, problem):
     if not is_valid:
         raise QaError(problem)
@@ -56,12 +60,15 @@ def request(method, path, token, value=None):
         return json.loads(data) if data else None
     except urllib.error.HTTPError as error:
         try:
-            details = json.loads(error.read()).get("error", {}).get("details", [])
+            report = json.loads(error.read()).get("error", {})
         except (json.JSONDecodeError, UnicodeError):
-            details = []
+            report = {}
+        details = report.get("details", [])
         error.dopmi_reason = next((item["reason"] for item in details
                                   if re.fullmatch(r"[A-Z0-9_]{1,100}", item.get("reason", ""))), None)
-        error.dopmi_endpoint = f"{method} {path.split('?')[0].split('/')[-1].split(':')[-1]}"
+        endpoint = path.split("?")[0].split("/")[-1].split(":")[-1]
+        error.dopmi_endpoint = f"{method} {'edit' if endpoint.isdecimal() else endpoint}"
+        error.dopmi_message = safe_error_message(report.get("message", ""))
         raise
     finally:
         if isinstance(value, Path):
@@ -78,8 +85,15 @@ def discard_edit(token, edit):
     try:
         request("DELETE", edit, token)
     except urllib.error.HTTPError as error:
-        if error.code not in (404, 409, 410):
+        if error.code not in (400, 404, 409, 410):
             raise
+
+
+def safe_error_message(message):
+    message = re.sub(r"https?://[^\s<>]+", "[URL]", str(message))
+    message = re.sub(r"\b[a-zA-Z0-9_+./~=-]{42,}\b", "[redacted]", message)
+    message = re.sub(r"\b\d{12,}\b", "[id]", message)
+    return " ".join(message.split())[:360]
 
 
 def read_tracks(token, edit, internal=None):
@@ -180,7 +194,7 @@ def persist(phase, **fields):
     print(json.dumps(record, sort_keys=True), flush=True)
 
 
-def stage(token, identifier, edit, internal, before, bundle, code, expected_hash):
+def stage(token, identifier, edit, internal, before, bundle, code, expected_hash, include_review_toggle):
     track_path = f"{edit}/tracks/{urllib.parse.quote(internal, safe='')}"
     target = updated_internal_track(before[internal], code)
     media = f"/upload{edit}/bundles?uploadType=media"
@@ -194,15 +208,24 @@ def stage(token, identifier, edit, internal, before, bundle, code, expected_hash
     require(all(track_content(staged[name]) == track_content(before[name]) for name in NEIGHBORS),
             "Existing release changed while the draft edit was prepared.")
     require(track_content(staged[internal]) == track_content(target), "Internal draft changed before commit.")
-    persist("commit_pending", buildCode=code, bundleSha256=expected_hash)
-    query = "?changesInReviewBehavior=ERROR_IF_IN_REVIEW&changesNotSentForReview=true"
+    persist("commit_pending", buildCode=code, bundleSha256=expected_hash, includeReviewToggle=include_review_toggle)
+    query = "?changesInReviewBehavior=ERROR_IF_IN_REVIEW"
+    if include_review_toggle:
+        query += "&changesNotSentForReview=true"
     try:
         result = request("POST", edit + ":commit" + query, token)
         require(result.get("id") == identifier, "Google did not acknowledge the exact edit.")
     except (urllib.error.HTTPError, OSError, ValueError) as error:
         current = read_independent(token, internal)
+        message = getattr(error, "dopmi_message", "")
         persist("commit_requires_readback", http=getattr(error, "code", None), buildCode=code,
-                reason=getattr(error, "dopmi_reason", None), state=release_states(current, internal))
+                reason=getattr(error, "dopmi_reason", None), message=message,
+                state=release_states(current, internal))
+        rejected_only_toggle = re.search(r"changesNotSentForReview must not be set", message, flags=re.IGNORECASE)
+        if include_review_toggle and getattr(error, "code", None) == 400 and rejected_only_toggle:
+            require(all(track_content(current[name]) == track_content(before[name]) for name in before),
+                    "The protected snapshot changed after the rejected edit.")
+            raise ChangesFlagInapplicable("Play rejected only the changesNotSentForReview toggle.") from None
         raise QaError("No automatic retry of the Play edit or review.") from None
 
 
@@ -256,13 +279,20 @@ def fetch_apks(token, scratch, code):
     raise QaError("Play-signed APKs are not ready for this draft or device.")
 
 
-def main():
-    scratch = Path(sys.argv[1]).resolve()
-    code = int(os.environ["DOPMI_QA_AAB_CODE"])
-    digest = os.environ["DOPMI_QA_AAB_SHA256"].lower()
-    require(code > 457 and re.fullmatch(r"[a-f0-9]{64}", digest), "Invalid artifact identity.")
-    OUTPUT.mkdir(exist_ok=True)
-    token = signed.get_token()
+def probe_apks(token, code):
+    signed.PUBLISHER = ORIGIN + f"{API}/generatedApks/{code}"
+    try:
+        with signed.play_get(token) as source:
+            data = json.load(source)
+    except urllib.error.HTTPError as error:
+        if error.code == 404:
+            return False
+        raise
+    return any(signed.signing_hash(group["certificateSha256Hash"]) == signed.CERT
+               for group in data.get("generatedApks", []))
+
+
+def stage_with_readback(token, bundle, code, digest, include_review_toggle):
     identifier, edit = create_edit(token)
     try:
         before, internal = read_tracks(token, edit)
@@ -271,14 +301,39 @@ def main():
         persist("checked_tracks", buildCode=code, before=states_before, actualInternalTrack=internal,
                 productionDraftVisible=has_version(states_before["production"], "DRAFT", 454))
         if not exists:
-            bundle = scratch / "verified.aab"
-            receive_artifact(bundle, digest)
-            stage(token, identifier, edit, internal, before, bundle, code, digest)
-            bundle.unlink()
+            stage(token, identifier, edit, internal, before, bundle, code, digest, include_review_toggle)
     finally:
         discard_edit(token, edit)
-    current = read_after(token, before, internal, code)
-    persist("draft_confirmed", buildCode=code, bundleSha256=digest, tracks=current)
+    return read_after(token, before, internal, code)
+
+
+def main():
+    scratch = Path(sys.argv[1]).resolve()
+    code = int(os.environ["DOPMI_QA_AAB_CODE"])
+    digest = os.environ["DOPMI_QA_AAB_SHA256"].lower()
+    require(code > 457 and re.fullmatch(r"[a-f0-9]{64}", digest), "Invalid artifact identity.")
+    OUTPUT.mkdir(exist_ok=True)
+    token = signed.get_token()
+    generated = probe_apks(token, code)
+    persist("checked_generated_apks", buildCode=code, knownPlaySigningKeyAvailable=generated)
+    if generated:
+        _, edit = create_edit(token)
+        try:
+            tracks, internal = read_tracks(token, edit)
+        finally:
+            discard_edit(token, edit)
+        current = release_states(tracks, internal)
+        check_snapshot(current, code)
+        persist("read_only_artifact_confirmed", buildCode=code, bundleSha256=digest, tracks=current)
+    else:
+        bundle = scratch / "verified.aab"
+        receive_artifact(bundle, digest)
+        try:
+            current = stage_with_readback(token, bundle, code, digest, include_review_toggle=True)
+        except ChangesFlagInapplicable:
+            current = stage_with_readback(token, bundle, code, digest, include_review_toggle=False)
+        bundle.unlink()
+        persist("draft_confirmed", buildCode=code, bundleSha256=digest, tracks=current)
     files = fetch_apks(token, scratch, code)
     persist("play_signature_verified", buildCode=code, bundleSha256=digest, tracks=current,
             certificateSha256=signed.CERT, apks=files)
@@ -290,7 +345,8 @@ if __name__ == "__main__":
     except urllib.error.HTTPError as error:
         endpoint = getattr(error, "dopmi_endpoint", "artifact read")
         reason = getattr(error, "dopmi_reason", None)
-        print(f"Official service returned HTTP {error.code} at {endpoint} ({reason}). No automatic write retry.", file=sys.stderr)
+        message = getattr(error, "dopmi_message", "")
+        print(f"Official service returned HTTP {error.code} at {endpoint} ({reason}). {message}", file=sys.stderr)
         raise SystemExit(1)
     except (OSError, ValueError, KeyError) as error:
         message = str(error) if isinstance(error, QaError) else error.__class__.__name__
