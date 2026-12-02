@@ -570,3 +570,29 @@ workflows:
     artifacts:
       - qa-apk-output/*.apk
       - qa-apk-output/no-variant.txt
+
+  play-joint-qa-draft:
+    name: Stage the verified Android AAB and download private Play-signed QA APKs
+    instance_type: linux_x2
+    max_build_duration: 18
+    environment:
+      java: 17
+      groups:
+        - dopmi_google_play
+    scripts:
+      - name: Stage only the internal draft and obtain official Play-signed APKs
+        script: |
+          set -euo pipefail
+          scratch="$(mktemp -d)"
+          trap 'rm -rf -- "$scratch"' EXIT
+          curl --fail --silent --show-error --location --proto '=https' \
+            https://github.com/google/bundletool/releases/download/1.18.3/bundletool-all-1.18.3.jar \
+            --output "$scratch/bundletool.jar"
+          echo "a099cfa1543f55593bc2ed16a70a7c67fe54b1747bb7301f37fdfd6d91028e29  $scratch/bundletool.jar" | sha256sum --check --status
+          python3 -m venv "$scratch/venv"
+          env -u GCLOUD_SERVICE_ACCOUNT_CREDENTIALS -u DOPMI_QA_AAB_TEMP_URL "$scratch/venv/bin/pip" \
+            --quiet --disable-pip-version-check install 'google-auth[requests]==2.43.0'
+          "$scratch/venv/bin/python" scripts/play-454-qa/stage_joint_draft.py "$scratch"
+    artifacts:
+      - qa-apk-output/*.apk
+      - qa-apk-output/receipt.json
