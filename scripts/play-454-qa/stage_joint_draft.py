@@ -34,8 +34,11 @@ def require(is_valid, problem):
 
 
 def sha256(file):
+    digest = hashlib.sha256()
     with file.open("rb") as source:
-        return hashlib.file_digest(source, "sha256").hexdigest()
+        for chunk in iter(lambda: source.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
 
 
 def request(method, path, token, value=None):
