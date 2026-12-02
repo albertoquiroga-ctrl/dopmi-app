@@ -1,3 +1,7 @@
+## 1 de diciembre de 2026 — Elecciones al acceder a Dopmi
+
+El titular decidió que las casillas de Analítica de uso y de aceptación de los Términos y el Aviso de Privacidad empiecen desmarcadas. Aceptar los documentos es obligatorio para iniciar sesión o crear cuenta. La analítica es opcional y se puede cambiar desde Cuenta y privacidad. El formulario inicializa la preferencia únicamente para una cuenta sin elección previa. La decisión abarca el acceso con correo, Google y Apple y conserva la distribución geográfica actual de ambas tiendas.
+
 ## 21/11/2026 CDMX — Publicar los arreglos acumulados en ambas tiendas
 
 El titular solicita expresamente empujar a producción los fixes que no ve en la

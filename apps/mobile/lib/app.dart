@@ -20,10 +20,12 @@ import 'core/config/adoption_only_build.dart';
 import 'core/splash.dart';
 import 'core/navigation.dart';
 import 'core/measurement.dart';
+import 'core/external_access_review.dart';
 import 'core/ios_cpp_acquisition.dart';
 import 'features/identity/experience_controller.dart';
 import 'features/identity/experience_landing.dart';
 import 'features/identity/auth_screens.dart';
+import 'features/identity/auth_ui.dart' show AuthAccessSelection;
 import 'features/identity/privacy_notice_screen.dart';
 import 'features/identity/identity_controller.dart';
 import 'features/identity/identity_repository.dart';
@@ -32,7 +34,6 @@ import 'features/profile/profile_screen.dart';
 import 'features/profile/profile_overview.dart';
 import 'features/profile/help_center_screen.dart';
 import 'features/profile/account_privacy_screen.dart';
-import 'features/profile/usage_analytics_prompt.dart';
 import 'features/profile/impact_screen.dart';
 import 'features/profile/information_screens.dart';
 import 'features/profile/rescuer_profile_edit_screen.dart';
@@ -52,6 +53,9 @@ import 'features/payments/guardian_legal_access_screen.dart';
 import 'features/adoption/community_repository.dart' show Adoption, Json;
 
 final routerInitialLocationProvider = Provider<String>((ref) => '/welcome');
+final externalAccessReviewProvider = Provider<ExternalAccessReview?>(
+  (ref) => null,
+);
 
 const accountRouteAliases = <String, String>{
   '/apoya-causa': '/store',
@@ -645,6 +649,9 @@ final routerProvider = Provider<GoRouter>((ref) {
             path: '/signup',
             builder: (_, state) => AuthFormScreen(
               mode: AuthFormMode.signup,
+              initialAccess: state.extra is AuthAccessSelection
+                  ? state.extra! as AuthAccessSelection
+                  : null,
               intent: safeIntent(state.uri.queryParameters['intent']),
               experienceIntent: authenticationExperienceIntent(
                 state.uri.queryParameters['intent'],
@@ -655,6 +662,9 @@ final routerProvider = Provider<GoRouter>((ref) {
             path: '/login',
             builder: (_, state) => AuthFormScreen(
               mode: AuthFormMode.login,
+              initialAccess: state.extra is AuthAccessSelection
+                  ? state.extra! as AuthAccessSelection
+                  : null,
               intent: safeIntent(state.uri.queryParameters['intent']),
               experienceIntent:
                   state.extra is AuthNavigationData &&
@@ -775,12 +785,21 @@ final _measurementOwnerProvider = Provider<void>((ref) {
   final iosAcquisition = ref.watch(iosCppAcquisitionProvider);
   if (measurement == null) return;
   final identity = ref.watch(identityControllerProvider);
+  final externalReview = ref.watch(externalAccessReviewProvider);
+  String? previousActor = identity.identity?.id;
   var disposed = false;
 
   void synchronize() {
     if (disposed || identity.loading) return;
     // A failed initial restore does not establish sign-out.
     if (identity.error != null && measurement.loading) return;
+    final actor = identity.identity?.id;
+    if (previousActor != null &&
+        previousActor != actor &&
+        externalReview?.value == previousActor) {
+      externalReview!.value = null;
+    }
+    previousActor = actor;
     unawaited(iosAcquisition?.observeOwner(identity.identity?.id));
     unawaited(
       measurement.owner(identity.identity?.id).catchError((Object _) {}),
@@ -841,9 +860,14 @@ class _LegalAccessGate extends ConsumerWidget {
     final router = ref.read(routerProvider);
     final experience = ref.watch(experienceProvider);
     final identityController = ref.watch(identityControllerProvider);
+    final externalReview = ref.watch(externalAccessReviewProvider);
     final measurement = ref.watch(measurementControllerProvider);
     return ListenableBuilder(
-      listenable: Listenable.merge([experience, identityController]),
+      listenable: Listenable.merge([
+        experience,
+        identityController,
+        externalReview,
+      ]),
       builder: (context, _) {
         final currentIdentity = identityController.identity;
         if (path == '/auth-error' && identityController.error != null) {
@@ -898,21 +922,29 @@ class _LegalAccessGate extends ConsumerWidget {
           if (experience.loading) return const DopmiSplash();
         }
         if (!exempt &&
-            currentIdentity?.verified == true &&
             accepted &&
-            measurement?.analyticsChoices != null &&
-            !measurement!.preferencesReadyFor(currentIdentity!.id)) {
-          return const DopmiSplash();
-        }
-        if (!exempt &&
             currentIdentity?.verified == true &&
-            accepted &&
-            measurement?.preferencesReadyFor(currentIdentity!.id) == true &&
+            externalReview?.value == currentIdentity!.id &&
+            measurement?.preferencesReadyFor(currentIdentity.id) == true &&
             measurement!.analyticsChoicePending) {
-          return UsageAnalyticsPrompt(
-            key: ValueKey('analytics-choice:${currentIdentity!.id}'),
-            onConfirm: measurement.setAnalytics,
-            onPrivacy: () => router.push('/privacy-notice'),
+          return PageFrame(
+            children: [
+              const Heading(
+                'Analítica de uso',
+                'Después de entrar con el navegador, puedes elegir si compartes analítica en Cuenta y privacidad.',
+              ),
+              ActionButton(
+                'Continuar',
+                onPressed: () => externalReview!.value = null,
+              ),
+              TextButton(
+                onPressed: () {
+                  externalReview!.value = null;
+                  router.push('/account-privacy');
+                },
+                child: const Text('Revisar en Cuenta y privacidad'),
+              ),
+            ],
           );
         }
         if (ref.read(configProvider).mapsEnabled &&

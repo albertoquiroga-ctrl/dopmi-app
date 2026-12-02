@@ -72,6 +72,32 @@ void main() {
   }
 
   test(
+    'a settings opt-out survives two overlapping refreshes of the same session',
+    () async {
+      await setup();
+      store.state = const UsageAnalyticsChoice(
+        hasChoice: true,
+        consent: true,
+        revision: 1,
+        noticeVersion: usageAnalyticsNoticeVersion,
+      );
+      await controller.owner('one');
+      expect(controller.analyticsEnabled, isTrue);
+      final started = store.readStarted = Completer<void>();
+      final release = store.pendingRead = Completer<UsageAnalyticsChoice>();
+      final first = controller.owner('one', refresh: true);
+      await started.future;
+      final withdraw = controller.setAnalytics(false);
+      final second = controller.owner('one', refresh: true);
+      release.complete(store.state);
+      await Future.wait([first, second, withdraw]);
+      expect(store.writes, [false]);
+      expect(controller.analyticsEnabled, isFalse);
+      expect(analytics.enabledValue, isFalse);
+    },
+  );
+
+  test(
     'uncertain read keeps local ON paused without global revocation',
     () async {
       await setup({'dopmi.test.one.analytics': true});

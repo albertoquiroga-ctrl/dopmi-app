@@ -14,6 +14,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show AuthException;
 
+import 'auth_test_actions.dart';
 import 'community_test.dart' show FakeCommunity;
 import 'fake_identity_repository.dart';
 import 'fake_account_photo_repository.dart';
@@ -186,6 +187,37 @@ void main() {
       FocusManager.instance.primaryFocus?.unfocus();
       await tester.pumpAndSettle();
       final row = find.byType(AuthConsentRow);
+      final analytics = find.byKey(const ValueKey('access-usage-analytics'));
+      final analyticsBox = find.descendant(
+        of: analytics,
+        matching: find.byType(Checkbox),
+      );
+      final termsBox = find.descendant(
+        of: row,
+        matching: find.byType(Checkbox),
+      );
+      final analyticsTitle = find.text(AuthAccessFields.analyticsTitle);
+      final termsLabel = find
+          .descendant(of: row, matching: find.byType(Text))
+          .first;
+      expect(
+        tester.getTopLeft(termsBox).dx,
+        tester.getTopLeft(analyticsBox).dx,
+      );
+      expect(
+        tester.getTopLeft(termsLabel).dx,
+        tester.getTopLeft(analyticsTitle).dx,
+      );
+      expect(
+        (tester.getTopLeft(analyticsBox).dy -
+                tester.getTopLeft(analyticsTitle).dy)
+            .abs(),
+        lessThanOrEqualTo(3),
+      );
+      expect(tester.getSize(analytics).height, greaterThanOrEqualTo(48));
+      await tester.ensureVisible(analytics);
+      await tester.tap(analytics);
+      await tester.pumpAndSettle();
       await tester.ensureVisible(row);
       expect(tester.getSize(row).height, greaterThanOrEqualTo(48));
       await tester.tapAt(tester.getRect(row).topLeft + const Offset(2, 3));
@@ -206,6 +238,7 @@ void main() {
             .text,
         'ana@example.test',
       );
+      expect(tester.widget<Checkbox>(analyticsBox).value, isTrue);
       await tester.ensureVisible(row);
       await tester.tapAt(tester.getRect(row).topLeft + const Offset(2, 3));
       await tester.pumpAndSettle();
@@ -294,6 +327,7 @@ void main() {
       await tap(tester, 'Crea una cuenta');
       expect(repo.signupCount, 1);
       expect(repo.signupIntent, 'rescue');
+      expect(repo.signupAnalytics, isFalse);
       expect(find.text('Revisa tu correo.'), findsOneWidget);
     },
   );
@@ -678,11 +712,14 @@ void main() {
         (widget) =>
             widget is IconButton && widget.tooltip == 'Continuar con Google',
       );
+      expect(tester.widget<IconButton>(google).onPressed, isNull);
+      await acceptAccessTerms(tester);
       await tester.ensureVisible(google);
       await tester.pumpAndSettle();
       await tester.tap(google);
       await tester.tap(google);
       expect(repo.requests, ['google']);
+      expect(repo.analyticsChoices, [false]);
       await tester.pump();
       expect(tester.widget<IconButton>(google).onPressed, isNull);
       repo.response.completeError(StateError('provider_not_configured'));
@@ -1105,8 +1142,9 @@ void main() {
         find.widgetWithText(FilledButton, 'Inicia sesión'),
       );
       expect(forgotRect.top, closeTo(passwordRect.bottom, 0.5));
-      expect(submitRect.top, closeTo(forgotRect.bottom, 0.5));
-      expect(submitRect.top - passwordRect.bottom, closeTo(40, 0.5));
+      final accessRect = tester.getRect(find.byType(AuthAccessFields));
+      expect(accessRect.top, closeTo(forgotRect.bottom, 0.5));
+      expect(submitRect.top, closeTo(accessRect.bottom, 0.5));
       await tester.tapAt(
         tester.getRect(forgot).bottomCenter - const Offset(0, 1),
       );
@@ -1159,9 +1197,15 @@ void main() {
           'Password1234',
         );
         final submit = find.widgetWithText(FilledButton, 'Inicia sesión');
+        final analytics = find.byKey(const ValueKey('access-usage-analytics'));
+        await tester.ensureVisible(analytics);
+        await tester.tap(analytics);
+        await tester.pumpAndSettle();
+        await acceptAccessTerms(tester);
         await tester.ensureVisible(submit);
         await tester.tap(submit);
         await tester.pumpAndSettle();
+        expect(repo.loginAnalytics, isTrue);
         if (code == 'email_not_confirmed') {
           final confirm = find.widgetWithText(
             TextButton,
@@ -1229,9 +1273,11 @@ void main() {
 class BlockingFormSocial extends FakeIdentityRepository {
   final response = Completer<void>();
   final requests = <String>[];
+  final analyticsChoices = <bool?>[];
   @override
-  Future<void> oauth(String provider) {
+  Future<void> oauth(String provider, {bool? accessAnalytics}) {
     requests.add(provider);
+    analyticsChoices.add(accessAnalytics);
     return response.future;
   }
 }
@@ -1239,8 +1285,14 @@ class BlockingFormSocial extends FakeIdentityRepository {
 class FailedFormLogin extends FakeIdentityRepository {
   FailedFormLogin(this.code);
   final String code;
+  bool? loginAnalytics;
   @override
-  Future<void> login(String email, String password) async {
+  Future<void> login(
+    String email,
+    String password, {
+    bool? accessAnalytics,
+  }) async {
+    loginAnalytics = accessAnalytics;
     throw AuthException('Login rejected', code: code);
   }
 }

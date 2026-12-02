@@ -785,9 +785,7 @@ class _ConsentScreenState extends ConsumerState<ConsentScreen> {
         return;
       }
       if (firstAcceptance) {
-        await ref
-            .read(measurementControllerProvider)
-            ?.event('sign_up_completed');
+        await ref.read(measurementControllerProvider)?.confirmedSignup(target!);
       }
       if (!mounted || ticket != generation || identity.identity?.id != target) {
         return;

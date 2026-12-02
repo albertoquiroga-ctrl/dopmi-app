@@ -32,6 +32,7 @@ class FakeIdentityRepository implements IdentityRepository {
   String? confirmedEmail, confirmedCode;
   bool? confirmedRecovery;
   String? signupIntent;
+  bool? signupAnalytics;
   Profile profile = const Profile(
     id: 'one',
     name: 'Ana',
@@ -75,7 +76,11 @@ class FakeIdentityRepository implements IdentityRepository {
   }
 
   @override
-  Future<void> login(String email, String password) async {
+  Future<void> login(
+    String email,
+    String password, {
+    bool? accessAnalytics,
+  }) async {
     emit(IdentityEvent(Identity('one', email, verified: true)));
   }
 
@@ -86,9 +91,11 @@ class FakeIdentityRepository implements IdentityRepository {
     required String phone,
     required String password,
     required String intent,
+    bool? accessAnalytics,
   }) async {
     signupCount++;
     signupIntent = intent;
+    signupAnalytics = accessAnalytics;
   }
 
   @override
@@ -127,7 +134,7 @@ class FakeIdentityRepository implements IdentityRepository {
   }
 
   @override
-  Future<void> oauth(String provider) async {}
+  Future<void> oauth(String provider, {bool? accessAnalytics}) async {}
   @override
   Future<void> linkProvider(String provider) async {}
   @override

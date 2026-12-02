@@ -7,7 +7,6 @@ import 'package:supabase_flutter/supabase_flutter.dart' show AuthException;
 
 import '../../core/config/adoption_only_build.dart';
 import '../../core/ui.dart';
-import '../../core/measurement.dart';
 import 'identity_controller.dart';
 import 'identity_repository.dart';
 import 'experience_controller.dart';
@@ -35,12 +34,14 @@ class AuthFormScreen extends ConsumerStatefulWidget {
     this.experienceIntent,
     this.initialEmail,
     this.initialMessage,
+    this.initialAccess,
   });
   final AuthFormMode mode;
   final String intent;
   final String? experienceIntent;
   final String? initialEmail;
   final String? initialMessage;
+  final AuthAccessSelection? initialAccess;
   @override
   ConsumerState<AuthFormScreen> createState() => _AuthFormScreenState();
 }
@@ -52,7 +53,8 @@ class _AuthFormScreenState extends ConsumerState<AuthFormScreen> {
       confirmation = TextEditingController(),
       name = TextEditingController(),
       phone = TextEditingController();
-  bool busy = false, consent = false, needsEmailConfirmation = false;
+  bool busy = false, needsEmailConfirmation = false;
+  late AuthAccessSelection access;
   String? error;
   int operation = 0;
   ExperienceController? authenticationExperience;
@@ -61,6 +63,7 @@ class _AuthFormScreenState extends ConsumerState<AuthFormScreen> {
   void initState() {
     super.initState();
     email.text = widget.initialEmail ?? '';
+    access = widget.initialAccess ?? emptyAuthAccess;
   }
 
   @override
@@ -81,7 +84,9 @@ class _AuthFormScreenState extends ConsumerState<AuthFormScreen> {
 
   Future<void> submit() async {
     if (busy || !form.currentState!.validate()) return;
-    if (widget.mode == AuthFormMode.signup && !consent) {
+    if ((widget.mode == AuthFormMode.signup ||
+            widget.mode == AuthFormMode.login) &&
+        !access.terms) {
       setState(() => error = 'Acepta los términos y el aviso de privacidad.');
       return;
     }
@@ -108,7 +113,11 @@ class _AuthFormScreenState extends ConsumerState<AuthFormScreen> {
           authenticationExperience = ref.read(experienceProvider);
           authenticationRequest = authenticationExperience!
               .prepareAuthentication(widget.experienceIntent);
-          await repo.login(email.text, password.text);
+          await repo.login(
+            email.text,
+            password.text,
+            accessAnalytics: access.analytics,
+          );
         case AuthFormMode.signup:
           await repo.signup(
             name: name.text,
@@ -116,6 +125,7 @@ class _AuthFormScreenState extends ConsumerState<AuthFormScreen> {
             phone: phone.text,
             password: password.text,
             intent: widget.intent,
+            accessAnalytics: access.analytics,
           );
           if (mounted) {
             context.go('/confirm?intent=$intent', extra: targetEmail);
@@ -196,7 +206,7 @@ class _AuthFormScreenState extends ConsumerState<AuthFormScreen> {
   }
 
   Future<void> social(String provider) async {
-    if (busy) return;
+    if (busy || !access.terms) return;
     setState(() {
       busy = true;
       error = null;
@@ -207,7 +217,9 @@ class _AuthFormScreenState extends ConsumerState<AuthFormScreen> {
     final request = experience.prepareAuthentication(widget.experienceIntent);
     authenticationRequest = request;
     try {
-      await ref.read(identityRepositoryProvider).oauth(provider);
+      await ref
+          .read(identityRepositoryProvider)
+          .oauth(provider, accessAnalytics: access.analytics);
     } catch (cause) {
       experience.cancelAuthentication(request);
       if (mounted) {
@@ -374,16 +386,6 @@ class _AuthFormScreenState extends ConsumerState<AuthFormScreen> {
                     ),
                     SizedBox(height: login || signup ? 12 : 16),
                   ],
-                  if (signup) ...[
-                    AuthConsentRow(
-                      value: consent,
-                      onChanged: busy
-                          ? null
-                          : (value) => setState(() => consent = value),
-                      onOpenTerms: () => context.push('/terms'),
-                      onOpenPrivacy: () => context.push('/privacy-notice'),
-                    ),
-                  ],
                   if (login)
                     Align(
                       alignment: Alignment.centerRight,
@@ -418,6 +420,13 @@ class _AuthFormScreenState extends ConsumerState<AuthFormScreen> {
                         ),
                       ),
                     ),
+                  if (login || signup)
+                    AuthAccessFields(
+                      selection: access,
+                      onChanged: busy
+                          ? null
+                          : (value) => setState(() => access = value),
+                    ),
                   if (error != null) Notice(error!, isError: true),
                   if (!login) const SizedBox(height: 8),
                   ActionButton(
@@ -429,7 +438,9 @@ class _AuthFormScreenState extends ConsumerState<AuthFormScreen> {
                     },
                     busy: busy,
                     textAlign: TextAlign.center,
-                    onPressed: signup && !consent ? null : submit,
+                    onPressed: (signup || login) && !access.terms
+                        ? null
+                        : submit,
                   ),
                   if ((login && needsEmailConfirmation) ||
                       widget.mode == AuthFormMode.forgot)
@@ -447,7 +458,7 @@ class _AuthFormScreenState extends ConsumerState<AuthFormScreen> {
                     AuthProviderIcons(
                       google: config.googleEnabled,
                       apple: config.appleNativeAvailable,
-                      busy: busy,
+                      busy: busy || !access.terms,
                       onPick: social,
                     ),
                   if (login || signup)
@@ -455,6 +466,7 @@ class _AuthFormScreenState extends ConsumerState<AuthFormScreen> {
                       signup: signup,
                       busy: busy,
                       intent: widget.experienceIntent ?? '',
+                      access: access,
                     ),
                   if (forgot)
                     Padding(
@@ -600,11 +612,6 @@ class _ConfirmationScreenState extends ConsumerState<ConfirmationScreen> {
           targetCode,
           recovery: widget.recovery,
         );
-        if (!widget.recovery) {
-          final measurement = ref.read(measurementControllerProvider);
-          await measurement?.owner(repo.current?.id);
-          await measurement?.event('sign_up_completed');
-        }
       }
     } catch (cause) {
       if (currentRequest()) setState(() => error = identityError(cause));
@@ -820,7 +827,7 @@ class TermsScreen extends StatelessWidget {
         ),
         const LegalDocumentSection(
           'Medición de uso opcional',
-          'La analítica ayuda a mejorar Dopmi y a evaluar qué difusión ayuda a que más personas publiquen o contacten. Si aún no tienes una elección registrada, puede aparecer preseleccionada, pero sólo se activa cuando guardas esa elección con la opción marcada. Puedes desmarcarla o continuar sin analítica. Aceptar estos términos no activa la analítica. Si ya la desactivaste, respetamos tu elección. Puedes cambiarla en Cuenta y privacidad sin perder las funciones principales. El diagnóstico de errores y la medición de publicaciones se eligen por separado.',
+          'La analítica ayuda a mejorar Dopmi y a evaluar qué difusión ayuda a que más personas publiquen o contacten. En el acceso, la casilla de analítica es opcional y empieza desmarcada. Si aún no tienes una elección registrada, puedes marcarla para activar Google Analytics después de identificarte o dejarla vacía para entrar sin activarlo. Aceptar estos términos no activa la analítica. Si ya elegiste, respetamos tu preferencia. Puedes cambiarla en Cuenta y privacidad sin perder las funciones principales. El diagnóstico de errores y la medición de publicaciones se eligen por separado.',
         ),
         const LegalDocumentSection(
           'Adopciones, casos y moderación',

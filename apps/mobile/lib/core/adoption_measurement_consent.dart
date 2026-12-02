@@ -54,6 +54,55 @@ class AdoptionMeasurementConsent implements UsageAnalyticsChoiceStore {
     return UsageAnalyticsChoice.fromJson(state);
   }
 
+  /// The access form supplies an initial choice only. An existing preference,
+  /// including a legacy revision zero, wins. Concurrent first writes advance
+  /// to revision one on the server. Never retry an access choice on conflict.
+  Future<void> saveInitial(
+    String owner,
+    bool enabled, {
+    required bool Function() stillEligible,
+    bool Function()? latestChoice,
+  }) async {
+    final intention = _intentions[owner];
+    final state = await read(owner);
+    if (state.hasChoice) return;
+    var revision = 0;
+    while (intention == _intentions[owner] && stillEligible()) {
+      final session = client.auth.currentSession;
+      if (session == null || session.user.id != owner || session.isExpired) {
+        throw StateError('analytics_owner_changed');
+      }
+      final submitted = latestChoice?.call() ?? enabled;
+      final response = await client
+          .rpc(
+            'dopmi_choose_usage_analytics',
+            params: {
+              'consent': submitted,
+              'expected_revision': revision,
+              'notice_version': usageAnalyticsNoticeVersion,
+            },
+          )
+          .setHeader('Authorization', 'Bearer ${session.accessToken}')
+          .timeout(timeout);
+      final saved = UsageAnalyticsChoice.fromJson(response);
+      if (response is! Map ||
+          response['applied'] is! bool ||
+          !saved.hasChoice ||
+          (response['applied'] == true &&
+              (saved.consent != submitted ||
+                  saved.noticeVersion != usageAnalyticsNoticeVersion ||
+                  saved.revision != revision + 1))) {
+        throw const FormatException('Elección de acceso sin confirmar');
+      }
+      if (response['applied'] == false ||
+          (latestChoice?.call() ?? enabled) == submitted)
+        return;
+      // A newer access choice arrived while our own first CAS was in flight.
+      // Only replace our acknowledged revision. Any settings conflict wins.
+      revision = saved.revision;
+    }
+  }
+
   @override
   Future<UsageAnalyticsChoiceResult> save(
     String owner,

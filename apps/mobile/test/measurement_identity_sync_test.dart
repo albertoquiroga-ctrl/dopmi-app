@@ -10,6 +10,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'auth_test_actions.dart';
 import 'community_test.dart' show FakeCommunity;
 import 'fake_account_photo_repository.dart';
 import 'fake_identity_repository.dart';
@@ -20,7 +21,7 @@ class SocialIdentityRepository extends FakeIdentityRepository {
   Set<String> get linkedProviders => const {'google'};
 
   @override
-  Future<void> oauth(String provider) async {
+  Future<void> oauth(String provider, {bool? accessAnalytics}) async {
     if (provider != 'google') throw ArgumentError.value(provider);
     emit(
       const IdentityEvent(Identity('one', 'one@example.test', verified: true)),
@@ -84,7 +85,10 @@ void main() {
     final repository = SocialIdentityRepository();
     final state = await mount(tester, repository);
 
-    await tester.tap(find.byTooltip('Continuar con Google'));
+    await acceptAccessTerms(tester);
+    final google = find.byTooltip('Continuar con Google');
+    await tester.ensureVisible(google);
+    await tester.tap(google);
     await tester.pumpAndSettle();
     state.container.read(routerProvider).go('/account-privacy');
     await tester.pumpAndSettle();

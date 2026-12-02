@@ -128,6 +128,7 @@ class MeasurementController extends ChangeNotifier {
   Future<void> _settingsSync = Future.value();
   Future<void>? _ownerSync;
   String? _requestedOwner;
+  int _ownerSession = 0;
   int _ownerRevision = 0;
   int _configuredOwnerRevision = 0;
   int _analyticsRevision = 0;
@@ -218,6 +219,19 @@ class MeasurementController extends ChangeNotifier {
       _analyticsRevision == _configuredAnalyticsRevision;
   String? lastAnalyticsEvent;
   String? lastAnalyticsResult;
+  String? _lastConfirmedSignupActor;
+
+  Future<void> confirmedSignup(String actor) async {
+    if (ownerId != actor ||
+        !analyticsConsentCurrent ||
+        hasLocalAnalyticsVeto(actor) ||
+        _lastConfirmedSignupActor == actor) {
+      return;
+    }
+    _lastConfirmedSignupActor = actor;
+    await event('sign_up_completed');
+  }
+
   bool _handlersInstalled = false;
   FlutterExceptionHandler? _previousFlutterHandler;
   ErrorCallback? _previousPlatformHandler;
@@ -228,6 +242,9 @@ class MeasurementController extends ChangeNotifier {
 
   String _preferenceKey(String? owner, String kind) =>
       'dopmi.$namespace.${owner ?? 'signed-out'}.$kind';
+
+  bool hasLocalAnalyticsVeto(String owner) =>
+      preferences.getBool(_preferenceKey(owner, 'analytics')) == false;
 
   Future<void> prepareStartup() async {
     await analytics.pause();
@@ -255,6 +272,7 @@ class MeasurementController extends ChangeNotifier {
         return Future.value();
       }
     }
+    if (_requestedOwner != value) _ownerSession++;
     _requestedOwner = value;
     final revision = ++_ownerRevision;
     final analyticsRevision = ++_analyticsRevision;
@@ -351,12 +369,29 @@ class MeasurementController extends ChangeNotifier {
       notifyListeners();
     });
     _ownerSync = pending;
+    loading = true;
+    notifyListeners();
     return pending.whenComplete(() {
       if (identical(_ownerSync, pending)) _ownerSync = null;
     });
   }
 
   Future<void> setAnalytics(bool value) {
+    final refreshing = _ownerSync;
+    final actor = _requestedOwner;
+    if (ownerId == null &&
+        actor != null &&
+        _owner == actor &&
+        refreshing != null) {
+      // A visible switch may receive its tap just as this same account is
+      // being refreshed. Apply it after restoration, never to a new owner.
+      final session = _ownerSession;
+      return refreshing.then((_) async {
+        if (_requestedOwner == actor && _ownerSession == session) {
+          await setAnalytics(value);
+        }
+      });
+    }
     if (analyticsChoices != null) return _setAnalyticsChoice(value);
     final owner = ownerId;
     if (owner == null) return Future.value();

@@ -137,7 +137,7 @@ void main() {
             .widgetList<LegalDocumentSection>(find.byType(LegalDocumentSection))
             .map((section) => section.body)
             .join(' ');
-        expect(copy, contains('preseleccionada'));
+        expect(copy, contains('desmarcada'));
         expect(copy, contains('no activa la analítica'));
         expect(copy, contains('por separado'));
       },

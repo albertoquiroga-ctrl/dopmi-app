@@ -1,3 +1,9 @@
+## 1 de diciembre de 2026 — Consentimiento en el acceso móvil
+
+En el inicio de sesión y el registro, las casillas de documentos y analítica empiezan desmarcadas. Correo, Google y Apple requieren aceptar los documentos. Una cuenta nueva puede entrar sin activar Google Analytics. Cuenta y privacidad conserva el control de la elección después del acceso. Se reutilizan la revisión y los permisos de la preferencia existente en Supabase.
+
+La revisión del recorrido detectó un acceso directo con proveedores en la bienvenida. Las pruebas comprueban esa entrada y el formulario, el cambio de cuenta, el retorno tras cancelar, el uso con texto ampliado y la conservación de preferencias anteriores. La captura reproducible está en `apps/mobile/tool/capture_access_test.dart`. La base de esta entrega es `c6a6c609e243f9e18e6546c09ff6cf8554267a4b` y la rama es `codex/login-consent-20261201`. La publicación en tiendas queda pendiente.
+
 ## 11/11/2026 CDMX — Fotos de referencia para Tienda TEST
 
 El titular prefiere fotos oficiales de Amazon. Afiliados México muestra las
