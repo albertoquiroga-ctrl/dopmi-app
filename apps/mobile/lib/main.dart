@@ -272,8 +272,9 @@ class _BootstrapState extends State<Bootstrap> with WidgetsBindingObserver {
         final auth = Supabase.instance.client.auth;
         if (auth.currentSession?.user.id != actor) return;
         await measurement.owner(actor);
-        if (auth.currentSession?.user.id == actor)
+        if (auth.currentSession?.user.id == actor) {
           await measurement.confirmedSignup(actor);
+        }
       },
     );
     return (identity: identity, measurement: measurement, ios: ios);

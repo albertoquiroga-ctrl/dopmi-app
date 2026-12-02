@@ -95,8 +95,9 @@ class AdoptionMeasurementConsent implements UsageAnalyticsChoiceStore {
         throw const FormatException('Elección de acceso sin confirmar');
       }
       if (response['applied'] == false ||
-          (latestChoice?.call() ?? enabled) == submitted)
+          (latestChoice?.call() ?? enabled) == submitted) {
         return;
+      }
       // A newer access choice arrived while our own first CAS was in flight.
       // Only replace our acknowledged revision. Any settings conflict wins.
       revision = saved.revision;
