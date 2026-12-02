@@ -15,12 +15,10 @@ import download as signed
 
 PACKAGE = "com.mycompany.dopmi"
 RELEASE = "2.3.14"
-APK_TRACK = "qa"
 NEIGHBORS = ("production", "samsung-meta-qa")
 ORIGIN = "https://androidpublisher.googleapis.com"
 API = f"/androidpublisher/v3/applications/{PACKAGE}"
 LIFECYCLE = "RELEASE_LIFECYCLE_STATE_"
-REVIEW_STATES = {LIFECYCLE + label for label in ("IN_REVIEW", "NOT_SENT_FOR_REVIEW", "APPROVED_NOT_PUBLISHED", "NOT_APPROVED")}
 OUTPUT = signed.OUTPUT
 
 
@@ -56,22 +54,65 @@ def request(method, path, token, value=None):
         with urllib.request.urlopen(message, timeout=150 if isinstance(value, Path) else 45) as response:
             data = response.read()
         return json.loads(data) if data else None
+    except urllib.error.HTTPError as error:
+        try:
+            details = json.loads(error.read()).get("error", {}).get("details", [])
+        except (json.JSONDecodeError, UnicodeError):
+            details = []
+        error.dopmi_reason = next((item["reason"] for item in details
+                                  if re.fullmatch(r"[A-Z0-9_]{1,100}", item.get("reason", ""))), None)
+        error.dopmi_endpoint = f"{method} {path.split('?')[0].split('/')[-1].split(':')[-1]}"
+        raise
     finally:
         if isinstance(value, Path):
             body.close()
 
 
-def read_track(token, track):
-    path = f"{API}/tracks/{urllib.parse.quote(track, safe='')}/releases"
-    rows = request("GET", path, token).get("releases", [])
+def create_edit(token):
+    entry = request("POST", API + "/edits", token, {})
+    identifier = urllib.parse.quote(entry["id"], safe="")
+    return entry["id"], f"{API}/edits/{identifier}"
+
+
+def discard_edit(token, edit):
+    try:
+        request("DELETE", edit, token)
+    except urllib.error.HTTPError as error:
+        if error.code not in (404, 409, 410):
+            raise
+
+
+def read_tracks(token, edit, internal=None):
+    response = request("GET", edit + "/tracks", token)
+    mapping = {entry["track"]: entry for entry in response.get("tracks", [])}
+    candidates = {"internal", "qa"}.intersection(mapping)
+    require(len(candidates) == 1, "Play did not return a single internal testing track.")
+    name, = candidates
+    require(not internal or internal == name, "The internal track changed identity.")
+    require(set(NEIGHBORS).issubset(mapping), "Play did not return both protected tracks.")
+    return {track: mapping[track] for track in (*NEIGHBORS, name)}, name
+
+
+def read_independent(token, name):
+    _, edit = create_edit(token)
+    try:
+        tracks, _ = read_tracks(token, edit, name)
+        return tracks
+    finally:
+        discard_edit(token, edit)
+
+
+def release_rows(track):
+    states = {"completed": "PUBLISHED", "inProgress": "PUBLISHED", "halted": "HALTED", "draft": "DRAFT"}
     return sorted(
-        (
-            row["releaseLifecycleState"],
-            row.get("releaseName", ""),
-            tuple(sorted(int(a["versionCode"]) for a in row.get("activeArtifacts", []))),
-        )
-        for row in rows
+        (LIFECYCLE + states[row["status"]], row.get("name", ""),
+         tuple(sorted(int(code) for code in row.get("versionCodes", []))))
+        for row in track.get("releases", [])
     )
+
+
+def release_states(tracks, internal):
+    return {"qa" if name == internal else name: release_rows(track) for name, track in tracks.items()}
 
 
 def has_version(rows, state, code):
@@ -83,29 +124,34 @@ def draft_release(code):
 
 
 def updated_internal_track(track, code):
-    require(track["track"] == APK_TRACK, "API returned a different track.")
+    require(track["track"] in {"internal", "qa"}, "API returned a different track.")
     old = track.get("releases", [])
     require(old and all(r["status"] == "completed" for r in old), "Internal track is not an unoccupied draft slot.")
     require(any("456" in r["versionCodes"] for r in old), "Previously serving 456 was not found.")
     require(all(str(code) not in r["versionCodes"] for r in old), "Candidate is already serving.")
-    return {"track": APK_TRACK, "releases": [*old, draft_release(code)]}
+    return {"track": track["track"], "releases": [*old, draft_release(code)]}
 
 
 def track_content(track):
-    return track["track"], sorted(json.dumps(release, sort_keys=True) for release in track["releases"])
+    def normalized(release):
+        fields = dict(release)
+        if fields.get("inAppUpdatePriority", 0) == 0:
+            fields.pop("inAppUpdatePriority", None)
+        return json.dumps(fields, sort_keys=True)
+
+    return track["track"], sorted(normalized(release) for release in track.get("releases", []))
 
 
 def check_snapshot(before, code):
-    require(not any(phase in REVIEW_STATES for rows in before.values() for phase, _, _ in rows),
-            "Pending review changes exist on a protected track.")
     require(has_version(before["production"], "PUBLISHED", 452), "Previously serving production 452 was not found.")
     production_drafts = [row for row in before["production"] if row[0] == LIFECYCLE + "DRAFT"]
-    require(len(production_drafts) == 1 and 454 in production_drafts[0][2], "Production draft with 454 was not found as expected.")
+    require(not production_drafts or (len(production_drafts) == 1 and 454 in production_drafts[0][2]),
+            "A different production draft was found.")
     require(has_version(before["samsung-meta-qa"], "PUBLISHED", 454), "Previously serving Samsung QA 454 was not found.")
-    require(has_version(before[APK_TRACK], "PUBLISHED", 456), "Previously serving internal 456 was not found.")
+    require(has_version(before["qa"], "PUBLISHED", 456), "Previously serving internal 456 was not found.")
     require(not any(code in versions for track in NEIGHBORS for _, _, versions in before[track]),
             "Candidate already exists on another track.")
-    current = [versions for state, _, versions in before[APK_TRACK] if state == LIFECYCLE + "DRAFT"]
+    current = [versions for state, _, versions in before["qa"] if state == LIFECYCLE + "DRAFT"]
     require(not current or current == [(code,)], "Another internal draft already exists.")
     return current == [(code,)]
 
@@ -134,45 +180,42 @@ def persist(phase, **fields):
     print(json.dumps(record, sort_keys=True), flush=True)
 
 
-def stage(token, before, bundle, code, expected_hash):
-    fresh = request("POST", API + "/edits", token, {})
-    edit_id = urllib.parse.quote(fresh["id"], safe="")
-    edit = f"{API}/edits/{edit_id}"
-    internal = f"{edit}/tracks/{APK_TRACK}"
-    track = request("GET", internal, token)
-    target = updated_internal_track(track, code)
+def stage(token, identifier, edit, internal, before, bundle, code, expected_hash):
+    track_path = f"{edit}/tracks/{urllib.parse.quote(internal, safe='')}"
+    target = updated_internal_track(before[internal], code)
     media = f"/upload{edit}/bundles?uploadType=media"
     accepted = request("POST", media, token, bundle)
     require(int(accepted["versionCode"]) == code and accepted["sha256"].lower() == expected_hash,
             "Play bundle version or SHA-256 differs.")
-    readback = request("PUT", internal, token, target)
+    readback = request("PUT", track_path, token, target)
     require(track_content(readback) == track_content(target), "Play modified the releases in the draft edit.")
     request("POST", edit + ":validate", token)
-    require(all(read_track(token, name) == snapshot for name, snapshot in before.items()),
+    staged, _ = read_tracks(token, edit, internal)
+    require(all(track_content(staged[name]) == track_content(before[name]) for name in NEIGHBORS),
             "Existing release changed while the draft edit was prepared.")
+    require(track_content(staged[internal]) == track_content(target), "Internal draft changed before commit.")
     persist("commit_pending", buildCode=code, bundleSha256=expected_hash)
     query = "?changesInReviewBehavior=ERROR_IF_IN_REVIEW&changesNotSentForReview=true"
     try:
         result = request("POST", edit + ":commit" + query, token)
-        require(result.get("id") == fresh["id"], "Google did not acknowledge the exact edit.")
+        require(result.get("id") == identifier, "Google did not acknowledge the exact edit.")
     except (urllib.error.HTTPError, OSError, ValueError) as error:
-        public_state = {name: read_track(token, name) for name in before}
-        persist("commit_requires_readback", http=getattr(error, "code", None), buildCode=code, state=public_state)
+        current = read_independent(token, internal)
+        persist("commit_requires_readback", http=getattr(error, "code", None), buildCode=code,
+                reason=getattr(error, "dopmi_reason", None), state=release_states(current, internal))
         raise QaError("No automatic retry of the Play edit or review.") from None
 
 
-def read_after(token, before, code):
-    for _ in range(12):
-        current = {name: read_track(token, name) for name in before}
-        require(all(current[name] == before[name] for name in NEIGHBORS), "A neighboring track changed.")
-        phase = LIFECYCLE + "DRAFT"
-        previous_active = [row for row in before[APK_TRACK] if row[0] != phase]
-        require([row for row in current[APK_TRACK] if row[0] != phase] == previous_active,
-                "An existing internal release changed.")
-        if has_version(current[APK_TRACK], "DRAFT", code):
-            return current
-        time.sleep(5)
-    raise QaError("The draft was not visible on readback.")
+def read_after(token, before, internal, code):
+    current = read_independent(token, internal)
+    require(all(track_content(current[name]) == track_content(before[name]) for name in NEIGHBORS),
+            "A neighboring track changed.")
+    untouched = lambda track: {**track, "releases": [r for r in track["releases"] if r["status"] != "draft"]}
+    require(track_content(untouched(current[internal])) == track_content(untouched(before[internal])),
+            "An existing internal release changed.")
+    state = release_states(current, internal)
+    require(has_version(state["qa"], "DRAFT", code), "The draft was not visible on independent readback.")
+    return state
 
 
 def fetch_apks(token, scratch, code):
@@ -220,15 +263,21 @@ def main():
     require(code > 457 and re.fullmatch(r"[a-f0-9]{64}", digest), "Invalid artifact identity.")
     OUTPUT.mkdir(exist_ok=True)
     token = signed.get_token()
-    before = {name: read_track(token, name) for name in (*NEIGHBORS, APK_TRACK)}
-    exists = check_snapshot(before, code)
-    persist("checked_tracks", buildCode=code, before=before)
-    if not exists:
-        bundle = scratch / "verified.aab"
-        receive_artifact(bundle, digest)
-        stage(token, before, bundle, code, digest)
-        bundle.unlink()
-    current = read_after(token, before, code)
+    identifier, edit = create_edit(token)
+    try:
+        before, internal = read_tracks(token, edit)
+        states_before = release_states(before, internal)
+        exists = check_snapshot(states_before, code)
+        persist("checked_tracks", buildCode=code, before=states_before, actualInternalTrack=internal,
+                productionDraftVisible=has_version(states_before["production"], "DRAFT", 454))
+        if not exists:
+            bundle = scratch / "verified.aab"
+            receive_artifact(bundle, digest)
+            stage(token, identifier, edit, internal, before, bundle, code, digest)
+            bundle.unlink()
+    finally:
+        discard_edit(token, edit)
+    current = read_after(token, before, internal, code)
     persist("draft_confirmed", buildCode=code, bundleSha256=digest, tracks=current)
     files = fetch_apks(token, scratch, code)
     persist("play_signature_verified", buildCode=code, bundleSha256=digest, tracks=current,
@@ -239,7 +288,9 @@ if __name__ == "__main__":
     try:
         main()
     except urllib.error.HTTPError as error:
-        print(f"Official service returned HTTP {error.code}. No automatic write retry.", file=sys.stderr)
+        endpoint = getattr(error, "dopmi_endpoint", "artifact read")
+        reason = getattr(error, "dopmi_reason", None)
+        print(f"Official service returned HTTP {error.code} at {endpoint} ({reason}). No automatic write retry.", file=sys.stderr)
         raise SystemExit(1)
     except (OSError, ValueError, KeyError) as error:
         message = str(error) if isinstance(error, QaError) else error.__class__.__name__
