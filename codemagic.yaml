@@ -145,6 +145,12 @@ workflows:
       - name: Create explicit Guardian environment configuration
         script: |
           set -euo pipefail
+          PROFILE="${DOPMI_ENVIRONMENT:-test}:${DOPMI_ADOPTION_ONLY-false}:${DOPMI_STORE_REVIEW-false}:${DOPMI_STORE_AMAZON_PUBLIC-false}"
+          if [ "${DOPMI_ANDROID_QA_BUNDLE_ONLY-false}" = "true" ] &&
+             [ "$PROFILE:${DOPMI_ANDROID_META_ADS_MEASUREMENT-false}:${DOPMI_META_LIFECYCLE_ENABLED-false}" != "production:true:false:true:true:false" ]; then
+            echo "The signed QA bundle requires public Amazon adoption, Meta adoption signals on, and pre-login lifecycle off." >&2
+            exit 1
+          fi
           case "${DOPMI_ANDROID_META_ADS_MEASUREMENT-false}" in
             true) set -- --meta-ads-measurement ;;
             false) set -- ;;
@@ -155,7 +161,7 @@ workflows:
             false) ;;
             *) echo "Unknown Meta lifecycle setting." >&2; exit 1 ;;
           esac
-          case "${DOPMI_ENVIRONMENT:-test}:${DOPMI_ADOPTION_ONLY-false}:${DOPMI_STORE_REVIEW-false}:${DOPMI_STORE_AMAZON_PUBLIC-false}" in
+          case "$PROFILE" in
             test:false:false:false) python3 ../../scripts/write-mobile-config.py --guardian-test --measurement-test "$@" ;;
             production:false:false:false) python3 ../../scripts/write-mobile-config.py --production-beta "$@" ;;
             production:true:false:false) python3 ../../scripts/write-mobile-config.py --production-beta --adoption-only "$@" ;;
@@ -303,11 +309,10 @@ workflows:
             false) set -- ;;
             *) echo "Unknown Android Meta ads measurement setting." >&2; exit 1 ;;
           esac
-          case "${DOPMI_META_LIFECYCLE_ENABLED-false}" in
-            true) set -- "$@" --meta-lifecycle ;;
-            false) ;;
-            *) echo "Unknown Meta lifecycle setting." >&2; exit 1 ;;
-          esac
+          if [ "${DOPMI_META_LIFECYCLE_ENABLED-false}" != "false" ]; then
+            echo "Android production requires pre-login Meta lifecycle off." >&2
+            exit 1
+          fi
           python3 ../../scripts/write-mobile-config.py --production-beta --adoption-only --store-amazon-public "$@"
       - name: Create matching Guardian Firebase configuration
         script: *android-signed-firebase
@@ -358,7 +363,13 @@ workflows:
 
     scripts:
       - name: Create runtime configuration
-        script: python3 ../../scripts/write-mobile-config.py
+        script: |
+          set -euo pipefail
+          if [ "${DOPMI_META_LIFECYCLE_ENABLED-false}:${DOPMI_ANDROID_META_ADS_MEASUREMENT-false}" != "false:false" ]; then
+            echo "This iOS candidate requires both Meta measurement flags to be off." >&2
+            exit 1
+          fi
+          python3 ../../scripts/write-mobile-config.py
       - name: Create Firebase configuration
         script: python3 ../../scripts/write-firebase-config.py --platform ios
 
@@ -393,6 +404,7 @@ workflows:
             exit 1
           fi
           python3 ../../scripts/verify-ios-foreground-location.py --app "$CM_BUILD_DIR/apps/mobile/build/ios/archive/Runner.xcarchive/Products/Applications/Runner.app"
+          python3 ../../scripts/test_ios_privacy.py --ipa "$IPA_PATH"
           echo "IPA ready for publishing: $IPA_PATH"
 
     artifacts:
@@ -421,6 +433,8 @@ workflows:
         BUNDLE_ID: com.mycompany.dopmi
         RELEASE_NAME: 2.3.8
         BYPASS_PERMISSION_LOCATION_ALWAYS: '1'
+        DOPMI_META_LIFECYCLE_ENABLED: 'false'
+        DOPMI_ANDROID_META_ADS_MEASUREMENT: 'false'
 
     cache:
       cache_paths:
@@ -431,18 +445,16 @@ workflows:
       - name: Create runtime configuration
         script: |
           set -euo pipefail
-          set --
-          case "${DOPMI_META_LIFECYCLE_ENABLED-false}" in
-            true) set -- --meta-lifecycle ;;
-            false) ;;
-            *) echo "Unknown Meta lifecycle setting." >&2; exit 1 ;;
-          esac
+          if [ "${DOPMI_META_LIFECYCLE_ENABLED-false}:${DOPMI_ANDROID_META_ADS_MEASUREMENT-false}" != "false:false" ]; then
+            echo "This iOS candidate requires both Meta measurement flags to be off." >&2
+            exit 1
+          fi
           PROFILE="${DOPMI_ENVIRONMENT:-test}:${DOPMI_ADOPTION_ONLY-false}:${DOPMI_STORE_REVIEW-false}:${DOPMI_STORE_AMAZON_PUBLIC-false}"
           case "$PROFILE" in
-            test:false:false:false) python3 ../../scripts/write-mobile-config.py --guardian-test --measurement-test "$@" ;;
-            production:false:false:false) python3 ../../scripts/write-mobile-config.py --production-beta "$@" ;;
-            production:true:false:false) python3 ../../scripts/write-mobile-config.py --production-beta --adoption-only "$@" ;;
-            production:true:false:true) python3 ../../scripts/write-mobile-config.py --production-beta --adoption-only --store-amazon-public "$@" ;;
+            test:false:false:false) python3 ../../scripts/write-mobile-config.py --guardian-test --measurement-test ;;
+            production:false:false:false) python3 ../../scripts/write-mobile-config.py --production-beta ;;
+            production:true:false:false) python3 ../../scripts/write-mobile-config.py --production-beta --adoption-only ;;
+            production:true:false:true) python3 ../../scripts/write-mobile-config.py --production-beta --adoption-only --store-amazon-public ;;
             *) echo "Unknown Dopmi mobile build profile." >&2; exit 1 ;;
           esac
       - name: Create Firebase configuration
@@ -490,6 +502,7 @@ workflows:
             exit 1
           fi
           python3 ../../scripts/verify-ios-foreground-location.py --ipa "$IPA_PATH"
+          python3 ../../scripts/test_ios_privacy.py --ipa "$IPA_PATH"
           echo "IPA ready for publishing: $IPA_PATH"
           python3 - "$BUILD_NUMBER" <<'PYINFO'
           import json, os, subprocess, sys
@@ -508,6 +521,7 @@ workflows:
               f"Guardian: {configuration['ENABLE_GUARDIAN']}\n"
               f"Stripe live client: {str(bool(configuration['STRIPE_PUBLISHABLE_KEY'])).lower()}\n"
               f"Guardian test: {configuration['ENABLE_GUARDIAN_TEST']}\n"
+              f"Meta ads measurement: {configuration['ENABLE_META_ADS_MEASUREMENT']}\n"
               f"Meta lifecycle: {configuration['META_LIFECYCLE_ENABLED']}\n"
               f"Meta app: {configuration['META_APP_ID']}\n"
               f"Distribution: {distribution}\n")
@@ -541,16 +555,14 @@ workflows:
       - name: Require the App Store adoption profile
         script: |
           set -euo pipefail
-          set --
-          case "${DOPMI_META_LIFECYCLE_ENABLED-false}" in
-            true) set -- --meta-lifecycle ;;
-            false) ;;
-            *) echo "Unknown Meta lifecycle setting." >&2; exit 1 ;;
-          esac
+          if [ "${DOPMI_META_LIFECYCLE_ENABLED-false}:${DOPMI_ANDROID_META_ADS_MEASUREMENT-false}" != "false:false" ]; then
+            echo "This iOS candidate requires both Meta measurement flags to be off." >&2
+            exit 1
+          fi
           PROFILE="${DOPMI_APP_STORE_SUBMISSION-false}:${DOPMI_ENVIRONMENT:-test}:${DOPMI_ADOPTION_ONLY-false}:${DOPMI_STORE_REVIEW-false}:${DOPMI_STORE_AMAZON_PUBLIC-false}"
           case "$PROFILE" in
-            true:production:true:false:false) python3 ../../scripts/write-mobile-config.py --production-beta --adoption-only "$@" ;;
-            true:production:true:false:true) python3 ../../scripts/write-mobile-config.py --production-beta --adoption-only --store-amazon-public "$@" ;;
+            true:production:true:false:false) python3 ../../scripts/write-mobile-config.py --production-beta --adoption-only ;;
+            true:production:true:false:true) python3 ../../scripts/write-mobile-config.py --production-beta --adoption-only --store-amazon-public ;;
             *) echo "The App Store workflow requires the production adoption profile." >&2; exit 1 ;;
           esac
       - name: Create Firebase configuration

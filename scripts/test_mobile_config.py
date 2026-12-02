@@ -523,7 +523,8 @@ class MobileConfigTests(unittest.TestCase):
             )
             cases = [(*profile, {}) for profile in profiles]
             for lifecycle_setting, expected in (
-                ("true", [public_calls[0] + " --meta-lifecycle", public_calls[1]]),
+                ("true", [public_calls[0] + " --meta-lifecycle", public_calls[1]]
+                 if workflow_id == "android-guardian-internal" else None),
                 ("false", public_calls), ("", None), ("yes", None),
             ):
                 cases.append(("production", "true", "false", "true", expected,
@@ -538,14 +539,29 @@ class MobileConfigTests(unittest.TestCase):
                     cases.append(("production", "true", "false", "true", expected,
                                   {"DOPMI_ANDROID_META_ADS_MEASUREMENT": meta_ads_setting}))
                 cases.append(("production", "true", "false", "true",
-                    [public_calls[0] + " --meta-ads-measurement --meta-lifecycle", public_calls[1]],
+                    [public_calls[0] + " --meta-ads-measurement --meta-lifecycle", public_calls[1]]
+                    if workflow_id == "android-guardian-internal" else None,
                     {"DOPMI_ANDROID_META_ADS_MEASUREMENT": "true", "DOPMI_META_LIFECYCLE_ENABLED": "true"}))
+            else:
+                cases.append(("production", "true", "false", "true", None,
+                              {"DOPMI_ANDROID_META_ADS_MEASUREMENT": "true"}))
             if workflow_id == "android-play-production":
                 cases += [
                     ("production", "true", "false", "true", public_calls, {"GOOGLE_PLAY_TRACK": "production"}),
                     ("production", "true", "false", "true", None, {"GOOGLE_PLAY_TRACK": "internal"}),
                     ("production", "true", "false", "true", None, {"DOPMI_PLAY_PRODUCTION_SUBMISSION": "false"}),
                 ]
+            if workflow_id == "android-guardian-internal":
+                for ads, lifecycle, expected in (
+                    ("true", "false", [public_calls[0] + " --meta-ads-measurement", public_calls[1]]),
+                    ("false", "false", None),
+                    ("true", "true", None),
+                ):
+                    cases.append(("production", "true", "false", "true", expected, {
+                        "DOPMI_ANDROID_QA_BUNDLE_ONLY": "true",
+                        "DOPMI_ANDROID_META_ADS_MEASUREMENT": ads,
+                        "DOPMI_META_LIFECYCLE_ENABLED": lifecycle,
+                    }))
             if workflow_id == "ios-app-store":
                 cases += [
                     ("production", "true", "false", "true", None, {"DOPMI_APP_STORE_SUBMISSION": "false"}),

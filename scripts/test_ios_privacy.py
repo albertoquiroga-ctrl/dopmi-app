@@ -1,135 +1,91 @@
-"""Check the app-owned Meta lifecycle declaration and Runner resource chain.
+#!/usr/bin/env python3
+"""Verify this iOS release leaves Meta tracking off in the Runner and its bundle."""
 
-Uses only the standard library; does not inspect or replace plugin manifests.
-Run from any directory: python scripts/test_ios_privacy.py
-"""
-
-from pathlib import Path
+import argparse
+import json
+from pathlib import Path, PurePosixPath
 import plistlib
-import re
-import unittest
+from zipfile import BadZipFile, ZipFile
 
 
-ROOT = Path(__file__).resolve().parents[1]
-IOS = ROOT / "apps/mobile/ios"
-MANIFEST = IOS / "Runner/PrivacyInfo.xcprivacy"
-PROJECT = IOS / "Runner.xcodeproj/project.pbxproj"
+IOS = Path(__file__).resolve().parents[1] / "apps/mobile/ios"
 
 
-def project_objects(text):
-    """Read top-level PBX objects, ignoring braces in comments/quoted scripts."""
-    text = re.sub(r"/\*.*?\*/", "", text, flags=re.S)
-    objects = {}
-    for match in re.finditer(r"(?m)^\t\t([A-F0-9]{24})\s*=\s*\{", text):
-        start = match.end()
-        depth, quoted, escaped = 1, False, False
-        for at in range(start, len(text)):
-            char = text[at]
-            if quoted:
-                if escaped:
-                    escaped = False
-                elif char == "\\":
-                    escaped = True
-                elif char == '"':
-                    quoted = False
-            elif char == '"':
-                quoted = True
-            elif char == "{":
-                depth += 1
-            elif char == "}":
-                depth -= 1
-                if depth == 0:
-                    objects[match[1]] = text[start:at]
-                    break
+def check_tracking(info, manifests):
+    if "NSUserTrackingUsageDescription" in info:
+        raise ValueError("Runner still declares an ATT prompt")
+    for name, data in manifests:
+        manifest = plistlib.loads(data)
+        if (manifest.get("NSPrivacyTracking", False)
+                or manifest.get("NSPrivacyTrackingDomains")
+                or any(entry.get("NSPrivacyCollectedDataTypeTracking", False)
+                       for entry in manifest.get("NSPrivacyCollectedDataTypes", []))):
+            raise ValueError(f"Tracking is declared in {name}")
+
+
+def verify_source():
+    project = (IOS / "Runner.xcodeproj/project.pbxproj").read_text(encoding="utf-8")
+    if "MetaLifecycleBridge" in project or "MetaLifecyclePolicy" in project:
+        raise ValueError("Runner still includes the native Meta lifecycle implementation")
+    runner = IOS / "Runner"
+    check_tracking(
+        plistlib.loads((runner / "Info.plist").read_bytes()),
+        ((str(item.name), item.read_bytes()) for item in runner.rglob("*.xcprivacy")),
+    )
+
+
+def verify_bundle(names, read):
+    if any(part.lower().startswith(("fbsdk", "facebookcore", "facebooklogin"))
+           for name in names for part in PurePosixPath(name).parts
+           if part.endswith(".framework")):
+        raise ValueError("The iOS bundle includes a Meta SDK framework")
+    manifests = [name for name in names if name.endswith(".xcprivacy")]
+    if not manifests:
+        raise ValueError("No packaged privacy manifests found")
+    check_tracking(
+        plistlib.loads(read("Info.plist")),
+        ((name, read(name)) for name in manifests),
+    )
+    return {"state": "IOS_TRACKING_OFF_VERIFIED", "privacy_manifests": len(manifests)}
+
+
+def from_ipa(path):
+    with ZipFile(path) as archive:
+        roots = [name[:-len("Info.plist")] for name in archive.namelist()
+                 if name.startswith("Payload/") and name.count("/") == 2
+                 and name.endswith(".app/Info.plist")]
+        if len(roots) != 1:
+            raise ValueError("Exactly one iOS payload app required")
+        prefix = roots[0]
+        names = [name[len(prefix):] for name in archive.namelist()
+                 if name.startswith(prefix)]
+        return verify_bundle(names, lambda name: archive.read(prefix + name))
+
+
+def from_app(path):
+    names = [item.relative_to(path).as_posix()
+             for item in path.rglob("*") if item.is_file()]
+    return verify_bundle(names, lambda name: (path / name).read_bytes())
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument("--ipa", type=Path)
+    group.add_argument("--app", type=Path)
+    args = parser.parse_args()
+    try:
+        verify_source()
+        if args.ipa:
+            result = from_ipa(args.ipa)
+        elif args.app:
+            result = from_app(args.app)
         else:
-            raise ValueError(f"Unterminated PBX object {match[1]}")
-    return objects
-
-
-def property_value(body, name):
-    match = re.search(rf"\b{re.escape(name)}\s*=\s*([^;]+);", body)
-    return match[1].strip().strip('"') if match else None
-
-
-def references(body, name):
-    value = property_value(body, name) or ""
-    return re.findall(r"\b[A-F0-9]{24}\b", value)
-
-
-class IosPrivacyTests(unittest.TestCase):
-    def manifest(self):
-        self.assertTrue(MANIFEST.is_file(), "Runner privacy manifest is missing")
-        with MANIFEST.open("rb") as stream:
-            return plistlib.load(stream)
-
-    def test_direct_lifecycle_tracking_domain_is_declared(self):
-        manifest = self.manifest()
-        self.assertIs(manifest.get("NSPrivacyTracking"), True)
-        self.assertEqual(
-            manifest.get("NSPrivacyTrackingDomains"), ["graph.facebook.com"]
-        )
-
-    def test_app_owned_types_keep_product_data_separate_from_meta_tracking(self):
-        entries = self.manifest().get("NSPrivacyCollectedDataTypes", [])
-        # Active public identity, profile, adoption, chat and support payloads.
-        # Disabled payment routes and SDK-owned collection are not inferred here.
-        purposes = {
-            kind: ["AppFunctionality"] for kind in (
-                "Name", "EmailAddress", "PhoneNumber", "PhysicalAddress",
-                "OtherUserContactInfo", "EmailsOrTextMessages", "PhotosorVideos",
-                "OtherUserContent", "CustomerSupport",
-            )
-        }
-        purposes.update({
-            "UserID": ["AppFunctionality", "Analytics", "DeveloperAdvertising"],
-            "PreciseLocation": ["AppFunctionality", "ProductPersonalization"],
-            "CoarseLocation": ["AppFunctionality", "ProductPersonalization"],
-            "DeviceID": ["DeveloperAdvertising", "Analytics"],
-            "ProductInteraction": ["DeveloperAdvertising", "Analytics", "AppFunctionality", "ProductPersonalization"],
-            "OtherDataTypes": ["DeveloperAdvertising", "Analytics"],
-        })
-        expected = {"NSPrivacyCollectedDataType" + kind for kind in purposes}
-        meta = {"DeviceID", "ProductInteraction", "OtherDataTypes"}
-        self.assertEqual(len(entries), len(expected))
-        self.assertEqual({e.get("NSPrivacyCollectedDataType") for e in entries}, expected)
-        for entry in entries:
-            with self.subTest(data_type=entry.get("NSPrivacyCollectedDataType")):
-                kind = entry["NSPrivacyCollectedDataType"].removeprefix("NSPrivacyCollectedDataType")
-                self.assertEqual(set(entry), {
-                    "NSPrivacyCollectedDataType", "NSPrivacyCollectedDataTypeLinked",
-                    "NSPrivacyCollectedDataTypeTracking", "NSPrivacyCollectedDataTypePurposes",
-                })
-                self.assertIs(entry["NSPrivacyCollectedDataTypeLinked"], True)
-                self.assertIs(entry["NSPrivacyCollectedDataTypeTracking"], kind in meta)
-                self.assertCountEqual(entry["NSPrivacyCollectedDataTypePurposes"], [
-                    "NSPrivacyCollectedDataTypePurpose" + purpose for purpose in purposes[kind]
-                ])
-
-    def test_no_required_reason_api_is_fabricated_for_the_native_bridge(self):
-        bridge = (IOS / "Runner/MetaLifecycleBridge.swift").read_text(encoding="utf-8")
-        self.assertNotRegex(bridge, r"\bUserDefaults\b")
-        self.assertNotIn("NSPrivacyAccessedAPITypes", self.manifest())
-
-    def test_manifest_is_a_resource_of_runner_not_only_a_file_reference(self):
-        objects = project_objects(PROJECT.read_text(encoding="utf-8"))
-        def find(isa, field, value):
-            found = [key for key, body in objects.items()
-                     if property_value(body, "isa") == isa
-                     and property_value(body, field) == value]
-            self.assertEqual(len(found), 1, f"Expected one {isa} {field}={value}")
-            return found[0]
-
-        file_id = find("PBXFileReference", "path", "PrivacyInfo.xcprivacy")
-        group_id = find("PBXGroup", "path", "Runner")
-        self.assertIn(file_id, references(objects[group_id], "children"))
-        build_id = find("PBXBuildFile", "fileRef", file_id)
-        target_id = find("PBXNativeTarget", "name", "Runner")
-        phases = references(objects[target_id], "buildPhases")
-        resources = [objects[key] for key in phases
-                     if property_value(objects[key], "isa") == "PBXResourcesBuildPhase"]
-        self.assertEqual(len(resources), 1)
-        self.assertEqual(references(resources[0], "files").count(build_id), 1)
+            result = {"state": "IOS_RUNNER_TRACKING_OFF_VERIFIED"}
+        print(json.dumps(result))
+    except (BadZipFile, ValueError, KeyError, OSError) as error:
+        parser.exit(1, f"iOS privacy check failed: {error}\n")
 
 
 if __name__ == "__main__":
-    unittest.main()
+    main()

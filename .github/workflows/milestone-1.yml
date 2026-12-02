@@ -186,58 +186,8 @@ jobs:
       - name: iOS simulator compilation (device signing is separate)
         run: flutter build ios --simulator --no-codesign --dart-define-from-file=config.example.json --dart-define=ENABLE_GUARDIAN_TEST=true
         working-directory: apps/mobile
-      - name: Validate app-owned tracking declaration and Runner resource
-        run: python3 scripts/test_ios_privacy.py
-      - name: Verify iOS lifecycle consent and installation policy
-        shell: bash
-        run: |
-          set -euo pipefail
-          ios_simulator="$(xcrun simctl list devices available -j | python3 -c '
-          import json, sys
-          devices = json.load(sys.stdin)["devices"]
-          candidates = [device["udid"] for runtime in devices.values() for device in runtime
-                        if device.get("isAvailable") and
-                        device.get("deviceTypeIdentifier", "").startswith("com.apple.CoreSimulator.SimDeviceType.iPhone")]
-          if not candidates:
-              raise SystemExit("No available iPhone simulator for native policy tests")
-          print(candidates[0])
-          ')"
-          mkdir -p build/ios/policy-tests
-          xcodebuild test -workspace ios/Runner.xcworkspace -scheme Runner -configuration Debug \
-            -destination "platform=iOS Simulator,id=${ios_simulator}" \
-            -resultBundlePath build/ios/policy-tests/MetaLifecyclePolicy.xcresult \
-            -only-testing:RunnerTests/RunnerTests CODE_SIGNING_ALLOWED=NO \
-            2>&1 | tee build/ios/policy-tests/xcodebuild.log
-        working-directory: apps/mobile
-      - name: Collect iOS policy test diagnostics
-        if: always()
-        shell: bash
-        run: |
-          mkdir -p build/ios/policy-tests/diagnostics
-          xcrun simctl list devices available -j > build/ios/policy-tests/diagnostics/simulators.json || true
-          python3 - <<'PY'
-          from pathlib import Path
-          import shutil
-
-          destination = Path('build/ios/policy-tests/diagnostics')
-          roots = [Path.home() / 'Library/Logs/DiagnosticReports']
-          devices = Path.home() / 'Library/Developer/CoreSimulator/Devices'
-          roots.extend(devices.glob('*/data/Library/Logs/CrashReporter'))
-          for index, root in enumerate(roots):
-              if root.is_dir():
-                  for pattern in ('Runner*.ips', 'Runner*.crash', 'xctest*.ips', 'xctest*.crash'):
-                      for report in root.glob(pattern):
-                          shutil.copy2(report, destination / f'{index}-{report.name}')
-          PY
-        working-directory: apps/mobile
-      - name: Preserve iOS policy test results
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: dopmi-ios-policy-tests
-          path: apps/mobile/build/ios/policy-tests
-          if-no-files-found: warn
-          retention-days: 7
+      - name: Verify the iOS simulator app packages no tracking declaration
+        run: python3 scripts/test_ios_privacy.py --app apps/mobile/build/ios/iphonesimulator/Runner.app
       - name: Verify foreground-only iOS location permissions
         run: python3 scripts/verify-ios-foreground-location.py --app apps/mobile/build/ios/iphonesimulator/Runner.app
   identity-and-adoption-backend:
