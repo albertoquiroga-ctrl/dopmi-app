@@ -1,12 +1,20 @@
 workflows:
   asc-existing-459:
     name: Submit processed DopMi iOS 459 to review
-    instance_type: mac_mini_m2
+    instance_type: linux_x2
     max_build_duration: 15
     integrations:
       app_store_connect: dopmi_app_store
     scripts:
       - name: Verify Apple state and submit existing build
-        script: python3 scripts/submit_existing_459.py
+        script: |
+          set -eu
+          if ! command -v app-store-connect >/dev/null 2>&1; then
+            tool_dir="$(mktemp -d)"
+            python3 -m venv "$tool_dir"
+            env -i HOME="$HOME" PATH="$PATH" "$tool_dir/bin/pip" install --quiet --only-binary=:all: codemagic-cli-tools==0.73.2
+            export PATH="$tool_dir/bin:$PATH"
+          fi
+          python3 scripts/submit_existing_459.py
     artifacts:
       - asc-review-459.json
