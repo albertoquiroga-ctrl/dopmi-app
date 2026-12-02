@@ -2,13 +2,14 @@
 
 ## Arranque vigente — atribución y restauraciones, 20/11/2026
 
-**Captación de rescatistas, 1 de diciembre.** La revisión diaria comenzó a
-las 11:00 de Monterrey. Se verificaron cuatro comentarios nuevos, dos por
-perfil. El acumulado es de 108, con 24 en la ola 3. En las 20
-revisiones públicas atrasadas se observaron 18 comentarios y un agradecimiento
-de la autora. El servidor cerró a las 11:47 con cero aprobaciones nuevas y
-dos primeras fichas aprobadas acumuladas, una del piloto 60/R1 y otra de la
-ola 3/R3. La siguiente revisión es el 2 de diciembre a las 11:00 de Monterrey. [Reporte vigente](campaign-autonomous-report.md) ·
+**Captación de rescatistas, 2 de diciembre.** La revisión de las 11:00 de
+Monterrey alcanzó 16 de 16 comentarios verificados. El acumulado es de 124,
+con 40 de 48 en la ola 3. El corte de las 11:43:24 registró cero primeras
+fichas nuevas enviadas y cero aprobadas nuevas. Las dos históricas siguen
+aprobadas. Los siete seguimientos a siete días mostraron seis comentarios sin
+respuesta visible y el mismo agradecimiento observado ayer. El 3 de diciembre
+a las 11:00 se buscarán los ocho casos de perros restantes, incluido uno por
+revalidar. [Reporte vigente](campaign-autonomous-report.md) ·
 [Guía diaria](campaign-autonomous-operations.md) · [Hipótesis](campaign-hypotheses.json)
 
 Actualización25nov12:55CDMX: [tercera ola y diagnóstico de conversión](campaign-placement-wave3.md).

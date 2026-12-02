@@ -28,6 +28,13 @@ disponibles; una programación guardada no acredita una ejecución ni acceso fut
 - `wave3-20261124/response-review-plan.private.json`: cortes públicos previstos
   a 72 y 168 horas. Sus rutas viven bajo `.tools/campaign-placement-pilot/`.
   Leer observaciones anteriores antes de añadir una; son datos personales privados.
+- El 2 de diciembre se recuperó el operador desde el respaldo privado del chat.
+  Si cambia el checkout, consultar `active-campaign-state.private.json` en la
+  carpeta privada de visualizaciones de esta conversación. El archivo señala el
+  operador activo, el último respaldo de cierre con sus hashes y el recibo del
+  servidor. Verificar que los tres ledgers y el plan de revisiones coincidan
+  con el último cierre antes de volver a contactar. Conservar una sola copia
+  de trabajo y actualizar el respaldo y la referencia privada en cada cierre.
 
 ## Ciclo diario
 

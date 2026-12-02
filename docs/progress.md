@@ -10462,3 +10462,22 @@ con predicción y fecha de comprobación. El primer seguimiento observará si
 buscar ambas especies permite superar los cuatro contactos del último corte
 y acercarse al objetivo de 16. Las primeras fichas se revisan por separado
 cuando haya transcurrido el plazo de atribución. [Guía diaria](campaign-autonomous-operations.md)
+
+## 2 de diciembre de 2026 · captación
+
+La búsqueda simultánea de ambas especies alcanzó la meta de 16 comentarios
+nuevos verificados, 12 en posts de gatos y cuatro en posts de perros, ocho por
+perfil y ocho por texto. Hubo cuatro por combinación, para un total de 124
+envíos históricos y 40 de 48 en la ola 3. En los siete hilos con seguimiento
+a siete días, seis carecían de respuesta visible y uno conservó el agradecimiento
+ya observado el 1 de diciembre. La hipótesis de antigüedad registró nueve posts
+de menos de 24 horas, seis de 24 horas o más y uno indeterminado.
+
+Entre el 1 de diciembre a las 11:47:07.383865 y el 2 de diciembre a las
+11:43:24.055582, hora de Monterrey, el servidor registró cero fuentes, cero
+primeras fichas enviadas y cero aprobaciones nuevas. Permanecen dos primeras
+fichas aprobadas acumuladas. La próxima revisión buscará completar los ocho
+lugares restantes de perros. La siguiente comparación propuesta enfrentará
+una miniatura neutral a la actual de perro en publicaciones de gatos, con
+control concurrente y verificación física del enlace pendiente.
+[Reporte del experimento](campaign-autonomous-report.md)

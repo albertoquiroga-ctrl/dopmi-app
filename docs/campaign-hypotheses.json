@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-01T18:42:24Z",
+  "updatedAt": "2026-12-02T17:43:24.055582Z",
   "scope": "Captación de primeras fichas originales mediante esfuerzos de marketing de DopMi",
   "protocol": "docs/campaign-autonomous-operations.md",
   "primaryOutcome": "Primera ficha original por cuenta elegible enviada a revisión dentro de la ventana de atribución vigente",
@@ -15,7 +15,7 @@
       "contrast": "Ola3: support v2 R2/R4 frente a control v1 R1/R3",
       "experimentId": "resc_mty_20261124_wave3_v2",
       "nextAction": "Completar saldo elegible sin cambiar textos, observar fuentes/eventos y preparar confirmación independiente si el instrumento y volumen lo permiten",
-      "evidence": "Al 1 de diciembre, la ola 3 tiene una primera ficha aprobada ligada al mensaje de beneficio desde DopMi y ninguna fuente con 336 horas cumplidas. En el seguimiento de 20 comentarios anteriores se observó un agradecimiento de la autora a ese mensaje. Dos hilos fueron inaccesibles.",
+      "evidence": "Al 2 de diciembre hay 40 comentarios en la ola 3, 20 por texto. Hoy se enviaron ocho de cada texto. Una primera ficha histórica se vincula al beneficio desde DopMi en esta ola. En siete seguimientos a siete días siguió visible un agradecimiento ya registrado a ese mensaje. Ninguna fuente completó 336 horas.",
       "decision": "Inconclusa; una ficha no valida superioridad"
     },
     {
@@ -25,7 +25,7 @@
       "question": "¿La invitación desde el perfil personal consigue más fichas por recurso que desde DopMi?",
       "contrast": "Personal frente a DopMi dentro de cada cohorte, con mensaje y reclutamiento preservados",
       "nextAction": "Mantener balance y medir minutos; separar cohortes, fase geográfica y texto",
-      "evidence": "Al 1 de diciembre hay una aprobación vinculada a un enlace del perfil personal en el piloto 60 y otra a un enlace de DopMi en la ola 3. En esta última se han publicado 12 comentarios por perfil. Los envíos de hoy aún tienen poco tiempo de observación.",
+      "evidence": "La revisión del 2 de diciembre dejó ocho envíos por perfil y cero primeras fichas aprobadas nuevas respecto al cierre anterior. Van 20 comentarios por perfil en la ola 3. La aprobación histórica del perfil personal pertenece al piloto 60 y la de DopMi a la ola 3.",
       "decision": "Inconclusa; cohortes distintas no forman un contraste aleatorio entre sí"
     },
     {
@@ -41,7 +41,7 @@
         "Privacidad y enlaces históricos conservados"
       ],
       "nextAction": "Revisar el borrador prospectivo de un único contraste visual; resolver inventario, preview real, QA y prerregistro final antes de cualquier lanzamiento, sin alterar enlaces o asignaciones activos",
-      "evidence": "Comprobante019-R1 de25nov muestra una vista previa genérica de perro en un caso de gato; observación de interfaz, no un efecto demostrado",
+      "evidence": "La revisión del 2 de diciembre volvió a observar en publicaciones de gatos una tarjeta de descarga con imagen de perro, como la documentada el 25 de noviembre. Se confirmó la presencia de esa miniatura. Falta medir si cambia las primeras fichas por 100 comentarios frente a una imagen neutral.",
       "decision": "Borrador preparado el1dic, sin lanzar ni congelar; no atribuir al preview pérdidas de conversión ni seleccionar recursos por las dos fichas históricas",
       "draftDesign": {
         "version": "2026-12-01-preview-resource-v1-draft",
@@ -159,7 +159,7 @@
       "contrast": "Menos de 24 horas frente a 24 horas o más al enviar el comentario, entre publicaciones elegibles de la misma ola. Los rangos que cruzan el umbral quedan como indeterminados.",
       "primaryMetric": "Primeras fichas originales atribuidas y enviadas a revisión por 100 comentarios enviados en cada franja, incluyendo comentarios sin fuente retenida. Reportar aprobaciones aparte.",
       "nextAction": "Capturar la hora o etiqueta original, cuándo se leyó y cuándo se comentó. Presentar conteos, denominadores y cobertura a seguimiento comparable por cohorte. Mantener grupo, especie, perfil y mensaje para evaluar diferencias de composición.",
-      "evidence": "Exploración retrospectiva al corte del 1 de diciembre, anterior al registro de H06. De las dos primeras fichas aprobadas, una está vinculada a un comentario en un post que mostraba 42 minutos y la otra a un post de dos días de calendario antes del contacto. Las cuatro colocaciones nuevas fueron en posts de esa mañana.",
+      "evidence": "En los 16 comentarios del 2 de diciembre, nueve correspondieron a posts de menos de 24 horas al comentar, seis a posts de 24 horas o más y uno quedó indeterminado. No hubo primeras fichas nuevas al corte inmediato. Las dos aprobaciones del histórico anterior pertenecen a posts que tenían 42 minutos y dos días de calendario, respectivamente.",
       "decision": "Abierta. La edad del post se observa sin asignación aleatoria. Preservar los casos más antiguos elegibles y su orden de contacto. El histórico por día de calendario se analiza aparte del contraste prospectivo en horas."
     }
   ]

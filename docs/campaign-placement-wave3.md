@@ -1,12 +1,12 @@
 # Tercera ola MTY — protocolo prospectivo
 
-**Revisión del 1 de diciembre.** Se agregaron cuatro comentarios verificados
-en publicaciones de perros, uno por variante. La ola 3 lleva 24 de 48 envíos,
-12 por perfil y 12 por especie. Para el siguiente bloque hay dos casos de gatos
-preseleccionados y pendientes de contactar. De los 20 comentarios antiguos
-revisados hoy, se vieron 18 y en uno la autora agradeció el comentario de DopMi
-con el mensaje de beneficio. La ola conserva una primera ficha aprobada anterior,
-vinculada a R3. [Reporte vigente y cobertura](campaign-autonomous-report.md)
+**Revisión del 2 de diciembre.** Se enviaron 16 comentarios verificados, con
+12 en publicaciones de gatos y cuatro en publicaciones de perros. Ocho salieron
+de cada perfil y ocho de cada mensaje. La ola 3 lleva 40 de 48, con diez por
+combinación. En el cierre de las 11:43 de Monterrey conserva una primera ficha
+aprobada anterior vinculada a R3. Quedan ocho lugares de perros para la revisión
+del 3 de diciembre, con un caso preseleccionado por revalidar.
+[Reporte vigente y cobertura](campaign-autonomous-report.md)
 
 Actualización prospectiva25nov12:22:15CDMX: el titular autorizó incluir rescates
 propios de grupos locales permitidos sin municipio declarado, como **zona
