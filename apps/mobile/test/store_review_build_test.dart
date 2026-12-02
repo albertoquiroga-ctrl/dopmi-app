@@ -94,7 +94,7 @@ void main() {
       for (final product in storeReviewProducts)
         product.id: storeReviewArtworkFor(product.id),
     };
-    expect(artworkById, hasLength(128));
+    expect(artworkById, hasLength(130));
     expect(artworkById.values, everyElement(isNotNull));
 
     Set<String> idsFor(StorePreviewArtworkKind kind) => artworkById.entries
@@ -108,9 +108,55 @@ void main() {
     expect(idsFor(StorePreviewArtworkKind.illustration), {
       'whiskas-adult-3-1500',
     });
-    expect(idsFor(StorePreviewArtworkKind.template), hasLength(108));
+    expect(idsFor(StorePreviewArtworkKind.template), hasLength(110));
     expect(storeReviewArtworkFor('unknown-review-product'), isNull);
   });
+
+  test(
+    'Costco and Kirkland find both presentations under the correct brand',
+    () async {
+      final repository = StoreReviewRepository(
+        currentUser: () => 'customer',
+        changes: const Stream.empty(),
+        preview: false,
+      );
+      final products = (await repository.catalog()).products;
+      for (final query in ['Costco', 'Kirkland', 'Kirkland Signature']) {
+        final matches = filterStoreProducts(
+          products,
+          species: 'dog',
+          query: query,
+        );
+        expect(matches.map((product) => product.weightKg), [15.87, 18.1]);
+        expect(matches.map((product) => product.brand).toSet(), {
+          'Kirkland Signature',
+        });
+        expect(matches.map((product) => product.merchantName).toSet(), {
+          'Amazon México',
+        });
+      }
+      for (final age in ['puppy', 'adult']) {
+        expect(
+          filterStoreProducts(
+            products,
+            species: 'dog',
+            query: 'Costco',
+            age: age,
+          ).map((product) => product.weightKg),
+          [15.87],
+        );
+      }
+      expect(
+        filterStoreProducts(
+          products,
+          species: 'dog',
+          query: 'Costco',
+          age: 'senior',
+        ).map((product) => product.weightKg),
+        [15.87, 18.1],
+      );
+    },
+  );
 
   test(
     'each visible Amazon presentation preserves its full SiteStripe URL',
@@ -212,6 +258,23 @@ void main() {
         productUrl: url,
       );
       expect(listing.productUri?.toString(), url);
+    }
+  });
+
+  test('identifies an outbound ASIN only for the Amazon México affiliate', () {
+    expect(
+      StoreReviewAmazonListing.asinForProductUri(Uri.parse(_fixtureUrl)),
+      _fixtureAsin,
+    );
+    for (final url in [
+      _fixtureUrl.replaceFirst('www.amazon.com.mx', 'other.example'),
+      _fixtureUrl.replaceFirst('dopmi0b-20', 'other-20'),
+      '$_fixtureUrl&tag=other-20',
+    ]) {
+      expect(
+        StoreReviewAmazonListing.asinForProductUri(Uri.parse(url)),
+        isNull,
+      );
     }
   });
 

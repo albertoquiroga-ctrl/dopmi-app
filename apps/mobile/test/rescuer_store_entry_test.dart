@@ -10,6 +10,8 @@ import 'package:dopmi_mobile/features/rescue/rescue_repository.dart';
 import 'package:dopmi_mobile/features/rescue/rescuer_home_screen.dart';
 import 'package:dopmi_mobile/features/store/store_promotion.dart';
 import 'package:dopmi_mobile/features/store/store_repository.dart';
+import 'package:dopmi_mobile/features/store/store_review_amazon_listings.dart';
+import 'package:dopmi_mobile/features/store/store_review_repository.dart';
 import 'package:dopmi_mobile/features/store/store_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -22,16 +24,16 @@ import 'rescue_test.dart' show FakeRescue;
 import 'rescuer_home_screen_test.dart' show HomeRescue;
 import 'store_screen_test.dart' show StoreFake;
 
-const _copy =
-    'Las comisiones de compras elegibles en Amazon ayudan a sostener Dopmi '
-    'y conectar a tus mascotas y las de la comunidad con adoptantes.';
+const _copy = 'Explora alimento para perros y gatos.';
 
 Future<ProviderContainer> startRescuerStore(
   WidgetTester tester, {
-  StoreFake? store,
+  StoreRepository? store,
   RescueRepository? rescue,
   bool mismatchedActor = false,
   bool large = false,
+  bool rescuer = true,
+  Future<bool> Function(Uri)? openLink,
 }) async {
   tester.view.physicalSize = large
       ? const Size(320, 640)
@@ -43,6 +45,7 @@ Future<ProviderContainer> startRescuerStore(
   addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
   SharedPreferences.setMockInitialValues({});
   final repository = store ?? StoreFake();
+  final initialLocation = rescuer ? '/rescuer' : '/profile';
   final legal = legalVersionsForEnvironment(
     AppConfig.environment().environment,
   )!;
@@ -53,8 +56,8 @@ Future<ProviderContainer> startRescuerStore(
       name: 'Ana',
       phone: '',
       city: '',
-      mode: 'rescuer',
-      intent: 'rescue',
+      mode: rescuer ? 'rescuer' : 'donor',
+      intent: rescuer ? 'rescue' : 'adopt',
       status: 'active',
       termsVersion: legal.terms,
       privacyVersion: legal.privacy,
@@ -66,22 +69,23 @@ Future<ProviderContainer> startRescuerStore(
       communityRepositoryProvider.overrideWithValue(FakeCommunity()),
       rescueRepositoryProvider.overrideWithValue(rescue ?? FakeRescue()),
       storeRepositoryProvider.overrideWithValue(repository),
+      if (openLink != null) storeLinkOpenerProvider.overrideWithValue(openLink),
       if (mismatchedActor)
         storeActorProvider.overrideWith((ref) => Stream.value('other')),
-      routerInitialLocationProvider.overrideWithValue('/rescuer'),
+      routerInitialLocationProvider.overrideWithValue(initialLocation),
     ],
   );
   addTearDown(() async {
     await tester.pumpWidget(const SizedBox());
     container.dispose();
     await identity.changes.close();
-    await repository.changes.close();
+    if (repository is StoreFake) await repository.changes.close();
   });
   await tester.pumpWidget(
     UncontrolledProviderScope(container: container, child: const DopmiApp()),
   );
   await tester.pumpAndSettle();
-  expect(container.read(routerProvider).state.uri.path, '/rescuer');
+  expect(container.read(routerProvider).state.uri.path, initialLocation);
   return container;
 }
 
@@ -106,6 +110,92 @@ void expectRescuerNavigation(WidgetTester tester) {
 
 void main() {
   final enabledBuild = !adoptionOnlyBuild || storeAmazonAvailable;
+  for (final (rescuer, query, name, weight, id, asin) in [
+    (
+      true,
+      'Costco 18,1 kg',
+      'Mature Dog',
+      '18.1 kg',
+      'kirkland-mature-dog-0-18100',
+      'B077M4LJ8Z',
+    ),
+    (
+      false,
+      'Kirkland 15.87 kg',
+      'Nature’s Domain',
+      '15.87 kg',
+      'kirkland-natures-domain-0-15870',
+      'B07BCQNR3N',
+    ),
+  ]) {
+    testWidgets('catalog purchase requires confirmation for $name', (
+      tester,
+    ) async {
+      final opened = <Uri>[];
+      final container = await startRescuerStore(
+        tester,
+        rescuer: rescuer,
+        store: StoreReviewRepository(
+          currentUser: () => 'one',
+          changes: const Stream.empty(),
+          preview: false,
+        ),
+        openLink: (link) async {
+          opened.add(link);
+          return true;
+        },
+      );
+      if (rescuer) {
+        await openRescuerStore(tester);
+      } else {
+        await tester.tap(find.bySemanticsLabel('Tienda'));
+        await tester.pumpAndSettle();
+      }
+      expect(container.read(routerProvider).state.uri.path, '/store');
+      expect(
+        container.read(experienceProvider).value,
+        rescuer ? AccountExperience.rescuer : AccountExperience.donor,
+      );
+      await tester.enterText(find.byKey(const ValueKey('store-search')), query);
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pumpAndSettle();
+      final item = find.text(name);
+      await tester.ensureVisible(item);
+      await tester.tap(item);
+      await tester.pumpAndSettle();
+      expect(find.text(weight), findsOneWidget);
+
+      final offer = find.text('Ver producto en Amazon México');
+      await tester.ensureVisible(offer);
+      await tester.tap(offer);
+      await tester.pumpAndSettle();
+      expect(
+        find.text(
+          'Como Afiliado de Amazon, percibo dinero con las compras elegibles.',
+        ),
+        findsOneWidget,
+      );
+      expect(opened, isEmpty);
+      await tester.tap(find.text('Seguir en DopMi'));
+      await tester.pumpAndSettle();
+      expect(opened, isEmpty);
+      expect(find.text(weight), findsOneWidget);
+
+      await tester.tap(offer);
+      await tester.pumpAndSettle();
+      final continueToAmazon = find.text('Ir a Amazon México');
+      await tester.ensureVisible(continueToAmazon);
+      await tester.tap(continueToAmazon);
+      await tester.pumpAndSettle();
+      expect(opened.single.path, '/dp/$asin');
+      expect(
+        opened.single.toString(),
+        storeReviewAmazonListings[id]!.productUrl,
+      );
+      expect(tester.takeException(), isNull);
+    }, skip: !enabledBuild);
+  }
+
   testWidgets('Store is visible below the greeting without scrolling', (
     tester,
   ) async {

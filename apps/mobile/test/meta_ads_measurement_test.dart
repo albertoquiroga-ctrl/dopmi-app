@@ -198,6 +198,35 @@ void main() {
     return controller;
   }
 
+  for (final (ads, usage) in [(true, false), (false, true), (true, true)]) {
+    test(
+      'Store exit keeps Meta ${ads ? 'on' : 'off'} separate from usage analytics ${usage ? 'on' : 'off'}',
+      () async {
+        final firebase = AnalyticsSpy();
+        final controller = await analyticsController(firebase, enabled: usage);
+        expect(await measurement.setPreference(_actor, ads), ads);
+        requests.clear();
+        native(
+          (_) async => fail('Store exits must not request an advertising ID'),
+        );
+
+        controller.prepareAmazonStoreOutbound(_actor)?.call('B07BCQNR3N');
+        await Future<void>.value();
+
+        expect(routes(), isEmpty);
+        expect(firebase.events, usage ? ['store_amazon_outbound'] : isEmpty);
+        expect(
+          firebase.eventParameters,
+          usage
+              ? [
+                  {'asin': 'B07BCQNR3N'},
+                ]
+              : isEmpty,
+        );
+      },
+    );
+  }
+
   test('disabled by default and unavailable outside Android', () {
     debugDefaultTargetPlatformOverride = TargetPlatform.android;
     final disabled = ProviderContainer();

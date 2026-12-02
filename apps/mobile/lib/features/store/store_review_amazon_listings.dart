@@ -15,7 +15,7 @@ class StoreReviewAmazonListing {
   static const _siteStripeParameters = {'linkCode', 'tag', 'linkId', 'ref_'};
   static final _siteStripeValue = RegExp(r'^[A-Za-z0-9_-]+$');
 
-  static final _asinPattern = RegExp(r'^[A-Z0-9]{10}$');
+  static final _productPath = RegExp(r'^/dp/([A-Z0-9]{10})$');
   static final _imagePath = RegExp(
     r'^/images/I/[A-Za-z0-9._+%-]+\.(jpg|png|webp)$',
   );
@@ -34,17 +34,23 @@ class StoreReviewAmazonListing {
   }
 
   Uri? get productUri {
-    final url = productUrl;
-    if (!_asinPattern.hasMatch(asin) || imageUri == null) {
-      return null;
-    }
-    final uri = Uri.tryParse(url);
+    final uri = Uri.tryParse(productUrl);
     // url_launcher serializes this Uri again. Reject input that would change.
     if (uri == null ||
-        uri.toString() != url ||
+        uri.toString() != productUrl ||
+        imageUri == null ||
+        asinForProductUri(uri) != asin) {
+      return null;
+    }
+    return uri;
+  }
+
+  /// Identifies a product only for a valid Amazon México SiteStripe link.
+  static String? asinForProductUri(Uri uri) {
+    final asin = _productPath.firstMatch(uri.path)?.group(1);
+    if (asin == null ||
         uri.scheme != 'https' ||
         uri.authority != 'www.amazon.com.mx' ||
-        uri.path != '/dp/$asin' ||
         uri.hasFragment) {
       return null;
     }
@@ -71,7 +77,7 @@ class StoreReviewAmazonListing {
         (parameters['th']?.single ?? '1') != '1') {
       return null;
     }
-    return uri;
+    return asin;
   }
 }
 
@@ -222,6 +228,16 @@ const storeReviewAmazonListings = <String, StoreReviewAmazonListing>{
     'B087F5L54Q',
     'https://m.media-amazon.com/images/I/71SvkbQq+lL._AC_SY300_SX300_QL70_ML2_.jpg',
     productUrl: 'https://www.amazon.com.mx/dp/B087F5L54Q?&linkCode=ll2&tag=dopmi0b-20&linkId=634effd06319f8a670599088ad4a595a&ref_=as_li_ss_tl',
+  ),
+  'kirkland-mature-dog-0-18100': StoreReviewAmazonListing(
+    'B077M4LJ8Z',
+    'https://m.media-amazon.com/images/I/61Q05Je3OxL._AC_SL1000_.jpg',
+    productUrl: 'https://www.amazon.com.mx/dp/B077M4LJ8Z?&linkCode=ll2&tag=dopmi0b-20&linkId=a46f3d06b93572b79ca423cb8583aae9&ref_=as_li_ss_tl',
+  ),
+  'kirkland-natures-domain-0-15870': StoreReviewAmazonListing(
+    'B07BCQNR3N',
+    'https://m.media-amazon.com/images/I/31EhZFcptML.jpg',
+    productUrl: 'https://www.amazon.com.mx/dp/B07BCQNR3N?&linkCode=ll2&tag=dopmi0b-20&linkId=0e72843c1b16b2172da4a3f2028457ed&ref_=as_li_ss_tl',
   ),
   'nupec-adult-small-0-2000': StoreReviewAmazonListing(
     'B0153V49XO',

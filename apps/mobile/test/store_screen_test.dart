@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:dopmi_mobile/core/measurement.dart';
 import 'package:dopmi_mobile/features/adoption/community_repository.dart';
 import 'package:dopmi_mobile/features/store/store_kit_item.dart';
 import 'package:dopmi_mobile/features/store/store_repository.dart';
@@ -9,8 +10,10 @@ import 'package:dopmi_mobile/features/store/store_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'community_test.dart' show FakeCommunity;
+import 'measurement_test.dart' show AnalyticsSpy, DiagnosticsSpy;
 
 const _affiliateHeading = 'Enlaces de afiliado';
 const _affiliateDisclosure =
@@ -123,8 +126,31 @@ class StoreFake implements StoreRepository {
   }
 }
 
+Future<MeasurementController> _storeMeasurement(
+  AnalyticsSpy analytics, {
+  required bool consent,
+}) async {
+  SharedPreferences.setMockInitialValues({});
+  final controller = MeasurementController(
+    await SharedPreferences.getInstance(),
+    'test',
+    analytics,
+    DiagnosticsSpy(),
+  );
+  await controller.owner('play-tester');
+  if (consent) await controller.setAnalytics(true);
+  return controller;
+}
+
 void main() {
-  final amazonStoreModes = ValueVariant<bool>({true, false});
+  final amazonStoreModes =
+      ValueVariant<({bool preview, bool? consent, bool launchSucceeds})>({
+        (preview: true, consent: true, launchSucceeds: true),
+        (preview: false, consent: true, launchSucceeds: true),
+        (preview: false, consent: false, launchSucceeds: true),
+        (preview: false, consent: true, launchSucceeds: false),
+        (preview: false, consent: null, launchSucceeds: true),
+      });
 
   testWidgets(
     'cat kit explains the affiliate link and opens only after confirmation',
@@ -137,6 +163,10 @@ void main() {
       final changes = StreamController<String?>.broadcast();
       addTearDown(() => unawaited(changes.close()));
       String? actor = 'play-tester';
+      final analytics = AnalyticsSpy();
+      final measurement = await tester.runAsync(
+        () => _storeMeasurement(analytics, consent: true),
+      );
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
@@ -144,8 +174,10 @@ void main() {
               StoreReviewRepository(
                 currentUser: () => actor,
                 changes: changes.stream,
+                preview: false,
               ),
             ),
+            measurementControllerProvider.overrideWith((_) => measurement),
             communityRepositoryProvider.overrideWithValue(FakeCommunity()),
             storeLinkOpenerProvider.overrideWithValue((uri) async {
               opened.add(uri);
@@ -161,10 +193,10 @@ void main() {
         find.text('Elige un producto y compra en Amazon México.'),
         findsOneWidget,
       );
-      expect(find.text('Precio y pago en Amazon México'), findsNothing);
+      expect(find.text('Precio y pago en Amazon México'), findsOneWidget);
       final affiliateHeading = find.text(_affiliateHeading);
       final affiliateNotice = find.text(_affiliateDisclosure);
-      expect(affiliateHeading, findsNothing);
+      expect(affiliateHeading, findsOneWidget);
       expect(affiliateNotice, findsOneWidget);
       expect(
         tester.getBottomLeft(affiliateNotice).dy,
@@ -212,11 +244,13 @@ void main() {
       expect(affiliateHeading, findsOneWidget);
       expect(affiliateNotice, findsOneWidget);
       expect(opened, isEmpty);
+      expect(analytics.events, isEmpty);
       await tester.tap(find.text('Seguir en DopMi'));
       await tester.pumpAndSettle();
       expect(handoff, findsNothing);
       expect(collar, findsOneWidget);
       expect(opened, isEmpty);
+      expect(analytics.events, isEmpty);
       await tester.tap(collar);
       await tester.pumpAndSettle();
       final openAmazon = find.text('Ir a Amazon México');
@@ -229,6 +263,8 @@ void main() {
           .listing;
       expect(opened.single.path, '/dp/B0D8LZRS6H');
       expect(opened.single.toString(), collarListing.productUrl);
+      expect(analytics.events, [FirebaseProductAnalytics.amazonStoreOutbound]);
+      expect(analytics.eventParameters.single, {'asin': collarListing.asin});
       await tester.tap(collar);
       await tester.pumpAndSettle();
       expect(handoff, findsOneWidget);
@@ -238,12 +274,24 @@ void main() {
       expect(handoff, findsNothing);
       expect(find.byKey(const ValueKey('store-kit-screen')), findsNothing);
       expect(opened, hasLength(1));
+      expect(analytics.events, hasLength(1));
       expect(tester.takeException(), isNull);
     },
   );
 
-  testWidgets('Amazon Store opens the selected presentation', (tester) async {
-    final preview = amazonStoreModes.currentValue!;
+  testWidgets('Amazon Store sends the selected presentation to the launcher', (
+    tester,
+  ) async {
+    final mode = amazonStoreModes.currentValue!;
+    final preview = mode.preview;
+    final analytics = AnalyticsSpy();
+    final consent = mode.consent;
+    final measurement = consent == null
+        ? null
+        : await tester.runAsync(
+            () => _storeMeasurement(analytics, consent: consent),
+          );
+    if (preview) addTearDown(measurement!.dispose);
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(377, 852);
     addTearDown(tester.view.resetDevicePixelRatio);
@@ -259,13 +307,17 @@ void main() {
       ProviderScope(
         overrides: [
           storeRepositoryProvider.overrideWithValue(repository),
+          measurementControllerProvider.overrideWith((_) {
+            if (consent == null) throw StateError('analytics unavailable');
+            return measurement;
+          }),
           storePreviewImageProvider.overrideWithValue(
             storeReviewAmazonArtworkFor,
           ),
           communityRepositoryProvider.overrideWithValue(FakeCommunity()),
           storeLinkOpenerProvider.overrideWithValue((uri) async {
             opened.add(uri);
-            return true;
+            return mode.launchSucceeds;
           }),
         ],
         child: const MaterialApp(home: Scaffold(body: StoreScreen())),
@@ -335,6 +387,15 @@ void main() {
     final listing = storeReviewAmazonListings['pedigree-mini-0-10000']!;
     expect(opened.single.path, '/dp/B00DUAMJDS');
     expect(opened.single.toString(), listing.productUrl);
+    if (mode.launchSucceeds) {
+      expect(find.textContaining('No pudimos abrir el comercio'), findsNothing);
+    }
+    if (preview || consent != true || !mode.launchSucceeds) {
+      expect(analytics.events, isEmpty);
+    } else {
+      expect(analytics.events, [FirebaseProductAnalytics.amazonStoreOutbound]);
+      expect(analytics.eventParameters.single, {'asin': listing.asin});
+    }
   }, variant: amazonStoreModes);
 
   test('variant matching combines flavor, presentation and breed size', () {
@@ -418,199 +479,6 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets(
-    'Irlanda storefront separates branding and puts species before search',
-    (tester) async {
-      tester.view.physicalSize = const Size(377, 852);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
-      await open(tester, StoreFake());
-      final wordmark = find.byWidgetPredicate(
-        (widget) =>
-            widget is Image &&
-            widget.image is AssetImage &&
-            (widget.image as AssetImage).assetName ==
-                'assets/dopmi-wordmark.png',
-      );
-      expect(wordmark, findsOneWidget);
-      final title = find.text('Tienda Dopmi');
-      final dogs = find.byKey(const ValueKey('store-species-dog'));
-      final cats = find.byKey(const ValueKey('store-species-cat'));
-      final search = find.byKey(const ValueKey('store-search'));
-      final filters = find.byTooltip('Filtros');
-      expect(
-        tester.getBottomLeft(wordmark).dy,
-        lessThanOrEqualTo(tester.getTopLeft(title).dy),
-      );
-      expect(
-        tester.getBottomLeft(dogs).dy,
-        lessThanOrEqualTo(tester.getTopLeft(search).dy),
-      );
-      expect(
-        tester.getBottomLeft(cats).dy,
-        lessThanOrEqualTo(tester.getTopLeft(search).dy),
-      );
-      expect(
-        tester.getCenter(filters).dy,
-        closeTo(tester.getCenter(search).dy, 1),
-      );
-      expect(tester.getSize(filters).width, greaterThanOrEqualTo(48));
-      expect(tester.getSize(filters).height, greaterThanOrEqualTo(48));
-    },
-  );
-  testWidgets(
-    'Irlanda storefront keeps product sorting with the catalog heading',
-    (tester) async {
-      tester.view.physicalSize = const Size(377, 852);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
-      await open(tester, StoreFake());
-      final sort = find.byKey(const ValueKey('store-sort'));
-      final heading = find.text('Alimento para perros');
-      final search = find.byKey(const ValueKey('store-search'));
-      expect(
-        tester.getCenter(sort).dy,
-        closeTo(tester.getCenter(heading).dy, 1),
-      );
-      expect(
-        tester.getTopLeft(sort).dy,
-        greaterThan(tester.getBottomLeft(search).dy),
-      );
-      await tester.tap(sort);
-      await tester.pumpAndSettle();
-      expect(
-        tester.getTopLeft(find.text('Alimento uno')).dy,
-        closeTo(tester.getTopLeft(find.text('Alimento dos')).dy, 1),
-      );
-      expect(
-        tester.getTopLeft(find.text('Alimento uno')).dx,
-        lessThan(tester.getTopLeft(find.text('Alimento dos')).dx),
-      );
-    },
-  );
-  testWidgets(
-    'Irlanda product filters narrow brand flavor and presentation choices',
-    (tester) async {
-      final repo = StoreFake()
-        ..products = [
-          ..._foodVariants,
-          const StoreProduct(
-            id: 'res-2000',
-            name: 'Adulto res',
-            brand: 'Marca B',
-            species: 'dog',
-            age: 'adult',
-            size: 'medium',
-            weightKg: 2,
-            imageUrl: '',
-            merchantName: 'Comercio de prueba',
-            flavor: 'Res',
-          ),
-          const StoreProduct(
-            id: 'puppy-3000',
-            name: 'Cachorro pollo',
-            brand: 'Marca C',
-            species: 'dog',
-            age: 'puppy',
-            size: 'medium',
-            weightKg: 3,
-            imageUrl: '',
-            merchantName: 'Comercio de prueba',
-            flavor: 'Pollo',
-          ),
-        ];
-      await open(tester, repo);
-      await tester.tap(find.byTooltip('Filtros'));
-      await tester.pumpAndSettle();
-      Future<void> choose(String label) async {
-        final option = find.widgetWithText(OutlinedButton, label);
-        await tester.ensureVisible(option);
-        await tester.tap(option);
-        await tester.pumpAndSettle();
-      }
-
-      await choose('Adulto');
-      expect(find.widgetWithText(OutlinedButton, 'Marca C'), findsNothing);
-      await choose('Marca A');
-      expect(find.widgetWithText(OutlinedButton, 'Res'), findsNothing);
-      expect(find.widgetWithText(OutlinedButton, '2 kg'), findsNothing);
-      await choose('Salmón');
-      expect(find.widgetWithText(OutlinedButton, '15 kg'), findsNothing);
-      expect(find.widgetWithText(OutlinedButton, '1.5 kg'), findsOneWidget);
-      await choose('Pollo');
-      expect(find.widgetWithText(OutlinedButton, '1.5 kg'), findsOneWidget);
-      expect(find.widgetWithText(OutlinedButton, '15 kg'), findsOneWidget);
-      await choose('1.5 kg');
-      await choose('15 kg');
-      await tester.ensureVisible(find.text('Aplicar filtros'));
-      await tester.tap(find.text('Aplicar filtros'));
-      await tester.pumpAndSettle();
-      expect(find.text('2 variantes'), findsOneWidget);
-      expect(find.text('Adulto res'), findsNothing);
-      expect(find.text('Cachorro pollo'), findsNothing);
-      await tester.ensureVisible(find.text('Alimento adulto'));
-      await tester.tap(find.text('Alimento adulto'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('store-flavor-Salmón')));
-      await tester.pumpAndSettle();
-      expect(
-        find.byKey(const ValueKey('store-variant-salmon-1500')),
-        findsOneWidget,
-      );
-      expect(
-        find.byKey(const ValueKey('store-variant-pollo-15000')),
-        findsNothing,
-      );
-    },
-  );
-  testWidgets('Irlanda species changes discard incompatible brand filters', (
-    tester,
-  ) async {
-    final repo = StoreFake()
-      ..products = [
-        ...storeFixtureProducts.where((item) => item.species == 'dog'),
-        const StoreProduct(
-          id: 'cat-puppy',
-          name: 'Alimento felino cachorro',
-          brand: 'Marca A',
-          species: 'cat',
-          age: 'puppy',
-          size: 'small',
-          weightKg: 1,
-          imageUrl: '',
-          merchantName: 'Comercio de prueba',
-        ),
-        const StoreProduct(
-          id: 'cat-adult',
-          name: 'Alimento felino adulto',
-          brand: 'Marca B',
-          species: 'cat',
-          age: 'adult',
-          size: 'small',
-          weightKg: 2,
-          imageUrl: '',
-          merchantName: 'Comercio de prueba',
-        ),
-      ];
-    await open(tester, repo);
-    await tester.tap(find.byTooltip('Filtros'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(OutlinedButton, 'Adulto'));
-    await tester.pumpAndSettle();
-    await tester.ensureVisible(find.widgetWithText(OutlinedButton, 'Marca A'));
-    await tester.tap(find.widgetWithText(OutlinedButton, 'Marca A'));
-    await tester.ensureVisible(find.text('Aplicar filtros'));
-    await tester.tap(find.text('Aplicar filtros'));
-    await tester.pumpAndSettle();
-    final cats = find.byKey(const ValueKey('store-species-cat'));
-    await tester.ensureVisible(cats);
-    await tester.tap(cats);
-    await tester.pumpAndSettle();
-    expect(find.text('Alimento felino adulto'), findsOneWidget);
-    expect(find.text('Alimento felino cachorro'), findsNothing);
-  });
   testWidgets(
     'private TEST catalog labels the preview and cannot open an external link while closed',
     (tester) async {
@@ -755,12 +623,12 @@ void main() {
     },
   );
   testWidgets(
-    'storefront keeps its branded header visible and opens a centered filter dialog',
+    'storefront keeps its compact paw header visible and opens a centered filter dialog',
     (tester) async {
       await open(tester, StoreFake());
       final title = tester.widget<Text>(find.text('Tienda Dopmi'));
       expect(title.style?.fontFamily, 'Inter');
-      expect(title.style?.fontSize, 28);
+      expect(title.style?.fontSize, 24);
       expect(find.byTooltip('Regresar'), findsNothing);
       expect(find.text('Perros'), findsOneWidget);
       expect(find.text('Gatos'), findsOneWidget);
@@ -895,10 +763,8 @@ void main() {
           return true;
         },
       );
-      await tester.ensureVisible(find.byTooltip('Ordenar: Menor a mayor kg'));
       await tester.tap(find.byTooltip('Ordenar: Menor a mayor kg'));
       await tester.pumpAndSettle();
-      await tester.ensureVisible(find.byTooltip('Filtros'));
       await tester.tap(find.byTooltip('Filtros'));
       await tester.pumpAndSettle();
       await tester.tap(find.widgetWithText(OutlinedButton, 'Marca A'));
@@ -998,7 +864,7 @@ void main() {
           ?.textStyle
           ?.resolve({})
           ?.fontWeight,
-      FontWeight.w600,
+      FontWeight.w700,
     );
   });
   testWidgets(

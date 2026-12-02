@@ -138,8 +138,7 @@ class _RescuerStoreCard extends StatelessWidget {
             Text(
               preview
                   ? 'Catálogo TEST privado. No permite compras reales.'
-                  : 'Las comisiones de compras elegibles en Amazon ayudan a sostener Dopmi '
-                        'y conectar a tus mascotas y las de la comunidad con adoptantes.',
+                  : 'Explora alimento para perros y gatos.',
               style: const TextStyle(
                 color: DopmiTokens.muted,
                 fontSize: 12,
