@@ -4,6 +4,8 @@ En el inicio de sesión y el registro, las casillas de documentos y analítica e
 
 La revisión del recorrido detectó un acceso directo con proveedores en la bienvenida. Las pruebas comprueban esa entrada y el formulario, el cambio de cuenta, el retorno tras cancelar, el uso con texto ampliado y la conservación de preferencias anteriores. La captura reproducible está en `apps/mobile/tool/capture_access_test.dart`. La base de esta entrega es `c6a6c609e243f9e18e6546c09ff6cf8554267a4b` y la rama es `codex/login-consent-20261201`. La publicación en tiendas queda pendiente.
 
+La [validación integrada 46782746212](https://github.com/albertoquiroga-ctrl/dopmi-app/actions/runs/46782746212) pasó los cuatro trabajos de `27c29be0c5e80db184468afa26b50d1b4101fa04`, incluidas las compilaciones Android e iOS y la suite completa de Flutter. En local pasaron `flutter analyze`, 120 pruebas focales de acceso y medición, las suites de identidad y adopción con Auth, PostgreSQL y correo de prueba, y las 691 comprobaciones de pgTAP. Las capturas muestran el formulario vacío y el acceso habilitado al aceptar únicamente Términos. Este cambio aún requiere revisión en el teléfono con su propio candidato de Play. El candidato interno 456 corresponde a otra entrega.
+
 ## 11/11/2026 CDMX — Fotos de referencia para Tienda TEST
 
 El titular prefiere fotos oficiales de Amazon. Afiliados México muestra las
