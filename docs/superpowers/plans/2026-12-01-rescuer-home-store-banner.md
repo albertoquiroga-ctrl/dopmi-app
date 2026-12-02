@@ -63,3 +63,39 @@ Congelar tag codex/rescuer-home-store-banner-20261201-v2 y enlazar la nueva CI
 exacta antes de cualquier envío. Helpers de distribución revisados con caché
 ligada a build/fuente/tipo/SHA256; siete pruebas offline PASS. Deben actualizarse
 sus vínculos a fuente/CI nuevas antes de crear ventanas o reservar envíos.
+
+## V2 verificada, Android456 publicado y correctivo de prueba temporal
+
+CI46751765391 de8c7fa10d cerró cuatroSUCCESS; runner Intel verificado. Android
+CM6b0f4b65b280f94e846b47b7 terminó14SUCCESS y publicó2.3.13(456) internal/completed.
+Artefacto, firma, perfil y hashes auditados. Instalación y aceptación pendientes.
+Ventanas separadas de cinco minutos y un POST por plataforma quedaron registrados.
+iOS CM6b0f59405930cb3854824c2c falló antes de IPA:2265PASS/5SKIP/1FAIL. Los
+IDs y verificaciones fueron acreditados antes del reinicio. Los archivos
+ignorados se perdieron y requieren reconstitución GET con procedencia explícita;
+ningún journal consumido se reutiliza para reenviar.
+
+El fallo de notifications_test acopla el tooltip a Hace5min calculado con reloj
+real, aunque notificationTime exige Ayer si cambia el día. Log compatible con
+medianoche, sin observar texto/TZ. Se reprodujo el rojo con fixture fija; se
+mantiene esa fixture y se pulsa el Tooltip real. Fecha precisa visible, taps0,
+no excepciones y todos los asserts puros permanecen. Archivo completo9PASS;
+análisis y nueva CI completa pendientes. No cambios al producto ni nuevas APIs.
+
+Recuperación acotada: congelar V3 con cambio exclusivo de notifications_test y
+documentos; demostrar igualdad de todo el resto de insumos respecto a8c7fa10d.
+Mantener Android456 atribuido a su fuente y prueba real, sin otra compilación.
+Nuevo paquete iOS separado exige CI completa V3, equivalencia explícita, revisión
+independiente, runtime normal453 y lectura terminal del fallo anterior. Nueva
+ventana propia, preflight, reserva/POST único y conciliación sin repetir escrituras.
+La autorización vigente cubre este correctivo rutinario; no abrir publicación
+pública, contratos, servicios, claves o dinero. Teléfono pausado durante revisión
+manual del enlace de testers; Apple desktop conserva su cesión pendiente.
+
+Recuperación posterior: snapshotdc27b9a0 preservó exactamente test y cuatro MD
+tras desaparecer el checkout no administrado. Nuevo worktree adjunto
+C:/Users/betoq/.codex/worktrees/dopmi-rescuer-banner-recovery/candidate-git-20261014;
+blob del test9dc97e26 idéntico al9PASS. Analyze45090 perdido tras reinicio: resultado desconocido, no acreditado.
+Rehidratar .tools ignorado mediante GET con procedencia explícita; no nuevos POST.
+Cola Flutter conciliada con Analytics46782746212/27c29be0: esperar su cierre,
+sin absorber ese alcance. Ver última entrada de progress.md.

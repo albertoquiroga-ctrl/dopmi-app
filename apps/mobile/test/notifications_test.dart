@@ -72,10 +72,7 @@ void main() {
     'compact time exposes the precise date without opening the notice',
     (tester) async {
       var taps = 0;
-      final created = DateTime.now()
-          .subtract(const Duration(minutes: 5))
-          .toUtc()
-          .toIso8601String();
+      const created = '2026-10-02T12:00:00Z';
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
@@ -90,7 +87,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       final precise = tester.widget<Tooltip>(find.byType(Tooltip)).message!;
-      await tester.longPress(find.text('Hace 5 min'));
+      await tester.longPress(find.byType(Tooltip));
       await tester.pumpAndSettle();
       expect(find.text(precise), findsOneWidget);
       expect(taps, 0);

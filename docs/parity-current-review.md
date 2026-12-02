@@ -1,34 +1,36 @@
 ## 1/dic/2026 — Banner de Tienda arriba de Inicio Rescatista
 
-Encargo acotado del titular sobre base documental312e72d3/producto3363437f;
-Irlanda d9f9aa43 congelado. Se mueve la entrada existente debajo del saludo,
-fuera de la carga del tablero, con explicación de comisiones elegibles y CTA
-«Explorar Tienda». Abre la misma Tienda y conserva modo/cinco pestañas Rescatista.
-No duplica tarjetas, catálogo o rutas; no promete tiempos ni prioridad de adopción.
+Irlanda d9f9aa43 congelado; base documental312e72d3/producto3363437f. Tarjeta
+existente bajo saludo y fuera de la carga del tablero: comisiones elegibles,
+«Explorar Tienda», catálogo compartido y cinco pestañas de Rescatista conservados.
 
-Implementado: dos archivos de UI. Verificado: regresión inicial roja;11PASS/1SKIP
-en perfil PROD/adopciones/Amazon y48PASS de configuración. Revisión independiente
-estática: corregido P2 del test de gates para comprobar ausencia sin desplazar.
-Análisis sin incidencias; capturador2PASS/cincoPNG de widgets reales con actor
-sintético. Revisión independiente estática/visual cerrada sin P1/P2: CTA visible
-desde el inicio390px y alcanzable320px/200%, misma Tienda/cinco acciones. No son
-pruebas de teléfono, red ni fotos remotas. Fuente c5124603af60ef1e001384f6e531027e3b78c352,
-tag codex/rescuer-home-store-banner-20261201-v1, CI46729770729: Flutter,
-web/base y backend SUCCESS. iOS inicial cancelado sin ejecutor/steps por capacidad
-macOS; reintento único aceptado201 del mismo código, attempt2/job142954192935,
-también cancelado sin ejecutor ni pasos por capacidad. Anotaciones finales leídas;
-CI global no aprobada. Los tres resultados aprobados conservan tiempos originales,
-aunque la API de GitHub crea nuevos IDs de registro para attempt2. No se repiten.
-Publicación/instalación/aceptación nuevas no acreditadas. Ambos observadores
-terminales; no reintentar a ciegas. Próxima acción Codex: acreditar disponibilidad
-de ejecutor y cerrar sólo iOS del mismo candidato antes de distribuir.
-Samsung conectado leído únicamente para versión:2.3.13(454),
-prueba cerrada de Meta, que se conserva. Una versión interna superior podría
-reemplazarla en ese equipo y requiere coordinar el orden de QA.
+Implementado/verificado: regresión roja,11PASS/1SKIP PROD/adopciones/Amazon,
+48PASS configuración, analyze0 y capturador2PASS/cincoPNG. Revisión independiente
+estática/visual sin P1/P2: CTA visible390px y alcanzable320px/200%. Capturas con
+actor sintético; no acreditan red, fotos remotas o teléfono. Producto original
+c5124603 y V2 8c7fa10d comparten árbol móvil57455aa9. CI46751765391 de V2 pasó
+los cuatro trabajos con macos-26-intel tras tres cancelaciones ARM64 sin ejecutor.
+
+Publicado: Android2.3.13(456), CM6b0f4b65b280f94e846b47b7,14SUCCESS;
+AAB/firma/pin/perfil PROD/adopciones/Tienda y Publishing internal/completed
+verificados. Meta/lifecycle/finanzas OFF. Hashes recalculados por revisión
+independiente. Console no leído por separado; instalación y aceptación pendientes.
+
+iOS CM6b0f59405930cb3854824c2c: FAILED antes de firma/IPA,2265PASS/5SKIP/1FAIL.
+notifications_test asumía la cadena «Hace 5 min» incluso al cambiar de día;
+el formatter conserva correctamente «Ayer». Log compatible con medianoche, sin
+texto renderizado/TZ observado. Correctivo únicamente del test: fixture fija y
+objetivo Tooltip, todas las expectativas restantes conservadas. Rojo reproducido
+y archivo completo9PASS; análisis y nueva CI completa pendientes. CandidatoV3 y
+nuevo paquete iOS con equivalencia explícita de insumos de Android456 por preparar.
+
+Instalado: Samsung454, no456. Play no ofrecía actualización; titular comprueba
+inscripción interna y el control del teléfono está suspendido durante ese paso.
+Dos dispositivos ADB: sólo SM-S938B autorizado, no emulador. Aceptación del banner
+pendiente. Sin nuevas capturas públicas, promoción, SQL, credenciales o pagos.
 
 [Plan y alcance](superpowers/plans/2026-12-01-rescuer-home-store-banner.md).
-Capturas de App Store continúan pendientes del regreso del acceso manual Apple,
-paquete ya preparado en la rama codex/appstore-screenshots-20261125; sin publicación.
+App Store screenshots mantiene su cesión manual Apple pendiente; no reabrirla.
 
 ## 24/nov — Tutorial inicial de swipe pedido por el titular
 
@@ -1994,3 +1996,11 @@ Esta entrada supersede pendientes de CI/distribución/despedida móvil de los co
 | B2/B4 historias e Impacto | Dependencia de aporte individual confirmada en fuentes; titular eligió preparar nuevo TEST gasto100/aporte20, Stripe TEST y reloj revisados sólo lectura | Donante distinto elegido, contenido/conciliación/cierre y permiso propio; no capacidad ni aporte creados |
 
 Detalle/evidencia bruta en checkpoint/progress y paquetes privados existentes. CLOSED40 público/16assets/DRAFT4PDF y finanzas preservados. Servicios video/Tienda/cleanup OFF, trabajo6 pausado en el último cierre comprobado; no inferir una activación posterior por continuidad.
+
+Recuperación posterior: snapshotdc27b9a0 preservó exactamente test y cuatro MD
+tras desaparecer el checkout no administrado. Nuevo worktree adjunto
+C:/Users/betoq/.codex/worktrees/dopmi-rescuer-banner-recovery/candidate-git-20261014;
+blob del test9dc97e26 idéntico al9PASS. Analyze45090 perdido tras reinicio: resultado desconocido, no acreditado.
+Rehidratar .tools ignorado mediante GET con procedencia explícita; no nuevos POST.
+Cola Flutter conciliada con Analytics46782746212/27c29be0: esperar su cierre,
+sin absorber ese alcance. Ver última entrada de progress.md.

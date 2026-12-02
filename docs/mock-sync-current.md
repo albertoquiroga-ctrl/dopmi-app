@@ -1,31 +1,49 @@
-## 1/dic/2026 — Banner destacado de Tienda en Inicio Rescatista
+## 1/dic/2026 — Banner de Tienda: Android456 publicado; recuperación iOS
 
-Continuación posterior autorizada: publicar en Play interno y TestFlight cuando
-pase iOS; reemplazar454 está permitido. Attempt3/job143004819637 también terminó
-sin ejecutor por capacidad ARM64. Cambia sólo el ejecutor iOS a macos-26-intel,
-conservando los cuatro gates y el mismo árbol móvil57455aa9 del banner c5124603.
-Tagv2/CI nueva por enlazar; cero envíos nativos todavía. Ver continuación del plan.
+Continuar en codex/rescuer-home-store-banner-20261201, worktree administrado
+C:/Users/betoq/.codex/worktrees/dopmi-rescuer-banner-recovery/candidate-git-20261014. Base312e72d3/producto3363437f;
+Irlanda d9f9aa43 congelada y SiteStripec6a6c609 conservado. El titular autorizó
+Play interno y TestFlight y permite reemplazar454 en su Samsung. No promoción
+pública ni cambios de la pista cerrada, servicios, SQL o dinero.
 
-Continuar en codex/rescuer-home-store-banner-20261201, checkout
-candidate-git-20261014-public-profile-share. Base312e72d3/producto3363437f;
-referencia Irlanda d9f9aa43 congelada. Tarjeta existente bajo saludo, mensaje de
-comisiones elegibles y acceso a la misma Tienda sin cambiar el modo. Gates,
-SiteStripe, consentimientos y prueba cerrada454 conservados. Implementado;
-11PASS/1SKIP PROD/Amazon y48PASS configuración, analyze limpio; capturador2PASS,
-cincoPNG. Revisión independiente estática/visual sin P1/P2 tras corregir los
-tests de gates. Fuente congelada c5124603af60ef1e001384f6e531027e3b78c352,
-tag codex/rescuer-home-store-banner-20261201-v1, CI46729770729.
-Flutter/web-base/backend SUCCESS; iOS inicial cancelado sin ejecutor por capacidad
-macOS. Reintento único del mismo SHA/attempt2/job142954192935 también cancelado
-sin ejecutor por la misma capacidad. Tres chequeos verdes conservados con tiempos
-originales verificados; ambos observadores terminales. No repetir POST sin nueva
-evidencia de disponibilidad de ejecutor; falta acreditar iOS antes de distribuir.
-Sin envíos Codemagic ni publicación nueva de este banner.
-Samsung leído2.3.13(454): coordinar su QA antes de reemplazar por un interno mayor.
-Detalle en [parity-current-review.md](parity-current-review.md) y
-[plan](superpowers/plans/2026-12-01-rescuer-home-store-banner.md). No absorber PR8
-draft de medición de salidas ni reabrir Moderación/SQL. Capturas públicas App
-Store siguen esperando retorno de acceso manual, sin cambios publicados.
+V2 8c7fa10d651473698dc61b4444d979e40de39562, tag
+codex/rescuer-home-store-banner-20261201-v2, CI46751765391 cuatroSUCCESS.
+El runner macos-26-intel resolvió los tres intentos ARM64 cancelados sin ejecutor;
+el árbol móvil57455aa9 conserva exactamente el banner c5124603. Evidencia UI
+reutilizable:11PASS/1SKIP PROD/Amazon,48PASS configuración, analyze limpio,
+capturador2PASS/cincoPNG y revisión independiente estática/visual sin P1/P2.
+
+Android2.3.13(456) publicado en internal/completed, CM6b0f4b65b280f94e846b47b7,
+14SUCCESS. AAB/firma/pin/configuración/SHA256 y log de Publishing verificados;
+auditoría independiente recalculó hashes sin P1/P2. Un solo POST tras ventana
+real propia de cinco minutos. La espera de máquina se resolvió en el mismo ID.
+No acredita instalación ni aceptación del banner.
+
+iOS CM6b0f59405930cb3854824c2c fue el único POST de esa plataforma, tras otra
+ventana real. Terminó FAILED:2265PASS/5SKIP/1FAIL en notifications_test.dart;
+firma/IPA omitidas, sin publicación iOS. Log del subaction fallido leído y
+sanitizado. La prueba asumía siempre «Hace 5 min», pero el formatter prioriza día
+calendario y exige «Ayer» al cruzarlo. El log no registra el texto mostrado ni TZ;
+medianoche es la explicación compatible más sólida, no una observación directa.
+
+Correctivo sólo de tests: fecha fija y pulsación del Tooltip real; conserva fecha
+precisa visible, taps0, ausencia de excepciones y asserts puros de formato.
+Rojo local reprodujo Found0/Hace5min; archivo completo9PASS. Análisis local45090
+perdido por el reinicio, resultado desconocido y no acreditado; nueva CI completa pendiente. Preparar candidato/tagv3 y paquete iOS separado con
+recibos nuevos; no repetir el journal consumido. Mantener Android456 atribuido
+a8c7fa10d sólo después de comprobar igualdad de todos los insumos de compilación.
+No volver a compilar Android por este cambio exclusivo de tests/documentación.
+
+Samsung leído454/installer=null; la ficha y lista de actualizaciones no ofrecían
+456. «Verificador Beta» no acredita pista concreta. Equipo reconectado junto a
+emulador: seleccionar únicamente SM-S938B y fijar ANDROID_SERIAL en el proceso.
+Control del teléfono suspendido mientras el titular comprueba el enlace existente
+de pruebas internas: la apertura ADB/Chrome fue bloqueada por revisión automática.
+Instalación456/QA/aceptación pendientes. No borrar datos, sesión ni preferencias.
+Capturas públicas App Store continúan esperando retorno manual Apple; no usar CUA.
+
+[Paridad](parity-current-review.md), [plan](superpowers/plans/2026-12-01-rescuer-home-store-banner.md)
+y última entrada de progress.md. No absorber PR8, Moderación o pendientes ajenos.
 
 ## 28/11/2026 — Expediente de Moderación publicado
 

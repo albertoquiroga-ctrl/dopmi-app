@@ -11025,3 +11025,75 @@ siguen pendientes del acceso manual Apple, sin subidas ni envío.
 [Plan/evidencia](superpowers/plans/2026-12-01-rescuer-home-store-banner.md),
 matriz en parity-current-review.md y capturas privadas en
 `.tools/rescuer-store-banner-20261201/visual`.
+
+## 1/dic/2026 CDMX — Banner: CI recuperada, Android456 publicado y test iOS acotado
+
+El permiso posterior autoriza ambos canales QA y reemplazar454 instalada; no
+promueve producción ni modifica la pista cerrada. Tercer intento ARM64 de
+CI46729770729 cancelado sin ejecutor. V2 8c7fa10d651473698dc61b4444d979e40de39562
+cambia únicamente runner iOS a macos-26-intel y documentos; conserva árbol móvil
+57455aa91da8c991d9ca264f74a4e8acd510bcd0. CI46751765391 terminó cuatroSUCCESS:
+backend143016523066, Flutter143016523514, iOS143016523522, web/base143016523641.
+El cambio de runner quedó verificado sin omitir gates ni pasos.
+
+Ventana Android22:21:11→22:26:11UTC; POST único22:34, CM6b0f4b65b280f94e846b47b7.
+Esperó máquina y continuó en el mismo ID;14accionesSUCCESS. Android2.3.13(456),
+AAB97110882bytes/SHA2560670c40a542164ac49d1c3c776cfd00f716c2ca153eb6dc6f46bf0df14be52e7.
+Verificación criptográfica/pin upload97cf…857f, identidad, SDK, Firebase PROD y
+perfil aprobados. Advertencia de cadena self-signed de upload explícita; no se
+atribuye cadena CA pública. Publishing consultó internal/completed456. Revisión
+independiente recalculó AAB/ZIP y cerró sin P1/P2. No instalación456 acreditada.
+
+Ventana iOS23:27:46→23:32:46UTC, cerrada23:32:56. Preflight completo de sólo
+lectura PASS; único POST CM6b0f59405930cb3854824c2c. Terminó FAILED en tests,
+2265PASS/5SKIP/1FAIL; firma/IPA SKIPPED. No hubo carga a TestFlight. Log real en
+buildActions/subactions, sanitizado en el paquete privado; raw no persistido.
+notifications_test.dart buscaba Hace5min con DateTime.now()-5min, pero el contrato
+de calendario devuelve Ayer al cruzar día. El log es compatible con medianoche;
+no acredita texto renderizado ni TZ. Revisión independiente confirmó fragilidad
+del test, sin evidencia de defecto del banner. Fixture fija reprodujo el mismo
+rojo; objetivo Tooltip preserva expectativas y archivo completo9PASS. Nuevo
+análisis/CI pendientes. Se preparará V3 sólo con test/documentos, nueva CI exacta,
+recibo/ventana iOS nuevos y prueba explícita de insumos compilados idénticos para
+conservar Android456 con su fuente real8c7fa10d. Sin repetir Android ni falsear SHA.
+
+Samsung454 tenía installer=null y Play no ofrecía456. Firma del APK454 local
+coincide con un APK oficial conservado, pero esto no prueba qué archivo está
+instalado. Beta no identifica una pista. Reconexión revela SM-S938B más emulador;
+acciones dirigidas sólo al Samsung. Control suspendido mientras el titular abre
+el enlace interno existente; ADB/Chrome fue rechazado por revisión automática
+con blocked by policy. Sin borrados, reinstalación, cambios de cuenta o contenidos.
+
+Antes de desaparecer el checkout, .tools/rescuer-store-banner-20261201/distribution
+contenía ventanas, recibos, estados, artefactos y diagnóstico. Esos archivos
+ignorados se perdieron; véase la recuperación posterior y su reconstitución GET. La revisión inicial del
+helper corrigió booleanos PowerShell antes del POST y añadió PreflightOnly;
+se comprobó en el siguiente envío real autorizado, una vez por plataforma.
+Capturas públicas App Store mantienen retorno manual pendiente; no CUA ni subida.
+
+## 1/dic/2026 CDMX — Recuperación tras desaparición del checkout y conciliación de cola
+
+El checkout no administrado candidate-git-20261014-public-profile-share dejó de
+existir durante el análisis local. Git conserva snapshotdc27b9a0d917645fbd7764359f63c8e71f3b069e,
+mensaje startup-cleanup,18:51:55CDMX. No se identificó el proceso ni el criterio
+que retiraron la carpeta. Contiene exactamente los cinco archivos
+editados y dos pyc generados. Create_worktree creó y adjuntó
+C:/Users/betoq/.codex/worktrees/dopmi-rescuer-banner-recovery/candidate-git-20261014
+sobre8c7fa10d. Se restauraron sólo el test y los cuatro MD; pyc excluidos. Blob
+9dc97e26da6c4802329d30042c011f516284daf6 idéntico al test de9PASS. Diff fuera
+de ese archivo y docs vacío. No se declara resultado del analyze interrumpido.
+El checkout original sucio del titular se preserva.
+
+Los archivos ignorados .tools no forman parte del snapshot. Los recibos y bytes
+remotos deberán rehidratarse por GET desde los mismos IDs/SHAs, distinguiendo
+explícitamente evidencia original de recuperación; no repetir POST ni construir
+recibos como si fueran los originales. Android456 ya acreditado conserva fuente
+8c7fa10d; iOS fallido sigue siendo el único envío de esa plataforma hasta ahora.
+
+Se concilió con «Investiga discrepancia de Analytics»:27c29be0/CI46782746212
+pertenecen a otro alcance y no se mezclarán sin decisión de release. Ese chat no
+movió ni limpió nuestro checkout y conserva sus pruebas/análisis/CI en curso.
+Codex mantiene detenidos nuevos Flutter/CI/Codemagic de este lote hasta liberar
+la cola. Conserva coordinación de Codemagic y teléfono. La intervención concreta
+es usar el worktree administrado adjunto; su registro y los cinco archivos se
+comprobaron en el siguiente trabajo necesario de recuperación.
