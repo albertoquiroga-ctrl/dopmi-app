@@ -80,6 +80,19 @@ disponibles; una programación guardada no acredita una ejecución ni acceso fut
    grupos se alcanzaron a revisar y por qué terminó la búsqueda. Si sólo se
    recorrió parte del inventario, indicar hasta dónde se llegó. Conservar el
    punto de reanudación para la siguiente revisión de las 11.
+   Desde el 3 de diciembre, los 48 lugares de la ola 3 tienen asignación.
+   Recuperar por lectura los comprobantes pendientes, respetar el estado de
+   cada intento y continuar las revisiones y mediciones programadas. Preparar
+   el siguiente contraste según el registro de hipótesis. Los nuevos contactos
+   retomarán el objetivo de 16 por revisión cuando la siguiente cohorte tenga
+   sus propios controles, enlaces probados y asignaciones congeladas.
+   En Chrome, el último bloque del 3 de diciembre obtuvo cuatro comprobantes
+   al activar con Intro el botón visible «Publicar comentario». Se usó esta
+   opción sólo en asignaciones que conservaban su estado previo al primer
+   intento. Si se interrumpe la conexión después de iniciar un envío, consultar
+   en lectura el hilo, el registro de comentarios del remitente y, cuando esté
+   disponible, la actividad del grupo. Mantener el intento como incierto hasta
+   encontrar evidencia de envío o de su estado.
 5. **Escuchar y aprender.** Al abrir el reporte, retomar la decisión anterior
    y comprobar su predicción cuando venza el plazo. Durante la captación,
    leer el caso antes de usar la invitación asignada. Si la autora pregunta

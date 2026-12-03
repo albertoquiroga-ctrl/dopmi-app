@@ -10481,3 +10481,26 @@ lugares restantes de perros. La siguiente comparación propuesta enfrentará
 una miniatura neutral a la actual de perro en publicaciones de gatos, con
 control concurrente y verificación física del enlace pendiente.
 [Reporte del experimento](campaign-autonomous-report.md)
+
+## 3 de diciembre de 2026 · captación
+
+De los ocho comentarios previstos para las plazas restantes de perros de la
+ola 3, seis quedaron verificados y dos siguen con envío incierto. En estos dos
+casos el navegador se interrumpió al publicar y se conservaron las asignaciones
+originales sin repetir el envío. El 2 de diciembre se habían confirmado 16
+comentarios. La ola 3 acumula 46 comentarios confirmados de 48 asignados y las
+tres cohortes suman 130 confirmados.
+
+Entre el 2 de diciembre a las 11:43:24.055582 y el 3 a las 11:30:12.469221
+de Monterrey se registraron una nueva fuente Android consentida, su primera ficha
+enviada, su aprobación y una primera respuesta de rescatista. El enlace pertenecía
+al comentario 43, publicado el 2 por la página DopMi en un post de gatos con el
+mensaje de beneficio. La franja de antigüedad del post es indeterminada. Ya hay
+tres primeras fichas aprobadas. Ninguna fuente completó 336 horas desde el clic.
+
+De los 13 comentarios que cumplían siete días, once eran visibles sin respuesta
+a la invitación y dos hilos eran inaccesibles. La lectura técnica de H03 confirmó
+la misma miniatura de perro en tres rutas existentes. Quedan pendientes la imagen
+neutral, la prueba de dos rutas en Facebook y la verificación física de atribución.
+La próxima revisión comienza el 4 de diciembre a las 11:00 de Monterrey.
+[Reporte del experimento](campaign-autonomous-report.md) · [Diseño de H03](campaign-hypotheses.json)

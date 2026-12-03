@@ -1,5 +1,17 @@
 # Tercera ola MTY — protocolo prospectivo
 
+**Revisión del 3 de diciembre.** Los ocho lugares restantes se asignaron a
+publicaciones de perros. Se verificaron seis comentarios, después de los 16
+de ayer. Los otros dos envíos quedaron inciertos al interrumpirse el control
+del navegador en el momento de publicar. Se conservan para verificación sin
+reintento. La ola 3 suma **46 comentarios confirmados de 48 asignados**. Las
+tres cohortes suman **130 confirmados**. Una nueva primera ficha se aprobó
+desde el cierre del 2 de diciembre hasta el corte del 3 a las 11:30:12.469221
+de Monterrey. Corresponde al mensaje de beneficio publicado por DopMi ayer en
+un post de gatos. Son dos primeras fichas aprobadas en esta ola y tres entre
+las cohortes. El seguimiento continúa el 4 de diciembre a las 11:00.
+[Reporte vigente y cobertura](campaign-autonomous-report.md)
+
 **Revisión del 2 de diciembre.** Se enviaron 16 comentarios verificados, con
 12 en publicaciones de gatos y cuatro en publicaciones de perros. Ocho salieron
 de cada perfil y ocho de cada mensaje. La ola 3 lleva 40 de 48, con diez por

@@ -2,6 +2,18 @@
 
 ## Arranque vigente — atribución y restauraciones, 20/11/2026
 
+**Captación de rescatistas, 3 de diciembre.** Tras los 16 comentarios verificados
+de ayer, hoy se intentaron las ocho plazas restantes, todas en publicaciones de
+perros. Se confirmaron seis. Dos intentos siguen sin comprobante de publicación
+o moderación. La ola 3 acumula 46 comentarios confirmados de 48 asignados y el
+total de las tres cohortes llega a 130. Desde el corte del 2 hasta el 3 a las
+11:30:12.469221 de Monterrey se aprobó una primera ficha adicional, vinculada
+al comentario del 2 de diciembre sobre gatos. Ya hay tres aprobadas. La próxima
+revisión será el 4 de diciembre a las 11:00 para comprobar los dos intentos sin
+reenviarlos y atender los seguimientos que ya hayan vencido.
+[Reporte vigente](campaign-autonomous-report.md) ·
+[Guía diaria](campaign-autonomous-operations.md) · [Hipótesis](campaign-hypotheses.json)
+
 **Captación de rescatistas, 2 de diciembre.** La revisión de las 11:00 de
 Monterrey alcanzó 16 de 16 comentarios verificados. El acumulado es de 124,
 con 40 de 48 en la ola 3. El corte de las 11:43:24 registró cero primeras

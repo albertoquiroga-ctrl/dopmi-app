@@ -1,5 +1,17 @@
 # Cola vigente — integración de producción25/nov/2026
 
+**Prioridad tras la revisión del 3 de diciembre.** En la siguiente revisión,
+el 4 de diciembre a las 11:00 de Monterrey, volver a comprobar en lectura los
+dos envíos cuyo estado sigue incierto. Conservar sus asignaciones y registrar
+la evidencia cuando aparezca. De las ocho plazas de perros intentadas hoy,
+seis comentarios quedaron confirmados. Ayer se confirmaron 16. Las tres
+cohortes suman 130 comentarios confirmados y tres primeras fichas aprobadas.
+La aprobación nueva al corte del 3 a las 11:30:12.469221 procede de un
+comentario del 2. Las 48 plazas de la ola 3 están asignadas, con 46 envíos
+confirmados. Siguen abiertos el seguimiento, la QA física y la preparación
+del contraste visual en publicaciones de gatos.
+[Reporte vigente](campaign-autonomous-report.md) · [Hipótesis](campaign-hypotheses.json)
+
 **Prioridad tras la revisión del 1 de diciembre.** Revalidar los dos casos de
 gatos preseleccionados y reunir otros dos para el siguiente bloque de la ola 3.
 Se añadieron cuatro comentarios verificados (108 acumulados).
