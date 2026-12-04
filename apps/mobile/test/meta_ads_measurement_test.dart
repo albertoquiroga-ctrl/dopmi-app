@@ -357,12 +357,21 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      final control = find.widgetWithText(
-        SwitchListTile,
-        'Medición de anuncios con Meta',
+      const label = 'Medición de anuncios con Meta';
+      final title = find.text(label);
+      await tester.scrollUntilVisible(
+        title,
+        150,
+        scrollable: find.descendant(
+          of: find.byType(ListView),
+          matching: find.byType(Scrollable),
+        ),
       );
+      await tester.pumpAndSettle();
+      final control = find.widgetWithText(SwitchListTile, label);
       expect(tester.widget<SwitchListTile>(control).value, isTrue);
-      await tester.tap(control);
+      expect(title.hitTestable(), findsOneWidget);
+      await tester.tap(title);
       await tester.pumpAndSettle();
       expect(consent, isFalse);
       expect(control, findsNothing);
