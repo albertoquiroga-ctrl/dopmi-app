@@ -1,13 +1,17 @@
 # Atribución para el chat de campañas
 
-Para el chat **Revisar campañas de Google y Facebook**. En la revisión del 1 de
-diciembre se verificaron cuatro comentarios nuevos, dos por perfil. Las dos
-primeras fichas aprobadas del experimento orgánico se vinculan a un enlace del
-perfil personal (piloto 60/R1) y otro de DopMi (ola 3/R3), ambos con el mensaje
-de beneficio. El corte final del día a las 11:47 de Monterrey registró cero
-aprobaciones nuevas. Esos
-resultados todavía no permiten una comparación entre perfiles ni con pauta
-pagada. [Reporte vigente](campaign-autonomous-report.md) · [Hipótesis](campaign-hypotheses.json)
+Para el chat **Revisar campañas de Google y Facebook**. Al 4 de diciembre se
+han atribuido tres primeras fichas aprobadas a comentarios orgánicos con el
+mensaje de beneficio, dos desde DopMi y una desde el perfil personal. El corte
+diario distingue publicaciones observadas, acuses de moderación e intentos sin
+comprobante. La comparación con anuncios requiere medir la primera ficha y su
+aprobación con ventanas y cobertura equivalentes. Las dos rutas de prueba de
+la siguiente comparación visual ya muestran en el depurador de Facebook la
+foto de perro o el logotipo neutral, respectivamente. Las dos páginas y sus
+dos imágenes viven en `qa-h03.dopmi.org` y se reservan para pruebas. Cada
+comentario de campaña necesita su propia etiqueta de producción registrada
+en la cohorte correspondiente. Los eventos de QA se excluyen de sus métricas.
+[Reporte vigente](campaign-autonomous-report.md) · [Hipótesis](campaign-hypotheses.json)
 
 Este es el contrato operativo compartido; los contactos orgánicos autorizados
 se distinguen de las campañas pagadas y de su aceptación técnica.
@@ -15,6 +19,8 @@ Implementación autorizada21nov: consultar el [runbook de etiquetas y piloto](ca
 para el registro original y la [segunda ola de24](campaign-placement-wave2.md)
 para su cohorte separada. Cliente público y aceptación real permanecen separados;
 los apartados históricos inferiores no sustituyen el estado vigente de esos runbooks.
+### Antecedentes del corte del 25 de noviembre
+
 La [tercera ola](campaign-placement-wave3.md) añade un contraste de orientación:
 48etiquetas registradas,20envíos con prueba propia visible —13nuevos en esta
 tanda—,5porbrazo y28sin asignar. Acumulado104envíos entre tres cohortes.

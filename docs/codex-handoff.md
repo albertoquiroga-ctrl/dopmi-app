@@ -2,6 +2,21 @@
 
 ## Arranque vigente — atribución y restauraciones, 20/11/2026
 
+**Captación de rescatistas, 4 de diciembre.** La jornada cerró con cero
+comentarios nuevos y cero primeras fichas aprobadas nuevas. La ola 3 conserva
+46 publicaciones comprobadas de 48 asignaciones. En los dos intentos restantes
+se pudo leer el hilo y la actividad del remitente, sin recuperar el comprobante.
+Entre las tres cohortes, los 130 envíos con acuse se desglosan en 127 con
+publicación comprobada y tres con moderación registrada. Hay tres primeras
+fichas aprobadas atribuidas en Android.
+
+El depurador de Meta mostró tanto la miniatura de perro como el logotipo
+neutral de DopMi. La comprobación se hizo en `qa-h03.dopmi.org`. H03 sigue
+en preparación. Faltan el inventario de ocho grupos con seis autores nuevos
+elegibles por grupo y la prueba física de atribución. El próximo corte, el
+5 de diciembre a las 11:00 de Monterrey, tiene cuatro seguimientos a 72 horas.
+[Reporte vigente](campaign-autonomous-report.md) · [Diseño de H03](campaign-hypotheses.json)
+
 **Captación de rescatistas, 3 de diciembre.** Tras los 16 comentarios verificados
 de ayer, hoy se intentaron las ocho plazas restantes, todas en publicaciones de
 perros. Se confirmaron seis. Dos intentos siguen sin comprobante de publicación

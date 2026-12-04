@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-03T17:30:12.469221Z",
+  "updatedAt": "2026-12-04T17:29:34.413597Z",
   "scope": "Captación de primeras fichas originales mediante esfuerzos de marketing de DopMi",
   "protocol": "docs/campaign-autonomous-operations.md",
   "primaryOutcome": "Primera ficha original por cuenta elegible enviada a revisión dentro de la ventana de atribución vigente",
@@ -15,7 +15,7 @@
       "contrast": "Ola3: support v2 R2/R4 frente a control v1 R1/R3",
       "experimentId": "resc_mty_20261124_wave3_v2",
       "nextAction": "Conciliar por lectura los dos intentos pendientes, dar seguimiento a los 48 asignados y reportar separados asignación, comprobante y ficha. Revisar las primeras fuentes maduras el 11 de diciembre.",
-      "evidence": "Al 3 de diciembre hay 46 comentarios comprobados en la ola 3, 23 por texto. Una de las invitaciones del 2 de diciembre generó una primera ficha aprobada. En esta ola se observan dos aprobaciones con beneficio y cero con orientación. Ninguna fuente ha completado las 336 horas desde el clic.",
+      "evidence": "Al 4 de diciembre la ola 3 suma 46 comentarios comprobados, 23 por texto. Dos primeras fichas aprobadas se vinculan al beneficio y cero a la orientación. La conciliación de dos intentos sin acuse sigue abierta.",
       "decision": "El mensaje de beneficio se conserva como control. Dos aprobaciones en esta ola y el seguimiento incompleto dejan abierta la comparación."
     },
     {
@@ -25,7 +25,7 @@
       "question": "¿La invitación desde el perfil personal consigue más fichas por recurso que desde DopMi?",
       "contrast": "Personal frente a DopMi dentro de cada cohorte, con mensaje y reclutamiento preservados",
       "nextAction": "Comparar primeras fichas con seguimiento equivalente dentro de cada cohorte, conservando remitente, texto y estado de los dos comentarios inciertos.",
-      "evidence": "Al 3 de diciembre la ola 3 acumula 23 comentarios comprobados por perfil y un intento incierto por perfil. Dos primeras fichas aprobadas proceden de enlaces de DopMi en esta ola. La tercera aprobación procede del perfil personal en el piloto 60.",
+      "evidence": "Al 4 de diciembre la ola 3 tiene 23 comentarios comprobados por perfil y un intento incierto por perfil. Las dos primeras fichas aprobadas de esta ola proceden de enlaces de la página DopMi y la del piloto de un enlace personal. Las tres fichas seguían publicadas hoy.",
       "decision": "Inconclusa; cohortes distintas no forman un contraste aleatorio entre sí"
     },
     {
@@ -33,16 +33,16 @@
       "priority": 4,
       "status": "planned_not_launched",
       "question": "¿Una vista previa neutral o congruente con la mascota reduce confusión y aumenta primeras fichas?",
-      "contrast": "Preview actual frente a preview congruente en rutas nuevas con transporte idéntico",
+      "contrast": "Fotografía de perro frente a logotipo neutral en comentarios sobre gatos, con el mismo remitente, texto y recorrido de descarga",
       "requirements": [
         "Diseño y registro previo de una cohorte nueva",
         "Rutas y transporte verificados",
         "Preview realmente observado en Facebook",
         "Privacidad y enlaces históricos conservados"
       ],
-      "nextAction": "Preparar el recurso neutral y dos rutas de QA que mantengan idéntico transporte. Comprobar qué tarjeta renderiza Facebook con cada ruta, completar la prueba de atribución física y fijar inventario, fechas y criterio de decisión antes de reclutar.",
-      "evidence": "En publicaciones de gatos se observó una miniatura de perro el 25 de noviembre y el 2 de diciembre. El 3 de diciembre se verificó que las tres rutas consultadas publican la misma imagen de 800 por 533 píxeles, con título y destinos de tienda comunes. El control existe y falta el recurso neutral. La eficacia de la tarjeta sigue sin medir.",
-      "decision": "Borrador preparado el1dic, sin lanzar ni congelar; no atribuir al preview pérdidas de conversión ni seleccionar recursos por las dos fichas históricas",
+      "nextAction": "Verificar la participación de la página y seis autoras elegibles nuevas en cada uno de ocho grupos. Completar el recorrido en teléfono con una mascota real, registrar etiquetas de campo y congelar la asignación antes de contactar. Al publicar, registrar si se muestra la tarjeta en el comentario.",
+      "evidence": "El 4 de diciembre el depurador de Facebook mostró ambas tarjetas, una con fotografía de perro y otra con logotipo neutral. Se revisaron nueve grupos. En dos sin antecedentes de invitaciones en posts de gatos se observaron ofertas fechadas el 2 de diciembre.",
+      "decision": "El contraste visual llegó al depurador real. Falta medir cuántos comentarios lo muestran en grupos y cuántas primeras fichas consigue cada variante.",
       "draftDesign": {
         "version": "2026-12-01-preview-resource-v1-draft",
         "status": "draft_not_frozen_not_launched",
@@ -114,7 +114,7 @@
           "Comprobar que Facebook muestra de verdad los dos recursos con título, descripción y transporte equivalentes en rutas nuevas y que og:url/canonical/caché no colapsan ambos brazos; si no es posible, no lanzar ni sustituir silenciosamente por imágenes adjuntas",
           "Revisión independiente del delta de rutas/registro/recursos, privacidad y enlaces históricos; conservar las autorizaciones específicas de despliegue y producto, sin gasto ni nuevos SDKs",
           "Antes del primer contacto, completar ID de experimento y brazos definitivos, URLs/hashes, inventario y pares, semilla/manifest privado, mecanismo de revelación, fechas absolutas de inicio/cierre, mejora práctica, métricas y análisis; congelar versión/hash y conservar revisión independiente",
-          "No hay tokens nuevos registrados, rutas activadas, imágenes creadas, grupos inspeccionados ni envíos acreditados por este borrador. Si falta inventario o cambia un supuesto esencial, revisar el diseño antes de congelar/lanzar, nunca después de ver resultados"
+          "Al redactar el borrador el 1 de diciembre no había imágenes, rutas ni inventario de QA. El 4 de diciembre se verificaron las dos tarjetas de prueba y se inspeccionaron nueve grupos. La cohorte de campo sigue con cero asignaciones y cero etiquetas registradas. Documentar cualquier revisión antes de asignar."
         ],
         "technicalCheck": {
           "checkedAt": "2026-12-03T11:22:59-06:00",
@@ -125,7 +125,31 @@
           "implementation": "En la copia inspeccionada de la landing, api/descargar.js en e84451be fija la misma imagen para toda colocación. Hay un gráfico decorativo de huella para otras páginas. El diseño H03 aún tiene brazos simbólicos y cero colocaciones registradas.",
           "nextCheck": "Al preparar el piloto, revisar una tarjeta neutral de 800 × 533 en JPEG y dos rutas nuevas exclusivas de QA. Verificar título, descripción, identidad de cada og:url, dimensiones, hashes distintos, texto alternativo y destinos equivalentes con sus etiquetas. Confirmar la tarjeta que Facebook muestra para cada URL y completar la QA física y el cierre de la ola vigente antes del reclutamiento."
         },
-        "evidenceLimit": "Facebook mostró la imagen de perro en publicaciones de gatos el 25 de noviembre y el 2 de diciembre. La lectura HTTP del 3 de diciembre comprueba los metadatos de tres rutas existentes. Quedan pendientes el renderizado y la caché del par H03 en Facebook, la instalación y la atribución de una primera ficha del nuevo ensayo."
+        "evidenceLimit": "Facebook distinguió las dos imágenes en su depurador. La tarjeta puede presentarse de otra forma en un comentario real. Quedan pendientes la prueba en teléfono del enlace individual, el registro de la cohorte de campo y la medición de primeras fichas a seguimiento equivalente.",
+        "recruitmentFeasibility20261204": {
+          "groupsInspected": 9,
+          "groupsWithHistoricalVisibleCatComments": 5,
+          "groupsWithHistoricalVisibleCatCommentsFromPage": 4,
+          "groupsWithAtLeastSixHistoricalVisibleCatComments": 4,
+          "additionalGroupsWithLiveRecentCatPosts": 2,
+          "selection": "Las cifras de historial cuentan envíos ya usados. Las dos comprobaciones de Facebook observaron ofertas de gatitos recientes. Siguen pendientes las reglas aplicables a la participación de la página y seis candidaturas nuevas por grupo, con deduplicación y orden de hallazgo. Todavía no hay pares ni contactos nuevos asignados."
+        },
+        "localImplementation20261204": {
+          "base": "e4016c3ebfa9a8b79ece342dee40197703890c62",
+          "pullRequest": "https://github.com/albertoquiroga-ctrl/dopmi-landing-mockup/pull/2",
+          "localReview": "En la primera revisión del candidato d22599ef3a0f8bdb412d391906d94a21f3827792 se comprobaron ambos JPG de 800 por 533, canonicals propios, agentes móviles y del rastreador, y 552 comparaciones de respuestas de las rutas históricas. El par usa etiquetas de prueba exclusivas.",
+          "controlSha256": "d1e056c322282ce80e09230dc1adfe950f27236a242f99d6886f89018b4b9bfe",
+          "neutralSha256": "c8428e3d566f553892ea2fb9fd1d4c15591e77e9b814b3a703d4635b94231a13",
+          "publicScopeAuthorized": "El titular autorizó exclusivamente las dos páginas y dos imágenes de QA en qa-h03.dopmi.org, sin gasto y manteniendo la protección de las demás vistas previas."
+        },
+        "publicQa20261204": {
+          "host": "qa-h03.dopmi.org",
+          "reviewedPrHead": "522a1e13426f60b3f4ecda6cf65a20237f04abb4",
+          "deployment": "dpl_CtbgQv5WUJCn82umcM2aobXUGe7B",
+          "access": "Un CNAME apunta al proyecto de QA del plan gratuito. Se verificaron 52 solicitudes anónimas y, por separado, 54 lecturas en tres dominios de Vercel. Se corrigió el cuerpo de las respuestas 404 que en la versión inicial entregaban el archivo de prueba.",
+          "facebook": "El depurador de contenido compartido recuperó las dos páginas (HTTP 206). En cada vista previa presentó la imagen correspondiente mediante su proxy, a 524 × 274, con igual título y descripción, URL canónica propia y texto alternativo descriptivo. Indicó que falta fb:app_id en ambas.",
+          "productionPlacementsAdded": 0
+        }
       }
     },
     {
@@ -168,7 +192,7 @@
       "contrast": "Menos de 24 horas frente a 24 horas o más al enviar el comentario, entre publicaciones elegibles de la misma ola. Los rangos que cruzan el umbral quedan como indeterminados.",
       "primaryMetric": "Primeras fichas originales atribuidas y enviadas a revisión por 100 comentarios enviados en cada franja, incluyendo comentarios sin fuente retenida. Reportar aprobaciones aparte.",
       "nextAction": "Capturar la hora o etiqueta original, cuándo se leyó y cuándo se comentó. Presentar conteos, denominadores y cobertura a seguimiento comparable por cohorte. Mantener grupo, especie, perfil y mensaje para evaluar diferencias de composición.",
-      "evidence": "Entre los 16 comentarios del 2 de diciembre hubo 9 posts de menos de 24 horas, 6 de 24 horas o más y uno con edad indeterminada. El único comentario de aquella tanda con una primera ficha ya aprobada es el de edad indeterminada. El 3 de diciembre se verificaron tres envíos en cada franja definida y se registraron aparte dos intentos inciertos en posts de 24 horas o más. Las dos aprobaciones históricas anteriores correspondían a posts de 42 minutos y dos días de calendario.",
+      "evidence": "A 24 horas de seguimiento por comentario, los 16 del 2 de diciembre dieron 0/9 primeras fichas tanto enviadas como aprobadas en posts de menos de 24 horas, 0/6 en posts de 24 horas o más y 1/1 en el de edad indeterminada. Los seis del 3 dieron 0/3 y 0/3 en las dos franjas conocidas. De los 22 contactos comprobados, el total fue 0/12 en posts recientes, 0/9 en anteriores y 1/1 de edad indeterminada.",
       "decision": "Abierta. La edad del post se observa sin asignación aleatoria. Preservar los casos más antiguos elegibles y su orden de contacto. El histórico por día de calendario se analiza aparte del contraste prospectivo en horas."
     }
   ]

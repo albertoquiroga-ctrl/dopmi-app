@@ -1,5 +1,19 @@
 # Cola vigente — integración de producción25/nov/2026
 
+**Prioridad tras la revisión del 4 de diciembre.** El 5 de diciembre a las
+11:00 de Monterrey corresponden cuatro seguimientos públicos a 72 horas.
+Los dos intentos inciertos de la ola 3 conservan su asignación. Se revisaron
+hoy desde ambos remitentes y siguen sin comprobante. Hubo cero comentarios
+nuevos y cero primeras fichas aprobadas nuevas. El histórico incluye 127
+comentarios con comprobante de publicación y tres con acuse de moderación.
+Las tres primeras fichas aprobadas se atribuyen a enlaces orgánicos en Android.
+
+Para la siguiente prueba, Meta ya mostró las dos miniaturas de H03. Queda
+comprobar la capacidad de ocho grupos con seis autores nuevos elegibles por
+grupo y verificar en un teléfono la atribución de una primera ficha. Registrar
+el diseño definitivo antes de invitar a las primeras participantes.
+[Reporte vigente](campaign-autonomous-report.md) · [Diseño de H03](campaign-hypotheses.json)
+
 **Prioridad tras la revisión del 3 de diciembre.** En la siguiente revisión,
 el 4 de diciembre a las 11:00 de Monterrey, volver a comprobar en lectura los
 dos envíos cuyo estado sigue incierto. Conservar sus asignaciones y registrar

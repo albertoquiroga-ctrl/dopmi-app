@@ -1,5 +1,18 @@
 # Tercera ola MTY — protocolo prospectivo
 
+**Revisión del 4 de diciembre.** Se publicaron cero comentarios nuevos. Los
+dos intentos inciertos de ayer se revisaron individualmente desde el perfil
+asignado, tanto en la publicación original como en el registro de comentarios
+del remitente. En ambos registros se veían otros comentarios comprobados del
+día del intento. Los dos casos siguen sin acuse de publicación o moderación.
+Las 48 asignaciones están ocupadas y 46 tienen comprobante de publicación.
+De los 130 envíos con acuse entre las tres cohortes, 127 tienen comprobante de
+publicación y tres figuraban en moderación en la última verificación. No se
+registraron primeras fichas aprobadas nuevas. Se conservan dos aprobadas en
+esta ola y tres acumuladas en Android. El 5 de diciembre a las 11:00 de
+Monterrey corresponden cuatro seguimientos a 72 horas.
+[Reporte vigente y cobertura](campaign-autonomous-report.md)
+
 **Revisión del 3 de diciembre.** Los ocho lugares restantes se asignaron a
 publicaciones de perros. Se verificaron seis comentarios, después de los 16
 de ayer. Los otros dos envíos quedaron inciertos al interrumpirse el control

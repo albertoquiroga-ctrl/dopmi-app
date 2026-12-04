@@ -10504,3 +10504,30 @@ la misma miniatura de perro en tres rutas existentes. Quedan pendientes la image
 neutral, la prueba de dos rutas en Facebook y la verificación física de atribución.
 La próxima revisión comienza el 4 de diciembre a las 11:00 de Monterrey.
 [Reporte del experimento](campaign-autonomous-report.md) · [Diseño de H03](campaign-hypotheses.json)
+
+## 4 de diciembre de 2026 · captación y prueba de miniaturas
+
+Se enviaron cero comentarios y hubo cero primeras fichas aprobadas nuevas.
+Las tres primeras fichas aprobadas acumuladas corresponden a enlaces orgánicos
+con atribución en Android. En la ola 3 hay 46 publicaciones comprobadas de 48
+asignaciones. Se pudieron leer los dos hilos de los intentos inciertos. La
+actividad de cada remitente mostraba otros comentarios del día, pero seguía
+faltando un comprobante para esos dos casos. Se conservaron sus asignaciones.
+En las tres cohortes, el total histórico de 130 envíos con acuse incluye
+127 con publicación comprobada y tres cuyo último estado era moderación.
+
+El depurador de enlaces de Meta mostró dos tarjetas de 524 × 274 píxeles en
+`qa-h03.dopmi.org`. Una mostraba la foto de perro y la otra el logotipo
+neutral de DopMi, con el mismo título y descripción. Meta reportó HTTP 206 y
+un aviso por la ausencia de `fb:app_id` en ambas. Al probar el primer
+despliegue se observó que ciertas respuestas 404 todavía incluían recursos
+de la prueba. La versión corregida rechaza esas solicitudes sin entregar
+contenido de las tarjetas. Esta comprobación del renderizado precede al
+reclutamiento. H03 tiene cero inscripciones y sigue pendiente medir el
+efecto de la miniatura sobre las primeras fichas.
+
+Quedan por comprobar la disponibilidad de ocho grupos con seis autores nuevos
+elegibles por grupo y la atribución de una primera ficha en un teléfono. El
+5 de diciembre a las 11:00 de Monterrey corresponden cuatro seguimientos de
+comentarios que habrán cumplido 72 horas.
+[Reporte del experimento](campaign-autonomous-report.md) · [Diseño de H03](campaign-hypotheses.json)
