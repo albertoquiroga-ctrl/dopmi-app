@@ -121,7 +121,13 @@ void main() {
         preview: false,
       );
       final products = (await repository.catalog()).products;
-      for (final query in ['Costco', 'Kirkland', 'Kirkland Signature']) {
+      for (final query in [
+        'Costco',
+        'Kirkland',
+        'Kirkland Signature',
+        'la azul de Costco',
+        'croquetas azules de Costco',
+      ]) {
         final matches = filterStoreProducts(
           products,
           species: 'dog',
@@ -135,6 +141,18 @@ void main() {
           'Amazon México',
         });
       }
+      expect(
+        filterStoreProducts(products, species: 'dog', query: 'croquetas'),
+        filterStoreProducts(products, species: 'dog'),
+      );
+      expect(
+        filterStoreProducts(
+          products,
+          species: 'dog',
+          query: 'la azul de Costco de salmón',
+        ).map((product) => product.weightKg),
+        [15.87],
+      );
       for (final age in ['puppy', 'adult']) {
         expect(
           filterStoreProducts(
