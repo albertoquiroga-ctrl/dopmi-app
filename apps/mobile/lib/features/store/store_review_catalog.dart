@@ -129,7 +129,7 @@ final storeReviewProducts = <StoreProduct>[
     name: 'Mature Dog',
     species: 'dog',
     age: 'senior',
-    searchAlias: 'Costco',
+    searchAlias: 'las bolsas azules de Costco',
     sizes: ['small', 'medium', 'large'],
     recipes: [
       ('Pollo, arroz y huevo', [18.1]),
@@ -141,7 +141,7 @@ final storeReviewProducts = <StoreProduct>[
     name: 'Nature’s Domain',
     species: 'dog',
     age: storeAllLifeStages,
-    searchAlias: 'Costco',
+    searchAlias: 'las bolsas azules de Costco turquesa',
     sizes: ['small', 'medium', 'large'],
     recipes: [
       ('Salmón y camote', [15.87]),
@@ -400,7 +400,7 @@ Iterable<StoreProduct> _family({
         familyId: id,
         familyName: name,
         flavor: flavor,
-        searchAlias: searchAlias,
+        searchAlias: ['croquetas', ?searchAlias].join(' '),
       );
     }
   }
