@@ -557,6 +557,26 @@ test('a legacy analytics grant without the matching explicit notice receipt yiel
   assert.equal(await value('select count(*)::int value from private.dopmi_adopter_reply_claim'), 0);
 });
 
+test('a failed optional reply claim keeps the message and notification and rolls back both analytics claims', async () => {
+  const postId = await post();
+  await consent(outsider, true);
+  const thread = (await contact(postId)).thread_id;
+  await actor(owner); await send(thread);
+  await db.exec(`reset role;
+    create function private.fail_test_adopter_claim() returns trigger language plpgsql as $$
+      begin raise exception 'Synthetic storage failure'; end $$;
+    create trigger fail_test_adopter_claim before insert on private.dopmi_adopter_reply_claim
+      for each row execute function private.fail_test_adopter_claim();`);
+  await actor(outsider);
+  const id = randomUUID();
+  const accepted = await send(thread, id);
+  assert.deepEqual(accepted.signals, []);
+  assert.equal(accepted.message.id, id);
+  await db.exec('reset role');
+  assert.equal(await value('select count(*)::int value from private.dopmi_adopter_manual_claim'), 0);
+  assert.equal(await value('select count(*)::int value from public.dopmi_notifications where source_id=$1', [id]), 1);
+});
+
 for (const erase of ['withdrawal', 'account deletion']) {
   test(`adopter claims are erased on ${erase}`, async () => {
     const postId = await post();

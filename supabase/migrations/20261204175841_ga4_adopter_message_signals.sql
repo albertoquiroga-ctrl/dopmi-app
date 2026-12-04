@@ -110,6 +110,11 @@ begin
     if found then signals := signals || '["adopter_first_reply"]'::jsonb; end if;
   end if;
   return signals;
+exception when others then
+  -- The canonical write has already succeeded. Roll back only this helper's
+  -- optional claims, returning no telemetry if either claim could not be saved.
+  raise warning 'Dopmi adopter GA4 signal unavailable (SQLSTATE %)', sqlstate;
+  return '[]'::jsonb;
 end;
 $$;
 revoke all on function private.dopmi_adopter_ga4_signals(public.dopmi_threads, uuid)
