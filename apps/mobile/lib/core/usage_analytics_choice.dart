@@ -1,5 +1,9 @@
 /// A preselection is presentation only; this state comes from a saved choice.
 const usageAnalyticsNoticeVersion = 'usage-analytics-2026-11-21';
+const adopterMessageAnalyticsNotice =
+    'Firebase cuenta tu primer mensaje manual como interesado en adoptar y, en cada conversación, '
+    'la primera vez que respondes a un mensaje del rescatista. Dopmi no adjunta a estos eventos '
+    'identificadores de tu cuenta, de la mascota ni de la conversación.';
 
 class UsageAnalyticsChoice {
   const UsageAnalyticsChoice({

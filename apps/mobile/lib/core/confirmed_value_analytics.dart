@@ -6,12 +6,35 @@ import 'measurement.dart';
 typedef ReadValueMeasurement = MeasurementController? Function();
 
 enum ConfirmedValueOperation {
-  contact('adoption_contact_created'),
-  reply('rescuer_first_reply'),
-  adoption('adoption_marked_adopted');
+  contact({'adoption_contact_created'}),
+  reply({
+    'rescuer_first_reply',
+    FirebaseProductAnalytics.adopterFirstManualMessage,
+    FirebaseProductAnalytics.adopterFirstReply,
+  }),
+  adoption({'adoption_marked_adopted'});
 
-  const ConfirmedValueOperation(this.event);
-  final String event;
+  const ConfirmedValueOperation(this._singleEvents);
+  final Set<String> _singleEvents;
+
+  List<String> confirmedEvents(Object? signals) {
+    if (signals is! List) return const [];
+    if (signals.length == 1) {
+      final event = signals.single;
+      if (event is String && _singleEvents.contains(event)) return [event];
+    }
+    // An adopter can send their first manual message in response to a rescuer.
+    if (this == reply &&
+        signals.length == 2 &&
+        signals.contains(FirebaseProductAnalytics.adopterFirstManualMessage) &&
+        signals.contains(FirebaseProductAnalytics.adopterFirstReply)) {
+      return const [
+        FirebaseProductAnalytics.adopterFirstManualMessage,
+        FirebaseProductAnalytics.adopterFirstReply,
+      ];
+    }
+    return const [];
+  }
 }
 
 class ConfirmedValueResult<T> {
@@ -21,7 +44,7 @@ class ConfirmedValueResult<T> {
 }
 
 /// Capture consent before dispatch; a later opt-in never backfills an action.
-/// Only one payload-free name belonging to this operation can reach the SDK.
+/// Only the server-confirmed, payload-free events for this operation reach the SDK.
 Future<T> confirmedValueAction<T>({
   required String? Function() currentActor,
   required ReadValueMeasurement? readMeasurement,
@@ -55,23 +78,20 @@ Future<T> confirmedValueAction<T>({
 
   final result = await dispatch();
   final before = snapshot;
-  final signals = result.signals;
-  if (before == null ||
-      signals is! List ||
-      signals.length != 1 ||
-      signals.single != operation.event) {
-    return result.value;
-  }
+  if (before == null) return result.value;
   try {
-    final controller = readMeasurement?.call();
-    if (identical(controller, before.controller) &&
-        controller != null &&
-        currentActor() == before.actor &&
-        controller.ownerId == before.actor &&
-        controller.namespace == before.namespace &&
-        controller.analyticsRevision == before.revision &&
-        controller.analyticsConsentCurrent) {
-      await controller.event(operation.event);
+    for (final event in operation.confirmedEvents(result.signals)) {
+      final controller = readMeasurement?.call();
+      if (controller == null ||
+          !identical(controller, before.controller) ||
+          currentActor() != before.actor ||
+          controller.ownerId != before.actor ||
+          controller.namespace != before.namespace ||
+          controller.analyticsRevision != before.revision ||
+          !controller.analyticsConsentCurrent) {
+        break;
+      }
+      await controller.event(event);
     }
   } catch (_) {
     // An accepted product write must never become a failed write due to analytics.

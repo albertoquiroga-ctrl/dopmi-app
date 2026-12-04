@@ -26,6 +26,10 @@ const _channel = MethodChannel('io.dopmi.app/meta_ads_measurement');
 const _actor = '00000000-0000-4000-8000-000000000001';
 const _other = '00000000-0000-4000-8000-000000000002';
 const _eligibility = 'dopmi_meta_ads_action_eligible';
+const _adopterMessageSignals = [
+  'adopter_first_manual_message',
+  'adopter_first_reply',
+];
 const _context = {
   'advertising_id': '00000000-0000-4000-8000-000000000003',
   'os_version': '16',
@@ -132,7 +136,7 @@ void main() {
                   name == 'dopmi_send_message_v3'
             ? {
                 'message': {'id': 'ok'},
-                'signals': ['rescuer_first_reply'],
+                'signals': _adopterMessageSignals,
               }
             : {'id': 'ok'};
         return http.Response(jsonEncode(payload), 200, request: request);
@@ -353,12 +357,21 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      final control = find.widgetWithText(
-        SwitchListTile,
-        'Medición de anuncios con Meta',
+      const label = 'Medición de anuncios con Meta';
+      final title = find.text(label);
+      await tester.scrollUntilVisible(
+        title,
+        150,
+        scrollable: find.descendant(
+          of: find.byType(ListView),
+          matching: find.byType(Scrollable),
+        ),
       );
+      await tester.pumpAndSettle();
+      final control = find.widgetWithText(SwitchListTile, label);
       expect(tester.widget<SwitchListTile>(control).value, isTrue);
-      await tester.tap(control);
+      expect(title.hitTestable(), findsOneWidget);
+      await tester.tap(title);
       await tester.pumpAndSettle();
       expect(consent, isFalse);
       expect(control, findsNothing);
@@ -488,6 +501,7 @@ void main() {
 
   for (final kind in ['text', 'photo']) {
     for (final granted in [
+      (meta: false, analytics: false),
       (meta: true, analytics: false),
       (meta: false, analytics: true),
       (meta: true, analytics: true),
@@ -516,7 +530,7 @@ void main() {
           ]);
           expect(
             analytics.events,
-            granted.analytics ? ['rescuer_first_reply'] : isEmpty,
+            granted.analytics ? _adopterMessageSignals : isEmpty,
           );
         },
       );

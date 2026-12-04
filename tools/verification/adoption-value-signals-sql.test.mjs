@@ -442,6 +442,176 @@ test('new envelopes retain existing Android and iOS acquisition milestones witho
   }
 });
 
+// The adopter goals are independent. One accepted message can satisfy both.
+test('a real owner turn followed by the adopter photo emits both names once, including via the Meta wrapper', async () => {
+  const postId = await post();
+  await consent(outsider, true);
+  const started = await contact(postId);
+  assert.deepEqual(started.signals, ['adoption_contact_created']);
+  await actor(owner);
+  assert.deepEqual((await send(started.thread_id)).signals, []);
+  await actor(outsider);
+  const messageId = randomUUID();
+  const photo = `${outsider}/${started.thread_id}/${messageId}.jpg`;
+  await rejects(() => send(started.thread_id, messageId, '', photo), '22023');
+  await db.exec('reset role');
+  await db.query("insert into storage.objects(bucket_id,name) values('dopmi-chat-photos',$1)", [photo]);
+  await actor(outsider);
+  const sendPhoto = () => value('select public.dopmi_send_message_meta_v2($1,$2,$3,$4,null) value',
+    [started.thread_id, messageId, '', photo]);
+  assert.deepEqual((await sendPhoto()).signals, ['adopter_first_manual_message', 'adopter_first_reply']);
+  assert.deepEqual((await sendPhoto()).signals, []);
+  assert.deepEqual((await send(started.thread_id)).signals, []);
+});
+
+test('a first adopter send before a human owner is manual only; each new conversation has its own reply', async () => {
+  const one = await post(), two = await post();
+  await consent(outsider, true);
+  const first = (await contact(one)).thread_id, second = (await contact(two)).thread_id;
+  assert.deepEqual((await send(first)).signals, ['adopter_first_manual_message']);
+  assert.deepEqual((await send(first)).signals, []);
+  assert.deepEqual((await send(second)).signals, []);
+  await actor(owner);
+  await send(first); await send(second);
+  await actor(outsider);
+  assert.deepEqual((await send(first)).signals, ['adopter_first_reply']);
+  assert.deepEqual((await send(second)).signals, ['adopter_first_reply']);
+});
+
+test('analytics OFF at first send consumes the turn; later opt-in and retries do not backfill it', async () => {
+  const postId = await post();
+  await consent(outsider, false);
+  const thread = (await contact(postId)).thread_id;
+  await consent(owner, true);
+  assert.deepEqual((await send(thread)).signals, ['rescuer_first_reply']);
+  await actor(outsider);
+  const messageId = randomUUID();
+  assert.deepEqual((await send(thread, messageId)).signals, []);
+  await db.exec('reset role');
+  assert.equal(await value('select count(*)::int value from private.dopmi_adopter_manual_claim where actor_id=$1', [outsider]), 0);
+  await consent(outsider, true);
+  assert.deepEqual((await send(thread, messageId)).signals, []);
+  assert.deepEqual((await send(thread)).signals, []);
+});
+
+test('unknown historical turns suppress ambiguous firsts; legacy send and a deleted source cannot repeat a global claim', async () => {
+  await consent(adopter, true);
+  assert.deepEqual((await send(legacyThread)).signals, []);
+  const one = await post(), two = await post();
+  await consent(outsider, true);
+  const first = (await contact(one)).thread_id;
+  const legacyId = randomUUID();
+  const legacy = await value("select public.dopmi_send_message($1,$2,'Mensaje de versión anterior') value", [first, legacyId]);
+  assert.equal(legacy.id, legacyId);
+  assert.deepEqual(Object.keys(legacy).sort(), legacyMessageKeys);
+  await db.exec('reset role');
+  await db.query('delete from public.dopmi_adoptions where id=$1', [one]);
+  await actor(outsider);
+  const second = (await contact(two)).thread_id;
+  await actor(owner); await send(second); await actor(outsider);
+  assert.deepEqual((await send(second)).signals, ['adopter_first_reply']);
+});
+
+test('an existing adopter message strictly before the first human owner allows a new first reply; a tie is uncertain', async () => {
+  const beforePost = await post(), tiePost = await post();
+  await consent(outsider, true);
+  const before = (await contact(beforePost)).thread_id, tie = (await contact(tiePost)).thread_id;
+  await db.exec('reset role');
+  for (const [thread, adopterTime] of [[before, '2026-12-01 09:00:00Z'], [tie, '2026-12-01 10:00:00Z']]) {
+    await db.query(`insert into public.dopmi_messages(id,thread_id,sender_id,body,origin,created_at)
+      values($1,$2,$3,'Interés anterior','user',$4),($5,$2,$6,'Respuesta del rescatista','user','2026-12-01 10:00:00Z')`,
+    [randomUUID(), thread, outsider, adopterTime, randomUUID(), owner]);
+  }
+  await actor(outsider);
+  assert.deepEqual((await send(before)).signals, ['adopter_first_reply']);
+  assert.deepEqual((await send(tie)).signals, []);
+});
+
+test('opting out stores no claims; erasing the original thread and opting in cannot manufacture a lifetime first', async () => {
+  const firstPost = await post(), nextPost = await post();
+  await consent(outsider, false);
+  const oldThread = (await contact(firstPost)).thread_id;
+  await actor(owner); await send(oldThread);
+  await actor(outsider); assert.deepEqual((await send(oldThread)).signals, []);
+  await db.exec('reset role');
+  assert.equal(await value('select count(*)::int value from private.dopmi_adopter_manual_claim'), 0);
+  assert.equal(await value('select count(*)::int value from private.dopmi_adopter_reply_claim'), 0);
+  await db.query('delete from public.dopmi_adoptions where id=$1', [firstPost]);
+  await consent(outsider, true);
+  const newThread = (await contact(nextPost)).thread_id;
+  await actor(owner); await send(newThread);
+  await actor(outsider);
+  assert.deepEqual((await send(newThread)).signals, ['adopter_first_reply']);
+});
+
+test('a legacy analytics grant without the matching explicit notice receipt yields no adopter signals', async () => {
+  const postId = await post();
+  await actor(outsider);
+  await db.query('select public.dopmi_set_adoption_measurement(true)');
+  const thread = (await contact(postId)).thread_id;
+  await actor(owner); await send(thread);
+  await actor(outsider);
+  assert.deepEqual((await send(thread)).signals, []);
+  await db.exec('reset role');
+  assert.equal(await value('select count(*)::int value from private.dopmi_adopter_manual_claim'), 0);
+  assert.equal(await value('select count(*)::int value from private.dopmi_adopter_reply_claim'), 0);
+});
+
+test('a failed optional reply claim keeps the message and notification and rolls back both analytics claims', async () => {
+  const postId = await post();
+  await consent(outsider, true);
+  const thread = (await contact(postId)).thread_id;
+  await actor(owner); await send(thread);
+  await db.exec(`reset role;
+    create function private.fail_test_adopter_claim() returns trigger language plpgsql as $$
+      begin raise exception 'Synthetic storage failure'; end $$;
+    create trigger fail_test_adopter_claim before insert on private.dopmi_adopter_reply_claim
+      for each row execute function private.fail_test_adopter_claim();`);
+  await actor(outsider);
+  const id = randomUUID();
+  const accepted = await send(thread, id);
+  assert.deepEqual(accepted.signals, []);
+  assert.equal(accepted.message.id, id);
+  await db.exec('reset role');
+  assert.equal(await value('select count(*)::int value from private.dopmi_adopter_manual_claim'), 0);
+  assert.equal(await value('select count(*)::int value from public.dopmi_notifications where source_id=$1', [id]), 1);
+});
+
+for (const erase of ['withdrawal', 'account deletion']) {
+  test(`adopter claims are erased on ${erase}`, async () => {
+    const postId = await post();
+    await consent(outsider, true);
+    const thread = (await contact(postId)).thread_id;
+    await actor(owner); await send(thread);
+    await actor(outsider);
+    assert.deepEqual((await send(thread)).signals, ['adopter_first_manual_message', 'adopter_first_reply']);
+    if (erase === 'withdrawal') {
+      await consent(outsider, false);
+    } else {
+      await db.exec('reset role');
+      await db.query("update public.profiles set account_status='deleted' where id=$1", [outsider]);
+    }
+    await db.exec('reset role');
+    assert.equal(await value('select count(*)::int value from private.dopmi_adopter_manual_claim'), 0);
+    assert.equal(await value('select count(*)::int value from private.dopmi_adopter_reply_claim'), 0);
+  });
+}
+
+
+test('internal turn markers and classifiers cannot be accessed by client roles', async () => {
+  for (const role of ['anon', 'authenticated', 'service_role']) {
+    for (const name of ['private.dopmi_adopter_reply_claim', 'private.dopmi_adopter_manual_claim']) {
+      for (const privilege of ['select', 'insert', 'update', 'delete']) {
+        assert.equal(await value('select has_table_privilege($1,$2,$3) value', [role, name, privilege]), false);
+      }
+    }
+    for (const name of ['private.dopmi_adopter_ga4_signals(public.dopmi_threads,uuid)', 'private.dopmi_erase_adopter_message_claims(uuid)', 'private.dopmi_erase_adopter_claims_on_withdrawal()', 'private.dopmi_erase_adopter_claims_on_account_deletion()']) {
+      assert.equal(await value("select has_function_privilege($1,$2,'execute') value", [role, name]), false);
+    }
+  }
+});
+
+
 // Distinct PostgreSQL connections are necessary to prove the FOR UPDATE gates.
 // Explicit opt-in supports only the existing disposable loopback Supabase stack;
 // a fresh database contains synthetic fixtures and is dropped in finally.
@@ -538,6 +708,19 @@ test('real PostgreSQL: contact, reply, UUID, close and consent races serialize c
     assert.deepEqual(retried.signals, []);
     assert.deepEqual(retried.message, original.message);
     assert.equal(await current(control, 'select count(*)::int value from public.dopmi_notifications where source_id=$1', [duplicate]), 1);
+
+    // Two independently locked threads for the same adopter cannot both signal
+    // their first manual message. Each can independently qualify as a reply.
+    const concurrentA = await thread(), concurrentB = await thread();
+    await as(first, owner); await write(first, concurrentA); await write(first, concurrentB); await first.query('commit');
+    await as(first, adopter);
+    const newManual = await write(first, concurrentA);
+    await as(second, adopter); pending = write(second, concurrentB); pending.catch(() => {});
+    await blocked(second, first); await first.query('commit');
+    const nextManual = await pending; pending = undefined; await second.query('commit');
+    assert.deepEqual(newManual.signals, ['adopter_first_manual_message', 'adopter_first_reply']);
+    assert.deepEqual(nextManual.signals, ['adopter_first_reply']);
+
 
     const adoptedPost = await listing();
     await as(first, owner);

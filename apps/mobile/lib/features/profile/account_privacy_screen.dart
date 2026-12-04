@@ -9,6 +9,7 @@ import '../../core/ios_cpp_acquisition.dart';
 import '../../core/measurement.dart';
 import '../../core/meta_ads_measurement.dart';
 import '../../core/ui.dart';
+import '../../core/usage_analytics_choice.dart';
 import '../adoption/swipe_tutorial_store.dart';
 import '../identity/identity_controller.dart';
 import '../identity/identity_repository.dart';
@@ -290,7 +291,7 @@ class _AccountPrivacyScreenState extends ConsumerState<AccountPrivacyScreen> {
             contentPadding: EdgeInsets.zero,
             title: const Text('Analítica de uso'),
             subtitle: Text(
-              'Comparte navegación y conversiones básicas. '
+              'Comparte navegación y conversiones básicas. $adopterMessageAnalyticsNotice '
               '${supportsPlayInstallReferrer ? 'En Android, puede vincular la campaña de Google Play con tu primera ficha enviada y aprobada, tu primer saludo automático, tu primer mensaje enviado como adoptante y tu primera respuesta como rescatista. ' : ''}'
               '${supportsIosCppAcquisition ? 'En iPhone, puede vincular la página de App Store desde la que abriste Dopmi con tu primera ficha enviada y aprobada, tu primer saludo automático, tu primer mensaje enviado como adoptante y tu primera respuesta como rescatista. ' : ''}'
               'Los eventos definidos por Dopmi no incluyen el contenido de mensajes, documentos, ubicación, correo ni datos financieros. '
