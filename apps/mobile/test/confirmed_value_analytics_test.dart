@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:dopmi_mobile/core/confirmed_value_analytics.dart';
 import 'package:dopmi_mobile/core/measurement.dart';
+import 'package:dopmi_mobile/core/usage_analytics_choice.dart';
 import 'package:dopmi_mobile/features/adoption/community_repository.dart';
 import 'package:dopmi_mobile/features/communication/chat_photo_repository.dart';
 import 'package:dopmi_mobile/features/rescue/rescue_repository.dart';
@@ -13,6 +14,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'measurement_test.dart' show AnalyticsSpy, DiagnosticsSpy;
+import 'usage_analytics_choice_test.dart' show ChoiceStore;
 
 const _actor = '79000000-0000-4000-8000-000000000001';
 const _other = '79000000-0000-4000-8000-000000000005';
@@ -20,6 +22,8 @@ const _post = '79000000-0000-4000-8000-000000000002';
 const _thread = '79000000-0000-4000-8000-000000000003';
 const _messageId = '79000000-0000-4000-8000-000000000004';
 const _photo = '$_actor/$_thread/$_messageId.jpg';
+const _manual = 'adopter_first_manual_message';
+const _adopterReply = 'adopter_first_reply';
 const _message = {
   'id': _messageId,
   'thread_id': _thread,
@@ -47,6 +51,7 @@ const _operations = [
 
 class _ValueAnalytics extends AnalyticsSpy {
   bool fail = false;
+  Future<void> Function(String)? afterEvent;
   final payloads = <Map<String, Object>?>[];
 
   @override
@@ -54,6 +59,7 @@ class _ValueAnalytics extends AnalyticsSpy {
     payloads.add(parameters);
     if (fail) throw StateError('Synthetic unavailable analytics');
     await super.event(name, parameters: parameters);
+    await afterEvent?.call(name);
   }
 }
 
@@ -140,7 +146,11 @@ void main() {
   });
   tearDown(() => client.dispose());
 
-  Future<void> measure({bool enabled = true, String namespace = 'test'}) async {
+  Future<void> measure({
+    bool enabled = true,
+    String namespace = 'test',
+    UsageAnalyticsChoiceStore? choices,
+  }) async {
     SharedPreferences.setMockInitialValues({
       'dopmi.analyticsOwner': enabled
           ? 'dopmi.$namespace.$_actor.analytics'
@@ -153,6 +163,7 @@ void main() {
       namespace,
       analytics,
       DiagnosticsSpy(),
+      analyticsChoices: choices,
     );
     addTearDown(controller.dispose);
     await controller.prepareStartup();
@@ -194,20 +205,19 @@ void main() {
     }
   }
 
-  test(
-    'only the three confirmed value names join the existing event allowlist',
-    () {
-      expect(
-        FirebaseProductAnalytics.allowed,
-        containsAll([
-          'adoption_contact_created',
-          'rescuer_first_reply',
-          'adoption_marked_adopted',
-        ]),
-      );
-      expect(FirebaseProductAnalytics.allowed, contains('contact_started'));
-    },
-  );
+  test('the confirmed value names are allowed by Firebase', () {
+    expect(
+      FirebaseProductAnalytics.allowed,
+      containsAll([
+        'adoption_contact_created',
+        'rescuer_first_reply',
+        _manual,
+        _adopterReply,
+        'adoption_marked_adopted',
+      ]),
+    );
+    expect(FirebaseProductAnalytics.allowed, contains('contact_started'));
+  });
 
   for (final operation in _operations) {
     test(
@@ -356,6 +366,143 @@ void main() {
     });
   }
 
+  for (final kind in ['message', 'photo']) {
+    for (final signals in const [
+      [_manual],
+      [_adopterReply],
+      [_manual, _adopterReply],
+      [_adopterReply, _manual],
+    ]) {
+      test('$kind delivers confirmed adopter events once ($signals)', () async {
+        await measure();
+        respond = (request) async =>
+            json(request, {'message': _message, 'signals': signals});
+
+        expect(await act(kind), _message);
+
+        expect(analytics.events, unorderedEquals(signals));
+        expect(analytics.payloads, everyElement(isNull));
+        expect(actions, hasLength(1));
+      });
+    }
+  }
+
+  test('the two adopter events both respect usage analytics opt-out', () async {
+    await measure(enabled: false);
+    respond = (request) async => json(request, {
+      'message': _message,
+      'signals': [_manual, _adopterReply],
+    });
+
+    expect(await act('message'), _message);
+    expect(analytics.events, isEmpty);
+    expect(actions, hasLength(1));
+  });
+
+  test(
+    'same-account restart preserves Analytics between adopter events',
+    () async {
+      final store = ChoiceStore()
+        ..state = const UsageAnalyticsChoice(
+          hasChoice: true,
+          consent: true,
+          revision: 3,
+          noticeVersion: usageAnalyticsNoticeVersion,
+        );
+      await measure(choices: store);
+      const replyId = '79000000-0000-4000-8000-000000000006';
+      respond = (request) async {
+        final messageId = (jsonDecode(request.body) as Map)['message_id'];
+        return json(request, {
+          'message': {..._message, 'id': messageId},
+          'signals': [messageId == _messageId ? _manual : _adopterReply],
+        });
+      };
+      await act('message');
+      expect(analytics.events, [_manual]);
+      final resetsBeforeRestart = analytics.resets;
+
+      final restarted = MeasurementController(
+        await SharedPreferences.getInstance(),
+        controller.namespace,
+        analytics,
+        DiagnosticsSpy(),
+        analyticsChoices: store,
+      );
+      addTearDown(restarted.dispose);
+      await restarted.prepareStartup();
+      expect(restarted.ownerId, isNull);
+      await restarted.event(_adopterReply);
+      expect(analytics.events, [_manual]);
+
+      store.readStarted = Completer<void>();
+      store.pendingRead = Completer<UsageAnalyticsChoice>();
+      final restoring = restarted.owner(_actor);
+      await store.readStarted!.future;
+      try {
+        expect(restarted.ownerId, isNull);
+        await restarted.event(_adopterReply);
+        expect(analytics.events, [_manual]);
+      } finally {
+        store.pendingRead!.complete(store.state);
+        await restoring;
+      }
+      expect(restarted.ownerId, _actor);
+      expect(restarted.analyticsConsentCurrent, isTrue);
+      await SupabaseCommunityRepository(
+        client,
+        readMeasurement: () => restarted,
+      ).sendMessage(_thread, replyId, 'Segunda acción sintética');
+
+      expect(analytics.resets, resetsBeforeRestart);
+      expect(analytics.events, [_manual, _adopterReply]);
+      expect(analytics.payloads, [null, null]);
+      expect(store.writes, isEmpty);
+      expect(actions, hasLength(2));
+    },
+  );
+
+  for (final change in ['account', 'OFF then ON']) {
+    test('rechecks $change between confirmed adopter events', () async {
+      await measure();
+      var actor = _actor;
+      analytics.afterEvent = (name) async {
+        if (name != _manual) return;
+        if (change == 'account') {
+          actor = _other;
+        } else {
+          await controller.setAnalytics(false);
+          await controller.setAnalytics(true);
+        }
+      };
+
+      final result = await confirmedValueAction(
+        currentActor: () => actor,
+        readMeasurement: readMeasurement,
+        operation: ConfirmedValueOperation.reply,
+        dispatch: () async => const ConfirmedValueResult(
+          _message,
+          signals: [_manual, _adopterReply],
+        ),
+      );
+
+      expect(result, _message);
+      expect(analytics.events, [_manual]);
+    });
+  }
+
+  test('opening a thread cannot emit adopter message events', () async {
+    await measure();
+    respond = (request) async => json(request, {
+      'thread_id': _thread,
+      'created_new': true,
+      'signals': [_manual, _adopterReply],
+    });
+
+    expect(await act('contact'), _thread);
+    expect(analytics.events, isEmpty);
+  });
+
   for (final signals in <Object?>[
     null,
     'rescuer_first_reply',
@@ -365,6 +512,10 @@ void main() {
     ['adoption_contact_created'],
     ['rescuer_first_reply', 'rescuer_first_reply'],
     ['rescuer_first_reply', 'unknown_event'],
+    [_manual, _manual],
+    [_adopterReply, 'rescuer_first_reply'],
+    [_manual, 'unknown_event'],
+    [_manual, _adopterReply, 'rescuer_first_reply'],
     [
       {'name': 'rescuer_first_reply', 'parameters': <String, Object>{}},
     ],

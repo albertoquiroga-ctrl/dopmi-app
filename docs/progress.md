@@ -11025,3 +11025,9 @@ siguen pendientes del acceso manual Apple, sin subidas ni envío.
 [Plan/evidencia](superpowers/plans/2026-12-01-rescuer-home-store-banner.md),
 matriz en parity-current-review.md y capturas privadas en
 `.tools/rescuer-store-banner-20261201/visual`.
+
+## 4 de diciembre de 2026 — Medición GA4 de mensajes del interesado
+
+El primer mensaje manual se cuenta por interesado. La primera respuesta a un mensaje humano del rescatista se cuenta por conversación. Texto y foto usan la misma confirmación del servidor. Una respuesta puede cumplir las dos condiciones en el mismo envío. Analítica de uso gobierna estos eventos y el cliente los envía sin el contenido del mensaje ni identificadores del chat.
+
+El recorrido del Samsung y el criterio de atribución están en [la ficha de verificación](https://github.com/albertoquiroga-ctrl/dopmi-operaciones/issues/3). La prueba compara la fuente, el medio y la campaña del primer usuario entre la primera apertura, el primer envío y la respuesta después del reinicio. La recepción en Firebase y la atribución se verifican por separado. La versión 458 precede a esta corrección.
