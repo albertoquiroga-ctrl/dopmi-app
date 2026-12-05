@@ -2,6 +2,23 @@
 
 ## Arranque vigente — atribución y restauraciones, 20/11/2026
 
+**Captación de rescatistas, 5 de diciembre.** Al corte de las 11:18:06.937607
+de Monterrey hubo cero comentarios nuevos y cero primeras fichas nuevas
+enviadas o aprobadas. Las tres aprobadas acumuladas en Android seguían
+publicadas. La ola 3 conserva 46 comentarios con comprobante de 48
+asignaciones. Los dos intentos restantes siguen sin acuse tras revisar
+la publicación y la actividad de cada remitente.
+
+Se leyeron los cuatro comentarios con seguimiento de 72 horas. Dos mostraban
+una reacción cada uno y en ninguno había una respuesta escrita a la
+invitación. El 6 de diciembre a las 11:00 corresponden otros 16 seguimientos
+de 72 horas. Para H03 se revisaron nueve grupos. En uno se identificaron dos
+rescates propios de gatos, únicos tras la deduplicación y con ubicación local
+probable. H03 continúa con cero invitaciones y ningún grupo reúne aún los
+seis casos del diseño.
+[Reporte vigente](campaign-autonomous-report.md) ·
+[Protocolo de campo H03](campaign-h03-field-protocol.md)
+
 **Captación de rescatistas, 4 de diciembre.** La jornada cerró con cero
 comentarios nuevos y cero primeras fichas aprobadas nuevas. La ola 3 conserva
 46 publicaciones comprobadas de 48 asignaciones. En los dos intentos restantes

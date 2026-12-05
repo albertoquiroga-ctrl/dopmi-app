@@ -1,5 +1,19 @@
 # Cola vigente — integración de producción25/nov/2026
 
+**Prioridad para el 6 de diciembre a las 11:00 de Monterrey.** Revisar los
+16 comentarios que para entonces habrán cumplido 72 horas. En los dos envíos
+inciertos de la ola 3, conservar la asignación original y buscar sólo el
+comprobante. El corte del 5 de diciembre a las 11:18:06.937607 registró cero
+comentarios nuevos, cero primeras fichas nuevas y tres aprobadas acumuladas.
+
+Para H03, revalidar las dos candidaturas encontradas en un solo grupo y
+continuar el inventario en los demás. Ambas corresponden a rescates propios
+de gatos y su ubicación en MTY es probable por el grupo. Ninguno de los nueve
+grupos revisados reunió seis candidaturas. Siguen pendientes la prueba física
+del enlace individual y la asignación de campo antes de los primeros envíos.
+[Reporte vigente](campaign-autonomous-report.md) ·
+[Protocolo de campo H03](campaign-h03-field-protocol.md)
+
 **Prioridad tras la revisión del 4 de diciembre.** El 5 de diciembre a las
 11:00 de Monterrey corresponden cuatro seguimientos públicos a 72 horas.
 Los dos intentos inciertos de la ola 3 conservan su asignación. Se revisaron

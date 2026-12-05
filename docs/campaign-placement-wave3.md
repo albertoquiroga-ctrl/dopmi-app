@@ -1,5 +1,22 @@
 # Tercera ola MTY — protocolo prospectivo
 
+**Revisión del 5 de diciembre.** La ola conserva 46 comentarios con
+comprobante en 48 asignaciones y dos primeras fichas aprobadas. Los dos
+intentos inciertos se revisaron por separado en el post y en el registro del
+perfil asignado. Ambos siguen sin comprobante de publicación o moderación.
+Se enviaron cero comentarios nuevos. El corte de las 11:18:06.937607 de
+Monterrey registró cero primeras fichas nuevas enviadas o aprobadas entre
+las tres cohortes, con tres aprobadas acumuladas en Android.
+
+Los cuatro seguimientos de 72 horas vencidos al inicio mostraron el comentario
+asignado. En dos se veía una reacción y en ninguno una respuesta a la
+invitación. Al iniciar la revisión del 6 de diciembre a las 11:00, otros 16
+comentarios habrán cumplido 72 horas. En la preparación de H03 se identificaron dos casos
+únicos con ubicación local probable en uno de nueve grupos revisados. Ninguno
+reunió seis casos y H03 sigue sin asignaciones de campo.
+[Reporte y cobertura](campaign-autonomous-report.md) ·
+[Protocolo de campo H03](campaign-h03-field-protocol.md)
+
 **Revisión del 4 de diciembre.** Se publicaron cero comentarios nuevos. Los
 dos intentos inciertos de ayer se revisaron individualmente desde el perfil
 asignado, tanto en la publicación original como en el registro de comentarios

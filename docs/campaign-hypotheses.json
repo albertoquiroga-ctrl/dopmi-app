@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-04T17:29:34.413597Z",
+  "updatedAt": "2026-12-05T17:18:06.937607Z",
   "scope": "Captación de primeras fichas originales mediante esfuerzos de marketing de DopMi",
   "protocol": "docs/campaign-autonomous-operations.md",
   "primaryOutcome": "Primera ficha original por cuenta elegible enviada a revisión dentro de la ventana de atribución vigente",
@@ -15,7 +15,7 @@
       "contrast": "Ola3: support v2 R2/R4 frente a control v1 R1/R3",
       "experimentId": "resc_mty_20261124_wave3_v2",
       "nextAction": "Conciliar por lectura los dos intentos pendientes, dar seguimiento a los 48 asignados y reportar separados asignación, comprobante y ficha. Revisar las primeras fuentes maduras el 11 de diciembre.",
-      "evidence": "Al 4 de diciembre la ola 3 suma 46 comentarios comprobados, 23 por texto. Dos primeras fichas aprobadas se vinculan al beneficio y cero a la orientación. La conciliación de dos intentos sin acuse sigue abierta.",
+      "evidence": "Al 5 de diciembre la ola 3 suma 46 comentarios comprobados, 23 por texto. Dos primeras fichas aprobadas se vinculan al beneficio y cero a la orientación. Los cuatro seguimientos de hoy no mostraron preguntas escritas. Los dos intentos sin acuse siguen abiertos.",
       "decision": "El mensaje de beneficio se conserva como control. Dos aprobaciones en esta ola y el seguimiento incompleto dejan abierta la comparación."
     },
     {
@@ -25,7 +25,7 @@
       "question": "¿La invitación desde el perfil personal consigue más fichas por recurso que desde DopMi?",
       "contrast": "Personal frente a DopMi dentro de cada cohorte, con mensaje y reclutamiento preservados",
       "nextAction": "Comparar primeras fichas con seguimiento equivalente dentro de cada cohorte, conservando remitente, texto y estado de los dos comentarios inciertos.",
-      "evidence": "Al 4 de diciembre la ola 3 tiene 23 comentarios comprobados por perfil y un intento incierto por perfil. Las dos primeras fichas aprobadas de esta ola proceden de enlaces de la página DopMi y la del piloto de un enlace personal. Las tres fichas seguían publicadas hoy.",
+      "evidence": "Al 5 de diciembre la ola 3 tiene 23 comentarios comprobados por perfil y un intento incierto por perfil. Las dos primeras fichas aprobadas de esta ola proceden de enlaces de la página DopMi y la del piloto de un enlace personal. Las tres fichas seguían publicadas hoy.",
       "decision": "Inconclusa; cohortes distintas no forman un contraste aleatorio entre sí"
     },
     {
@@ -40,7 +40,7 @@
         "Preview realmente observado en Facebook",
         "Privacidad y enlaces históricos conservados"
       ],
-      "nextAction": "Verificar la participación de la página y seis autoras elegibles nuevas en cada uno de ocho grupos. Completar el recorrido en teléfono con una mascota real, registrar etiquetas de campo y congelar la asignación antes de contactar. Al publicar, registrar si se muestra la tarjeta en el comentario.",
+      "nextAction": "Revalidar los dos rescates identificados y ampliar el inventario con las mismas dos búsquedas adicionales en orden fijo. Registrar casos incrementales por búsqueda y grupo, deduplicación y condiciones de enlaces. Completar el recorrido en teléfono con una mascota real, registrar etiquetas de campo y congelar la asignación antes de contactar.",
       "evidence": "El 4 de diciembre el depurador de Facebook mostró ambas tarjetas, una con fotografía de perro y otra con logotipo neutral. Se revisaron nueve grupos. En dos sin antecedentes de invitaciones en posts de gatos se observaron ofertas fechadas el 2 de diciembre.",
       "decision": "El contraste visual llegó al depurador real. Falta medir cuántos comentarios lo muestran en grupos y cuántas primeras fichas consigue cada variante.",
       "draftDesign": {
@@ -149,6 +149,19 @@
           "access": "Un CNAME apunta al proyecto de QA del plan gratuito. Se verificaron 52 solicitudes anónimas y, por separado, 54 lecturas en tres dominios de Vercel. Se corrigió el cuerpo de las respuestas 404 que en la versión inicial entregaban el archivo de prueba.",
           "facebook": "El depurador de contenido compartido recuperó las dos páginas (HTTP 206). En cada vista previa presentó la imagen correspondiente mediante su proxy, a 524 × 274, con igual título y descripción, URL canónica propia y texto alternativo descriptivo. Indicó que falta fb:app_id en ambas.",
           "productionPlacementsAdded": 0
+        },
+        "fieldPreparation20261205": {
+          "protocol": "docs/campaign-h03-field-protocol.md",
+          "rulesAndPostsReviewedInGroups": 9,
+          "groupsWithPageComposer": 9,
+          "groupsWithExplicitPageAppLinkPermissionFound": 0,
+          "uniqueEligibleCasesFound": 2,
+          "groupsWithOneToFiveCasesFound": 1,
+          "groupsWithSixCasesFound": 0,
+          "geography": "Probable por grupo en los dos casos.",
+          "measurement": "La consulta por ventanas recuperó tres primeras fichas con su aprobación a plazo en tres etiquetas históricas y excluyó una etiqueta QA. El caso de aprobación tardía se verificó con datos sintéticos. La cohorte de campo no ha comenzado.",
+          "nextInventoryCheck": "6 de diciembre a las 11:00 de Monterrey. Revalidar las ofertas y contar las que añaden gato en adopción y gata en adopción después de deduplicar contra la búsqueda original y todas las tandas.",
+          "productionPlacementsAdded": 0
         }
       }
     },
@@ -181,7 +194,8 @@
         "Autorización específica antes de modificar anuncios o gasto"
       ],
       "nextAction": "Auditar señal pagada y preparar comparación; Instagram y acceso por bio esperan medición equivalente",
-      "evidence": "Al 3 de diciembre, tres primeras fichas aprobadas están vinculadas a los comentarios orgánicos. Meta y Google siguen pendientes de medición concurrente de primeras fichas con cobertura, ventanas y costos comparables.",
+      "evidence": "El 5 de diciembre se cotejó el comprobante del operador de anuncios. En GA4 la prueba controlada registró dos eventos de mensajes, ambos con primera campaña directa en el informe de las 09:00. Las seis fichas publicadas fuera de QA que reportó ese operador al cierre del 4 no tienen primera ficha pagada deduplicada por canal. El conteo orgánico y las publicaciones totales de la app se conservan por separado.",
+      "paidMeasurementReceipt20261205": "https://github.com/albertoquiroga-ctrl/dopmi-operaciones/issues/3#issuecomment-7440060530",
       "decision": "No comparable todavía; no hay canal ganador"
     },
     {

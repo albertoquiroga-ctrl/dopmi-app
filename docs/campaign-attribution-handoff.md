@@ -147,6 +147,17 @@ pendiente; duplicados de campañas apagados/en borrador. Consultar el estado nue
 en su propio `docs/meta-app-events.md` antes de actuar. No se acreditó aquí una
 importación de conversiones a Google Ads.
 
+**Comprobación del 5 de diciembre de 2026.** El informe de GA4 de la versión
+2.3.15 registró un primer mensaje escrito y una primera respuesta del
+interesado en la ventana de la prueba del Samsung. A las 09:00 CDMX ambos
+figuraban con primera campaña `(direct)` y fuente/medio `(direct) / (none)`.
+La víspera habían figurado como `(not set)`. El informe es agregado. Quedan
+pendientes la conservación de la campaña de prueba y la atribución pagada de
+una primera ficha original. Para comparar canales, el numerador debe contar
+cuentas elegibles que envían su primera ficha y la aprobación de esa misma
+ficha. Registrar por separado fichas totales, mensajes, pruebas y gasto.
+[Comprobante del operador de campañas](https://github.com/albertoquiroga-ctrl/dopmi-operaciones/issues/3#issuecomment-7440060530)
+
 Para adquisición de publicadores, SubmitApplication/primera ficha es el objetivo;
 Contact puede ser una acción de adoptante. No optimizar hacia saludos como si
 fueran rescatistas captados. Cotejar en cada proveedor recepción, deduplicación,

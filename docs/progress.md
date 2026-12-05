@@ -10531,3 +10531,30 @@ elegibles por grupo y la atribución de una primera ficha en un teléfono. El
 5 de diciembre a las 11:00 de Monterrey corresponden cuatro seguimientos de
 comentarios que habrán cumplido 72 horas.
 [Reporte del experimento](campaign-autonomous-report.md) · [Diseño de H03](campaign-hypotheses.json)
+
+## 5 de diciembre de 2026 · seguimiento y preparación de H03
+
+El corte final de las 11:18:06.937607 de Monterrey registró cero primeras
+fichas nuevas enviadas y cero aprobadas nuevas. Las tres primeras aprobadas
+acumuladas en Android seguían publicadas. Se enviaron cero comentarios. El
+histórico conserva 127 comentarios con publicación comprobada y tres con
+acuse de moderación. La ola 3 tiene 46 de 48 asignaciones con publicación
+comprobada. En los dos intentos restantes se volvieron a leer el post y el
+registro del remitente sin recuperar un comprobante.
+
+Se completaron los cuatro seguimientos de 72 horas vencidos al inicio. Los
+cuatro comentarios seguían visibles, dos con una reacción cada uno. En el
+subhilo de cada invitación no se veía ninguna respuesta escrita. Al iniciar
+la revisión no había seguimientos vencidos a siete días. El 6 de diciembre a
+las 11:00 de Monterrey corresponden otros 16 seguimientos de 72 horas.
+
+Se inspeccionaron las reglas o la información pública de nueve grupos y se
+buscaron publicaciones de gatos en los nueve. En todos se vio la casilla
+para comentar como DopMi. Ninguna regla consultada autorizaba expresamente
+promocionar una app mediante enlaces. En un grupo se encontraron dos rescates
+propios de gatos con ubicación local probable. La misma autora y mascota
+aparecieron también en otro grupo y se contaron una sola vez. Se excluyó una
+publicación distinta ya contactada en una ola anterior. Ningún grupo reunió
+las seis candidaturas previstas. La prueba de campo conserva cero envíos.
+[Reporte del experimento](campaign-autonomous-report.md) ·
+[Protocolo de campo H03](campaign-h03-field-protocol.md)
