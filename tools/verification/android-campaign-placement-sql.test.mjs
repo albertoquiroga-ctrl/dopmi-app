@@ -299,6 +299,57 @@ test('operator reports include 60 zero-capable placements with QA separate and e
   assert.deepEqual(await receipts(), []);
 });
 
+test('field report separates missing measurements, late clicks and common approval windows', async () => {
+  const sql = await readFile(new URL('./android-campaign-placement-windows.sql', import.meta.url), 'utf8');
+  const contact = '2020-01-01T00:00:00Z';
+  const end = '2020-02-05T00:00:00Z';
+  async function report({ token = publicPlacement.token, start = contact, cutoff = end, excluded = [] } = {}) {
+    return (await db.query(sql, [manifest.experimentId, token, start, cutoff, excluded])).rows[0];
+  }
+  assert.equal(await report({ token: qa.token }), undefined);
+  assert.equal(await report({ start: null }), undefined);
+  assert.equal(await report({ excluded: null }), undefined);
+  assert.equal(Number((await report()).first_submissions), 0);
+
+  await enable();
+  await capture(owner, publicPlacement.token);
+  const pet = await adoption();
+  await actor(owner);
+  await submit(pet);
+  await db.exec('reset role');
+  // This in-memory fixture puts the click one second inside the seven-day
+  // window and the approval exactly on the (exclusive) quality deadline.
+  await db.query(`update private.dopmi_android_rescuer_acquisition set
+    clicked_at = '2020-01-07 23:59:59Z', attributed_at = '2020-01-08 00:00Z',
+    first_submitted_at = '2020-01-08 01:00Z', first_approved_at = '2020-01-22 01:00Z'
+    where actor_id = $1`, [owner]);
+  await db.query("update private.dopmi_campaign_adoption_submissions set first_submitted_at = '2020-01-08 01:00Z' where actor_id = $1", [owner]);
+
+  const early = await report({ cutoff: '2020-01-09T00:00:00Z' });
+  assert.equal(early.primary_window_complete, false);
+  assert.equal(Number(early.awaiting_quality_deadline), 1);
+  assert.equal(Number(early.later_approvals), 0);
+  const full = await report();
+  assert.equal(full.primary_window_complete, true);
+  assert.equal(full.quality_window_complete, true);
+  assert.equal(Number(full.first_submissions), 1);
+  assert.equal(Number(full.first_approved_in_14d), 0);
+  assert.equal(Number(full.later_approvals), 1);
+  assert.equal(Number(full.first_submissions_without_retained_receipt), 0);
+  assert.equal(Number((await report({ excluded: [owner] })).in_window_sources), 0);
+  await db.query("update private.dopmi_android_rescuer_acquisition set first_approved_at = first_approved_at - interval '1 second' where actor_id = $1", [owner]);
+  assert.equal(Number((await report()).first_approved_in_14d), 1);
+  await db.query("update private.dopmi_android_rescuer_acquisition set clicked_at = attributed_at where actor_id = $1", [owner]);
+  const late = await report();
+  assert.equal(Number(late.late_sources), 1);
+  assert.equal(Number(late.first_submissions), 0);
+  await db.query(`update private.dopmi_android_rescuer_acquisition set
+    clicked_at = $1, attributed_at = $1, first_submitted_at = $1::timestamptz + interval '336 hours',
+    first_approved_at = null where actor_id = $2`, [contact, owner]);
+  assert.equal(Number((await report()).in_window_sources), 1);
+  assert.equal(Number((await report()).first_submissions), 0);
+});
+
 test('receipt capture excludes legacy sources, other owners, drafts, published edits and post deletion', async () => {
   await actor(owner); await choose(true); await legacy(); const legacyPost = await adoption(); await actor(owner); await submit(legacyPost);
   assert.deepEqual(await receipts(), []);
