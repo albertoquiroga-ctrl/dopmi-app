@@ -55,7 +55,10 @@ select p.token, p.arm_id,
                           and o.first_approved_at >= o.quality_deadline) as later_approvals,
        count(*) filter (where o.first_filing and o.approved_by_cutoff is not true
                           and p.cutoff_at < o.quality_deadline) as awaiting_quality_deadline,
-       count(*) filter (where o.first_filing and o.approved_by_cutoff is not true
-                          and p.cutoff_at >= o.quality_deadline) as unapproved_at_deadline
+       -- A later approval does not change what was true at the deadline.
+       -- later_approvals is a subset of unapproved_at_deadline.
+       count(*) filter (where o.first_filing and p.cutoff_at >= o.quality_deadline
+                          and (o.approved_by_cutoff and o.first_approved_at < o.quality_deadline)
+                              is not true) as unapproved_at_deadline
 from placement p left join outcomes o on true
 group by p.token, p.arm_id, p.contact_at, p.cutoff_at;
