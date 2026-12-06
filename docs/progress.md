@@ -11041,3 +11041,7 @@ El recorrido del Samsung y el criterio de atribución están en [la ficha de ver
 ### 5 de diciembre de 2026 · Consentimiento en el acceso sobre la base de Android 470
 
 Se recuperó la decisión del 1 de diciembre para correo, Google y Apple sobre `92174a6f`. Los avisos de Meta y la elección de uso son independientes. Al volver del navegador, el recordatorio de privacidad permite seguir usando la aplicación. El acceso restaurado conserva la preferencia de la cuenta. El seguimiento de CI, QA y tiendas corresponde a la [ficha de conciliación](https://github.com/albertoquiroga-ctrl/dopmi-operaciones/issues/6).
+
+## 5 de diciembre de 2026 — Atribución declarada al cerrar una adopción
+
+Al cerrar un caso por «Ya fue adoptado», la persona elige si Dopmi ayudó antes de confirmar. El formulario vuelve a pedir esa elección si cambia a «Otro motivo» y regresa. La misma operación conserva las respuestas anteriores y registra «Otro motivo» sin una respuesta de atribución. El cambio y su verificación se siguen en [la ficha de cierre de adopción](https://github.com/albertoquiroga-ctrl/dopmi-operaciones/issues/12).

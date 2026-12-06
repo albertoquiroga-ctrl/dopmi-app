@@ -1306,7 +1306,12 @@ class _CaseOperationDialog extends ConsumerStatefulWidget {
 class _CaseOperationDialogState extends ConsumerState<_CaseOperationDialog> {
   final description = TextEditingController();
   String reason = 'adopted';
-  bool dopmiSupport = true, acceptRemaining = false, busy = false;
+  bool? dopmiSupport;
+  bool acceptRemaining = false, busy = false;
+  bool get needsAdoptionAnswer =>
+      widget.operation == _CaseOperation.closeAdoption &&
+      reason == 'adopted' &&
+      dopmiSupport == null;
   String? error;
   @override
   void dispose() {
@@ -1315,7 +1320,7 @@ class _CaseOperationDialogState extends ConsumerState<_CaseOperationDialog> {
   }
 
   Future<void> submit() async {
-    if (busy) return;
+    if (busy || needsAdoptionAnswer) return;
     setState(() {
       busy = true;
       error = null;
@@ -1419,7 +1424,10 @@ class _CaseOperationDialogState extends ConsumerState<_CaseOperationDialog> {
               icon: const Icon(Icons.keyboard_arrow_down, size: 18, color: ink),
               onChanged: busy
                   ? null
-                  : (value) => setState(() => reason = value!),
+                  : (value) => setState(() {
+                      reason = value!;
+                      if (reason == 'other') dopmiSupport = null;
+                    }),
             ),
             const SizedBox(height: 16),
             if (reason == 'adopted') ...[
@@ -1502,7 +1510,10 @@ class _CaseOperationDialogState extends ConsumerState<_CaseOperationDialog> {
                 ? 'Sí, archivar'
                 : 'Sí, reactivar',
             danger: closeAdoption || closeSupport || archive,
-            onPressed: busy || closeSupport && remaining > 0 && !acceptRemaining
+            onPressed:
+                busy ||
+                    needsAdoptionAnswer ||
+                    closeSupport && remaining > 0 && !acceptRemaining
                 ? null
                 : submit,
           ),
