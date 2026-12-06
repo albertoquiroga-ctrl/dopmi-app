@@ -82,8 +82,7 @@ class _StoreScreenState extends ConsumerState<StoreScreen> {
   bool get catalogVisible {
     final host = DopmiNavigationHost.maybeOf(context);
     return (host == null ||
-            (host.shell.currentIndex == storeDestination.branch &&
-                host.routeIsCurrent)) &&
+            (host.containsActiveNavigator(context) && host.routeIsCurrent)) &&
         ModalRoute.isCurrentOf(context) == true &&
         WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed;
   }
@@ -140,8 +139,8 @@ class _StoreScreenState extends ConsumerState<StoreScreen> {
         resolved != null &&
         actorState.hasValue &&
         ref.watch(storeRepositoryProvider).userId == actor;
-    final shell = DopmiNavigationHost.of(context);
-    if ((shell != null && shell.currentIndex != storeDestination.branch) ||
+    final host = DopmiNavigationHost.maybeOf(context);
+    if ((host != null && !host.containsActiveNavigator(context)) ||
         (actorState.hasValue && actor != viewedBy)) {
       viewedBy = null;
     }

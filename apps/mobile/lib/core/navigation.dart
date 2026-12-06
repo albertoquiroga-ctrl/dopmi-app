@@ -84,6 +84,13 @@ class DopmiNavigationHost extends InheritedWidget {
   });
   final StatefulNavigationShell shell;
   final bool routeIsCurrent;
+
+  // A banner can push Store onto the current branch's navigator. The tab
+  // opens the Store branch directly. Identify the navigator that is onstage.
+  bool containsActiveNavigator(BuildContext context) =>
+      shell.route.branches[shell.currentIndex].navigatorKey.currentState ==
+      Navigator.maybeOf(context);
+
   static DopmiNavigationHost? maybeOf(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<DopmiNavigationHost>();
   static StatefulNavigationShell? of(BuildContext context) =>
