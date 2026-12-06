@@ -749,9 +749,7 @@ class _ConsentScreenState extends ConsumerState<ConsentScreen> {
       if (profile.id != target) {
         throw const FormatException('Perfil no confirmado');
       }
-      initialAcceptance =
-          profile.termsVersion == null ||
-          profile.termsVersion == developmentTermsVersion;
+      initialAcceptance = profile.needsFirstLegalAcceptance;
       ref.read(experienceProvider).applyProfile(profile);
     } catch (cause) {
       if (mounted && ticket == generation) {

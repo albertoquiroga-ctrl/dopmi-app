@@ -84,14 +84,29 @@ void main() {
   test(
     'OFF during same-owner refresh still consumes the pending signup',
     () async {
-      await controller.confirmedSignup('one');
+      holdConsent = true;
+      await controller.setAnalytics(true);
+      await consentStarted.future;
+      final signup = controller.confirmedSignup('one');
+      final staleOn = store.state;
+      expect(staleOn.consent, isTrue);
       final read = Completer<UsageAnalyticsChoice>();
       store.pendingRead = read;
+      store.readStarted = Completer<void>();
       final refresh = controller.owner('one', refresh: true);
+      await store.readStarted!.future;
       expect(controller.ownerId, isNull);
       await controller.setAnalytics(false);
-      read.complete(store.state);
-      await refresh;
+      expect(preferences.getBool('dopmi.test.one.analytics'), isFalse);
+      expect(store.writes, [true, false]);
+      expect(analytics.enabledValue, isFalse);
+      holdConsent = false;
+      read.complete(staleOn);
+      consent.complete();
+      await Future.wait([refresh, signup]);
+      await controller.prepareAttributableAction('one');
+      expect(controller.analyticsEnabled, isFalse);
+      expect(analytics.enableHistory.where((value) => value), [true]);
       store.pendingRead = null;
       await controller.setAnalytics(true);
       expect(analytics.events, isEmpty);

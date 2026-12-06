@@ -23,8 +23,9 @@ abstract interface class ErrorDiagnostics {
 }
 
 class FirebaseProductAnalytics implements ProductAnalytics {
-  const FirebaseProductAnalytics(this.analytics);
+  FirebaseProductAnalytics(this.analytics);
   final FirebaseAnalytics analytics;
+  int _collectionRevision = 0;
   static const amazonStoreOutbound = 'store_amazon_outbound';
   static const adopterFirstManualMessage = 'adopter_first_manual_message';
   static const adopterFirstReply = 'adopter_first_reply';
@@ -62,11 +63,15 @@ class FirebaseProductAnalytics implements ProductAnalytics {
     'contribution_confirmed',
   };
   @override
-  Future<void> pause() => analytics.setAnalyticsCollectionEnabled(false);
+  Future<void> pause() {
+    _collectionRevision++;
+    return analytics.setAnalyticsCollectionEnabled(false);
+  }
 
   @override
   Future<void> enabled(bool value) async {
-    if (!value) await pause();
+    final revision = ++_collectionRevision;
+    if (!value) await analytics.setAnalyticsCollectionEnabled(false);
     await analytics.setConsent(
       analyticsStorageConsentGranted: value,
       adStorageConsentGranted: false,
@@ -74,7 +79,10 @@ class FirebaseProductAnalytics implements ProductAnalytics {
       adPersonalizationSignalsConsentGranted: false,
     );
     if (value) {
-      await analytics.setAnalyticsCollectionEnabled(true);
+      // Pausing can supersede an opt-in while the SDK applies its consent.
+      if (revision == _collectionRevision) {
+        await analytics.setAnalyticsCollectionEnabled(true);
+      }
     } else {
       await analytics.resetAnalyticsData();
     }
@@ -255,6 +263,9 @@ class MeasurementController extends ChangeNotifier {
   String _preferenceKey(String? owner, String kind) =>
       'dopmi.$namespace.${owner ?? 'signed-out'}.$kind';
 
+  bool hasLocalAnalyticsVeto(String owner) =>
+      preferences.getBool(_preferenceKey(owner, 'analytics')) == false;
+
   Future<void> prepareStartup() async {
     await analytics.pause();
     await diagnostics.enabled(false);
@@ -344,11 +355,14 @@ class MeasurementController extends ChangeNotifier {
         allowed || keepPausedIdentity ? preference : null,
       );
       if (revision != _ownerRevision) return;
+      if (analyticsRevision != _analyticsRevision) allowed = false;
       if (allowed) {
         await analytics.enabled(true);
-        if (revision != _ownerRevision) {
+        if (revision != _ownerRevision ||
+            analyticsRevision != _analyticsRevision) {
           await analytics.pause();
-          return;
+          if (revision != _ownerRevision) return;
+          allowed = false;
         }
       }
       if (diagnosticsAllowed) {
@@ -391,6 +405,8 @@ class MeasurementController extends ChangeNotifier {
       notifyListeners();
     });
     _ownerSync = pending;
+    loading = true;
+    notifyListeners();
     return pending
         .whenComplete(() {
           if (identical(_ownerSync, pending)) _ownerSync = null;
@@ -404,6 +420,25 @@ class MeasurementController extends ChangeNotifier {
     // A same-owner refresh temporarily hides ownerId. An explicit OFF still
     // closes this signup scope before a delayed business ACK can arrive.
     if (!value) _discardConfirmedSignup(actor, session: signupSession);
+    final refreshing = _ownerSync;
+    if (ownerId == null &&
+        actor != null &&
+        _owner == actor &&
+        refreshing != null) {
+      if (!value && analyticsChoices != null) {
+        // Persist withdrawal and dispatch its versioned OFF immediately. A
+        // stalled refresh must not hold this user action or enable a stale ON.
+        return _setAnalyticsChoice(false, refreshingActor: actor);
+      }
+      // A visible switch may receive its tap just as this same account is
+      // being refreshed. Apply an opt-in after restoration, never to a new owner.
+      final session = _signupSession;
+      return refreshing.then((_) async {
+        if (_requestedOwner == actor && _signupSession == session) {
+          await setAnalytics(value);
+        }
+      });
+    }
     if (analyticsChoices != null) {
       return _setAnalyticsChoice(value).then(
         (_) => _flushConfirmedSignup(),
@@ -446,8 +481,9 @@ class MeasurementController extends ChangeNotifier {
     });
   }
 
-  Future<void> _setAnalyticsChoice(bool value) {
-    final actor = ownerId;
+  Future<void> _setAnalyticsChoice(bool value, {String? refreshingActor}) {
+    assert(refreshingActor == null || !value);
+    final actor = refreshingActor ?? ownerId;
     if (actor == null) return Future.value();
     final ownerRevision = _ownerRevision;
     final revision = ++_analyticsRevision;
@@ -459,8 +495,8 @@ class MeasurementController extends ChangeNotifier {
     // Start the authenticated intention now: a stalled ON must not block OFF
     // behind the SDK settings queue. OFF is also saved locally while offline.
     final known = _analyticsChoice;
-    final decision = known != null
-        ? analyticsChoices!.save(actor, value, known.revision)
+    final decision = known != null || refreshingActor != null
+        ? analyticsChoices!.save(actor, value, known?.revision ?? 0)
         : () async {
             final before = await analyticsChoices!.read(actor);
             if (!current()) throw StateError('analytics_owner_changed');
@@ -479,7 +515,7 @@ class MeasurementController extends ChangeNotifier {
           (result) => (result: result, error: null),
           onError: (Object error) => (result: null, error: error),
         );
-    return _queueSettings(() async {
+    final completeSettings = _queueSettings(() async {
       await pause;
       await analytics.pause();
       final outcome = await observed;
@@ -548,6 +584,14 @@ class MeasurementController extends ChangeNotifier {
       }
       notifyListeners();
     });
+    if (refreshingActor == null) return completeSettings;
+    // Identity cleanup stays ordered after the refresh. The caller receives
+    // confirmation of the durable local OFF independently of that read.
+    unawaited(completeSettings.catchError((Object _) {}));
+    return localOff.then((saved) async {
+      if (!saved) throw StateError('analytics_preference_not_saved');
+      await pause;
+    });
   }
 
   /// Apply an observed server OFF locally, without making another consent write.
@@ -613,6 +657,7 @@ class MeasurementController extends ChangeNotifier {
   Future<void> confirmedSignup(String actor) {
     if (_signupDisposed ||
         !preferencesReadyFor(actor) ||
+        hasLocalAnalyticsVeto(actor) ||
         _confirmedSignupActor == actor) {
       return Future.value();
     }

@@ -206,6 +206,44 @@ void main() {
     },
   );
 
+  test(
+    'access never replaces existing ON or legacy OFF, or a local veto',
+    () async {
+      for (final consent in [false, true]) {
+        server.states[_alice] = (consent: consent, revision: 0);
+        await transport.saveInitial(
+          _alice,
+          !consent,
+          stillEligible: () => true,
+        );
+        expect(server.writes, isEmpty);
+      }
+      server.states.clear();
+      await transport.saveInitial(_alice, true, stillEligible: () => false);
+      expect(server.writes, isEmpty);
+    },
+  );
+
+  test(
+    'a conflicting initial OFF is never retried against the other choice',
+    () async {
+      server.writeOverride = (request) async => {
+        'applied': false,
+        'consent': true,
+        'revision': 1,
+        'has_choice': true,
+        'notice_version': usageAnalyticsNoticeVersion,
+      };
+      await transport.saveInitial(_alice, false, stillEligible: () => true);
+      expect(server.writes, hasLength(1));
+      expect(jsonDecode(server.writes.single.body), {
+        'consent': false,
+        'expected_revision': 0,
+        'notice_version': usageAnalyticsNoticeVersion,
+      });
+    },
+  );
+
   test('restoring attribution consent cannot overwrite remote OFF', () async {
     server.states[_alice] = (consent: false, revision: 7);
     final restore = transport.prepare(
@@ -217,6 +255,34 @@ void main() {
     expect(await restore(), isFalse);
     expect(server.writes, isEmpty);
   });
+
+  test(
+    'a newer unchecked access choice replaces only this pending opt-in',
+    () async {
+      var latest = true;
+      final started = Completer<void>();
+      final release = Completer<void>();
+      server.writeOverride = (request) async {
+        if (!started.isCompleted) {
+          started.complete();
+          await release.future;
+        }
+        return server.apply(request);
+      };
+      final offer = transport.saveInitial(
+        _alice,
+        true,
+        stillEligible: () => true,
+        latestChoice: () => latest,
+      );
+      await started.future;
+      latest = false;
+      release.complete();
+      await offer;
+      expect(server.states[_alice], (consent: false, revision: 2));
+      expect(server.writes, hasLength(2));
+    },
+  );
 
   test(
     'restored ON is paused when the next consent read observes remote OFF',

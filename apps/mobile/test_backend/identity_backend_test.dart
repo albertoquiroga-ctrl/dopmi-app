@@ -2,8 +2,10 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 
+import 'package:dopmi_mobile/core/adoption_measurement_consent.dart';
 import 'package:dopmi_mobile/core/config.dart';
 import 'package:dopmi_mobile/core/storage.dart';
+import 'package:dopmi_mobile/core/usage_analytics_choice.dart';
 import 'package:dopmi_mobile/features/identity/identity_controller.dart';
 import 'package:dopmi_mobile/features/identity/identity_repository.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -42,6 +44,8 @@ void main() {
   );
   final http = HttpClient();
   late SupabaseIdentityRepository repository;
+  late AdoptionMeasurementConsent consent;
+  final completedChoices = <(String, bool)>[];
   IdentityController? controller;
   var initialized = false;
   late String email;
@@ -107,10 +111,20 @@ void main() {
       ),
     );
     initialized = true;
+    final client = Supabase.instance.client;
+    consent = AdoptionMeasurementConsent(client);
     repository = SupabaseIdentityRepository(
-      Supabase.instance.client,
+      client,
       config,
       await SharedPreferences.getInstance(),
+      onInitialAnalyticsChoice: (actor, enabled) async {
+        await consent.saveInitial(
+          actor,
+          enabled,
+          stillEligible: () => client.auth.currentUser?.id == actor,
+        );
+        completedChoices.add((actor, enabled));
+      },
     );
     controller = IdentityController(repository);
     await controller!.initialize();
@@ -130,6 +144,7 @@ void main() {
         '-${Random.secure().nextInt(1000000)}';
     email = 'dopmi-acceptance-$suffix@example.test';
     namespace = 'acceptance-$suffix';
+    completedChoices.clear();
     // This explicitly invoked test suite lives outside test/ to require a real
     // local backend without silently skipping acceptance checks in unit tests.
     // ignore: invalid_use_of_visible_for_testing_member
@@ -157,143 +172,158 @@ void main() {
     await admin.dispose();
   });
 
-  for (final recoveryViaLink in [false, true]) {
-    test(
-      'real signup, profile, restored session and recovery via '
-      '${recoveryViaLink ? 'PKCE link after restart' : 'email OTP'}',
-      () async {
-        final password = 'Initial${Random.secure().nextInt(1 << 30)}Ab9';
-        final newPassword = 'Changed${Random.secure().nextInt(1 << 30)}Cd8';
-        await repository.signup(
-          name: 'Prueba de aceptación',
-          email: email,
-          phone: '',
-          password: password,
-          intent: 'rescue',
-        );
-        expect(repository.current, isNull);
-        await expectLater(
-          repository.login(email, password),
-          throwsA(
-            isA<AuthException>().having(
-              (error) => error.code,
-              'code',
-              'email_not_confirmed',
-            ),
+  for (final (recoveryViaLink, signupAnalytics) in [
+    (false, false),
+    (true, true),
+  ]) {
+    test('real signup, profile, restored session and recovery via '
+        '${recoveryViaLink ? 'PKCE link after restart' : 'email OTP'} '
+        'preserve analytics ${signupAnalytics ? 'on' : 'off'}', () async {
+      final password = 'Initial${Random.secure().nextInt(1 << 30)}Ab9';
+      final newPassword = 'Changed${Random.secure().nextInt(1 << 30)}Cd8';
+      await repository.signup(
+        name: 'Prueba de aceptación',
+        email: email,
+        phone: '',
+        password: password,
+        intent: 'rescue',
+        accessAnalytics: signupAnalytics,
+      );
+      expect(repository.current, isNull);
+      expect(completedChoices, isEmpty);
+      await expectLater(
+        repository.login(email, password),
+        throwsA(
+          isA<AuthException>().having(
+            (error) => error.code,
+            'code',
+            'email_not_confirmed',
           ),
-        );
-        final confirmation = await emailMessage('Confirma tu cuenta de Dopmi');
+        ),
+      );
+      final confirmation = await emailMessage('Confirma tu cuenta de Dopmi');
+      await repository.confirmCode(
+        email,
+        emailCode(confirmation),
+        recovery: false,
+      );
+      await eventually(() async => controller!.identity?.verified == true);
+      final profile = await repository.loadProfile();
+      expect(profile.name, 'Prueba de aceptación');
+      expect(profile.termsVersion, currentTermsVersion);
+      expect(profile.privacyVersion, currentPrivacyVersion);
+      await eventually(() async => completedChoices.isNotEmpty);
+      expect(completedChoices.single, (profile.id, signupAnalytics));
+      final initialChoice = await consent.read(profile.id);
+      expect(initialChoice.hasChoice, isTrue);
+      expect(initialChoice.consent, signupAnalytics);
+      expect(initialChoice.noticeVersion, usageAnalyticsNoticeVersion);
+      expect(initialChoice.revision, greaterThan(0));
+      expect(profile.adultConfirmed, isFalse);
+      expect(profile.intent, 'rescue');
+      await repository.saveProfile(
+        name: 'Perfil actualizado',
+        phone: '5550000000',
+        city: 'Ciudad de México',
+      );
+      await repository.setExperience('donor');
+      expect((await repository.loadProfile()).mode, 'donor');
+      await repository.setExperience('rescuer');
+      expect(await repository.client.rpc('dopmi_is_admin'), isFalse);
+      await expectLater(
+        repository.client.rpc('admin_list_users'),
+        throwsA(
+          isA<PostgrestException>().having(
+            (error) => error.code,
+            'code',
+            '42501',
+          ),
+        ),
+      );
+      await eventually(() => SecureSessionStorage(namespace).hasAccessToken());
+      await restartClient();
+      await eventually(() async => controller!.identity?.verified == true);
+      expect(controller!.redirect('/welcome'), '/adoptions');
+      final restored = await repository.loadProfile();
+      expect(restored.name, 'Perfil actualizado');
+      expect(restored.city, 'Ciudad de México');
+      expect(restored.mode, 'rescuer');
+      await expectLater(
+        controller!.completeRecovery(newPassword),
+        throwsStateError,
+      );
+      await controller!.logout();
+      await eventually(
+        () async => !await SecureSessionStorage(namespace).hasAccessToken(),
+      );
+      await controller!.prepareRecoveryPresentation('rescue', email);
+      await repository.requestRecovery(email);
+      final recovery = await emailMessage('Recupera tu acceso a Dopmi');
+      await expectLater(
+        repository.confirmCode(email, '00000000', recovery: true),
+        throwsA(isA<AuthException>()),
+      );
+      if (recoveryViaLink) {
+        // The verifier must survive closing the app before opening the email.
+        await restartClient();
+        expect(controller!.recoveryIntent, 'rescue');
+        final href = RegExp(r'href="([^"]+)"')
+            .firstMatch(recovery['HTML'] as String)!
+            .group(1)!;
+        final verifyUrl = Uri.parse(href.replaceAll('&amp;', '&'));
+        expect(verifyUrl.origin, api.origin);
+        final request = await http.getUrl(verifyUrl);
+        request.followRedirects = false;
+        final response = await request.close();
+        expect(response.statusCode, anyOf(302, 303));
+        final callback = Uri.parse(response.headers.value('location')!);
+        await response.drain<void>();
+        expect(callback.origin, 'http://localhost:5175');
+        expect(callback.path, '/auth/callback');
+        await repository.client.auth.getSessionFromUrl(callback);
+      } else {
         await repository.confirmCode(
           email,
-          emailCode(confirmation),
-          recovery: false,
+          emailCode(recovery),
+          recovery: true,
         );
-        await eventually(() async => controller!.identity?.verified == true);
-        final profile = await repository.loadProfile();
-        expect(profile.name, 'Prueba de aceptación');
-        expect(profile.termsVersion, currentTermsVersion);
-        expect(profile.privacyVersion, currentPrivacyVersion);
-        expect(profile.adultConfirmed, isFalse);
-        expect(profile.intent, 'rescue');
-        await repository.saveProfile(
-          name: 'Perfil actualizado',
-          phone: '5550000000',
-          city: 'Ciudad de México',
-        );
-        await repository.setExperience('donor');
-        expect((await repository.loadProfile()).mode, 'donor');
-        await repository.setExperience('rescuer');
-        expect(await repository.client.rpc('dopmi_is_admin'), isFalse);
-        await expectLater(
-          repository.client.rpc('admin_list_users'),
-          throwsA(
-            isA<PostgrestException>().having(
-              (error) => error.code,
-              'code',
-              '42501',
-            ),
+      }
+      await eventually(() async => controller!.recovering);
+      expect(controller!.redirect('/profile'), '/reset-password');
+      await eventually(repository.recoveryPending);
+      await restartClient();
+      await eventually(() async => controller!.identity != null);
+      expect(controller!.redirect('/welcome'), '/reset-password');
+      expect(controller!.recoveryIntent, 'rescue');
+      expect(controller!.recoveryEmail ?? controller!.identity?.email, email);
+      await controller!.completeRecovery(newPassword);
+      expect(repository.current, isNull);
+      expect(await repository.recoveryPending(), isFalse);
+      expect(await repository.recoveryIntent(), isNull);
+      await expectLater(
+        repository.login(email, password),
+        throwsA(
+          isA<AuthException>().having(
+            (error) => error.code,
+            'code',
+            'invalid_credentials',
           ),
-        );
-        await eventually(
-          () => SecureSessionStorage(namespace).hasAccessToken(),
-        );
-        await restartClient();
-        await eventually(() async => controller!.identity?.verified == true);
-        expect(controller!.redirect('/welcome'), '/adoptions');
-        final restored = await repository.loadProfile();
-        expect(restored.name, 'Perfil actualizado');
-        expect(restored.city, 'Ciudad de México');
-        expect(restored.mode, 'rescuer');
-        await expectLater(
-          controller!.completeRecovery(newPassword),
-          throwsStateError,
-        );
-        await controller!.logout();
-        await eventually(
-          () async => !await SecureSessionStorage(namespace).hasAccessToken(),
-        );
-        await controller!.prepareRecoveryPresentation('rescue', email);
-        await repository.requestRecovery(email);
-        final recovery = await emailMessage('Recupera tu acceso a Dopmi');
-        await expectLater(
-          repository.confirmCode(email, '00000000', recovery: true),
-          throwsA(isA<AuthException>()),
-        );
-        if (recoveryViaLink) {
-          // The verifier must survive closing the app before opening the email.
-          await restartClient();
-          expect(controller!.recoveryIntent, 'rescue');
-          final href = RegExp(r'href="([^"]+)"')
-              .firstMatch(recovery['HTML'] as String)!
-              .group(1)!;
-          final verifyUrl = Uri.parse(href.replaceAll('&amp;', '&'));
-          expect(verifyUrl.origin, api.origin);
-          final request = await http.getUrl(verifyUrl);
-          request.followRedirects = false;
-          final response = await request.close();
-          expect(response.statusCode, anyOf(302, 303));
-          final callback = Uri.parse(response.headers.value('location')!);
-          await response.drain<void>();
-          expect(callback.origin, 'http://localhost:5175');
-          expect(callback.path, '/auth/callback');
-          await repository.client.auth.getSessionFromUrl(callback);
-        } else {
-          await repository.confirmCode(
-            email,
-            emailCode(recovery),
-            recovery: true,
-          );
-        }
-        await eventually(() async => controller!.recovering);
-        expect(controller!.redirect('/profile'), '/reset-password');
-        await eventually(repository.recoveryPending);
-        await restartClient();
-        await eventually(() async => controller!.identity != null);
-        expect(controller!.redirect('/welcome'), '/reset-password');
-        expect(controller!.recoveryIntent, 'rescue');
-        expect(controller!.recoveryEmail ?? controller!.identity?.email, email);
-        await controller!.completeRecovery(newPassword);
-        expect(repository.current, isNull);
-        expect(await repository.recoveryPending(), isFalse);
-        expect(await repository.recoveryIntent(), isNull);
-        await expectLater(
-          repository.login(email, password),
-          throwsA(
-            isA<AuthException>().having(
-              (error) => error.code,
-              'code',
-              'invalid_credentials',
-            ),
-          ),
-        );
-        await repository.login(email, newPassword);
-        expect((await repository.loadProfile()).name, 'Perfil actualizado');
-        await controller!.logout();
-        await restartClient();
-        expect(repository.current, isNull);
-        expect(controller!.redirect('/profile'), '/welcome');
-      },
-      timeout: const Timeout(Duration(minutes: 2)),
-    );
+        ),
+      );
+      final choicesBeforeLogin = completedChoices.length;
+      await repository.login(email, newPassword, accessAnalytics: false);
+      expect((await repository.loadProfile()).name, 'Perfil actualizado');
+      await eventually(
+        () async => completedChoices.length > choicesBeforeLogin,
+      );
+      expect(completedChoices.last, (profile.id, false));
+      final restoredChoice = await consent.read(profile.id);
+      expect(restoredChoice.consent, signupAnalytics);
+      expect(restoredChoice.revision, initialChoice.revision);
+      await controller!.logout();
+      await restartClient();
+      expect(repository.current, isNull);
+      expect(controller!.redirect('/profile'), '/welcome');
+    }, timeout: const Timeout(Duration(minutes: 2)));
   }
 }

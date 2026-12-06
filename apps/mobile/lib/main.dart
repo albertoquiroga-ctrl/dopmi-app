@@ -19,6 +19,8 @@ import 'core/ios_cpp_link_capture.dart';
 import 'core/adoption_measurement_consent.dart';
 import 'core/config.dart';
 import 'core/storage.dart';
+import 'core/signup_pkce_storage.dart';
+import 'core/external_access_review.dart';
 import 'core/measurement.dart';
 import 'core/meta_lifecycle_measurement.dart';
 import 'core/meta_lifecycle_provider.dart';
@@ -50,6 +52,7 @@ class _BootstrapState extends State<Bootstrap> with WidgetsBindingObserver {
   IosCppLinkCapture? cppCapture;
   MeasurementController? activeMeasurement;
   MetaLifecycleController? activeMetaLifecycle;
+  ExternalAccessReview? externalAccess;
   bool cppReceived = false;
   late Future<
     ({
@@ -93,6 +96,7 @@ class _BootstrapState extends State<Bootstrap> with WidgetsBindingObserver {
     activeMeasurement = null;
     activeMetaLifecycle?.dispose();
     activeMetaLifecycle = null;
+    externalAccess?.dispose();
     unawaited(cppCapture?.dispose());
     super.dispose();
   }
@@ -129,6 +133,22 @@ class _BootstrapState extends State<Bootstrap> with WidgetsBindingObserver {
     final ios = await iosAcquisition;
     await Firebase.initializeApp();
     final namespace = Uri.parse(config.url).host;
+    final pkce = SignupPkceStorage(
+      kIsWeb
+          ? SharedPreferencesGotrueAsyncStorage()
+          : SecurePkceStorage(namespace),
+    );
+    final externalReview = externalAccess = ExternalAccessReview(
+      preferences,
+      namespace,
+      pkce: pkce,
+      onEmailConfirmationLink: (actor) async {
+        final identity = (await connection).identity;
+        if (mounted && identity is SupabaseIdentityRepository) {
+          await identity.confirmEmailSignupLink(actor);
+        }
+      },
+    );
     final acquisitionDiagnostics = config.environment == 'test';
     final acquisition = AndroidRescuerAcquisition(
       preferences,
@@ -223,11 +243,17 @@ class _BootstrapState extends State<Bootstrap> with WidgetsBindingObserver {
         authOptions: FlutterAuthClientOptions(
           authFlowType: AuthFlowType.pkce,
           localStorage: kIsWeb ? null : SecureSessionStorage(namespace),
-          pkceAsyncStorage: kIsWeb ? null : SecurePkceStorage(namespace),
-          detectSessionInUriPredicate: (uri) =>
-              uri.scheme == callback.scheme &&
-              uri.host == callback.host &&
-              uri.path == callback.path,
+          pkceAsyncStorage: pkce,
+          detectSessionInUriPredicate: (uri) {
+            final valid =
+                uri.scheme == callback.scheme &&
+                uri.host == callback.host &&
+                uri.path == callback.path;
+            if (valid && uri.queryParameters['code']?.isNotEmpty == true) {
+              externalReview.onAuthCallback(Supabase.instance.client.auth);
+            }
+            return valid;
+          },
         ),
       );
     }
@@ -283,15 +309,35 @@ class _BootstrapState extends State<Bootstrap> with WidgetsBindingObserver {
       );
     }
     await cppCapture?.ready;
-    return (
-      identity: SupabaseIdentityRepository(
-        Supabase.instance.client,
-        config,
-        preferences,
-      ),
-      measurement: measurement,
-      ios: ios,
+    late final SupabaseIdentityRepository identity;
+    identity = SupabaseIdentityRepository(
+      Supabase.instance.client,
+      config,
+      preferences,
+      onExternalAccess: externalReview.begin,
+      onInitialAnalyticsChoice: (actor, enabled) async {
+        bool eligible() =>
+            Supabase.instance.client.auth.currentSession?.user.id == actor &&
+            !measurement.hasLocalAnalyticsVeto(actor);
+        if (!eligible()) return;
+        await consentTransport.saveInitial(
+          actor,
+          enabled,
+          stillEligible: eligible,
+          latestChoice: () => identity.pendingAccessAnalytics(actor) ?? enabled,
+        );
+        if (eligible()) await measurement.owner(actor, refresh: true);
+      },
+      onConfirmedSignup: (actor) async {
+        final auth = Supabase.instance.client.auth;
+        if (auth.currentSession?.user.id != actor) return;
+        await measurement.owner(actor);
+        if (auth.currentSession?.user.id == actor) {
+          await measurement.confirmedSignup(actor);
+        }
+      },
     );
+    return (identity: identity, measurement: measurement, ios: ios);
   }
 
   @override
@@ -318,6 +364,7 @@ class _BootstrapState extends State<Bootstrap> with WidgetsBindingObserver {
                 identityRepositoryProvider.overrideWithValue(
                   snapshot.data!.identity,
                 ),
+                externalAccessReviewProvider.overrideWithValue(externalAccess),
                 measurementControllerProvider.overrideWith(
                   (ref) => snapshot.data!.measurement,
                 ),

@@ -139,6 +139,7 @@ void main() {
             .join(' ');
         expect(copy, isNot(contains('preseleccionada')));
         expect(copy, contains('Cuenta y privacidad'));
+        expect(copy, contains('desmarcada'));
         expect(copy, contains('no activa la analítica'));
         expect(copy, contains('por separado'));
       },

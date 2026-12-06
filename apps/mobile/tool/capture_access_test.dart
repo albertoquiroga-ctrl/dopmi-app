@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:dopmi_mobile/app.dart';
 import 'package:dopmi_mobile/core/config.dart';
+import 'package:dopmi_mobile/features/identity/auth_ui.dart';
 import 'package:dopmi_mobile/features/identity/identity_controller.dart';
 import 'package:dopmi_mobile/features/identity/identity_repository.dart';
 import 'package:flutter/material.dart';
@@ -11,6 +12,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../test/fake_identity_repository.dart';
+import '../test/auth_test_actions.dart';
 import 'capture_design_test.dart' show saveCapture;
 
 void main() {
@@ -173,26 +175,47 @@ void main() {
             ),
             'forgot': find.widgetWithText(TextButton, 'Olvidé mi contraseña'),
             'forgot_label': find.text('Olvidé mi contraseña'),
+            'terms': find.byType(AuthConsentRow),
+            'analytics': find.byKey(const ValueKey('access-usage-analytics')),
             'submit': find.widgetWithText(FilledButton, 'Inicia sesión'),
             'footer': find.byKey(const ValueKey('auth-switch-footer')),
           };
-          // Source runtime567 at377x852 after fonts.ready.
           expect(
-            tester.getRect(targets['email']!).top,
-            closeTo(445.96875, .25),
-          );
-          expect(
-            tester.getRect(targets['password']!).top,
-            closeTo(529.96875, .25),
-          );
-          expect(
-            tester.getRect(targets['submit']!).top,
-            closeTo(617.96875, .25),
+            tester.getRect(targets['password']!).top -
+                tester.getRect(targets['email']!).top,
+            closeTo(84, .25),
           );
           expect(tester.getSize(targets['forgot']!).height, 40);
+          final order = [
+            'title',
+            'email',
+            'password',
+            'forgot',
+            'terms',
+            'analytics',
+            'submit',
+          ];
+          for (var i = 1; i < order.length; i++) {
+            expect(
+              tester.getRect(targets[order[i]]!).top,
+              greaterThanOrEqualTo(
+                tester.getRect(targets[order[i - 1]]!).bottom - .25,
+              ),
+              reason: '${order[i - 1]} and ${order[i]} overlap',
+            );
+          }
           expect(
-            tester.getRect(targets['title']!).top,
-            closeTo(325.78125, .25),
+            tester.widget<AuthConsentRow>(targets['terms']!).value,
+            isFalse,
+          );
+          final analyticsCheckbox = find.descendant(
+            of: targets['analytics']!,
+            matching: find.byType(Checkbox),
+          );
+          expect(tester.widget<Checkbox>(analyticsCheckbox).value, isFalse);
+          expect(
+            tester.widget<FilledButton>(targets['submit']!).onPressed,
+            isNull,
           );
           final metrics = <String, dynamic>{};
           for (final item in targets.entries) {
@@ -208,6 +231,18 @@ void main() {
             () =>
                 File('${out.path}/access-login-google-metrics.json')
                     .writeAsString(jsonEncode(metrics)),
+          );
+          await acceptAccessTerms(tester);
+          expect(tester.widget<Checkbox>(analyticsCheckbox).value, isFalse);
+          expect(
+            tester.widget<FilledButton>(targets['submit']!).onPressed,
+            isNotNull,
+          );
+          await tester.runAsync(
+            () => saveCapture(
+              key,
+              '${out.path}/access-login-without-analytics.png',
+            ),
           );
         }
         if (large &&

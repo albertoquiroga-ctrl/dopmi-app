@@ -1,7 +1,11 @@
+import 'dart:async';
+
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/config.dart';
+import '../../core/access_analytics_choice.dart';
+import '../../core/signup_pkce_storage.dart';
 import 'native_identity.dart';
 
 const currentTermsVersion = 'terms-2026-11-01';
@@ -106,6 +110,9 @@ class Profile {
   final String? termsVersion;
   final String? privacyVersion;
   final bool adultConfirmed;
+
+  bool get needsFirstLegalAcceptance =>
+      termsVersion == null || termsVersion == developmentTermsVersion;
 }
 
 abstract class IdentityRepository {
@@ -117,13 +124,14 @@ abstract class IdentityRepository {
   Future<void> rememberRecovery(bool pending);
   Future<String?> recoveryIntent();
   Future<void> rememberRecoveryIntent(String? intent);
-  Future<void> login(String email, String password);
+  Future<void> login(String email, String password, {bool? accessAnalytics});
   Future<void> signup({
     required String name,
     required String email,
     required String phone,
     required String password,
     required String intent,
+    bool? accessAnalytics,
   });
   Future<void> resendConfirmation(String email);
   Future<String?> confirmCode(
@@ -135,7 +143,7 @@ abstract class IdentityRepository {
   Future<void> updatePassword(String password);
   Future<EmailChangeStatus> changeEmail(String email);
   Future<void> logout();
-  Future<void> oauth(String provider);
+  Future<void> oauth(String provider, {bool? accessAnalytics});
   Future<void> linkProvider(String provider);
   Future<Profile> loadProfile();
   Future<AccountNames> loadAccountNames();
@@ -166,8 +174,25 @@ class SupabaseIdentityRepository implements IdentityRepository {
     this.config,
     this.preferences, {
     NativeIdentity? nativeIdentity,
+    this.onInitialAnalyticsChoice,
+    this.onConfirmedSignup,
+    this.onExternalAccess,
   }) : nativeIdentity = nativeIdentity ?? PlatformNativeIdentity(config);
   final NativeIdentity nativeIdentity;
+  final Future<void> Function(String actor, bool enabled)?
+  onInitialAnalyticsChoice;
+  final Future<void> Function(String actor)? onConfirmedSignup;
+  final Future<void> Function(String provider)? onExternalAccess;
+  late final _accessChoices = AccessAnalyticsChoice(
+    preferences,
+    Uri.parse(config.url).host,
+    onInitialAnalyticsChoice,
+  );
+  Completer<void>? _accessInProgress;
+  bool? pendingAccessAnalytics(String actor) =>
+      _accessChoices.pendingChoice(actor);
+  String _emailSignupKey(String actor) =>
+      'dopmi.${Uri.parse(config.url).host}.$actor.pendingEmailSignup';
   bool _oauthBusy = false;
   final SupabaseClient client;
   final AppConfig config;
@@ -235,12 +260,18 @@ class SupabaseIdentityRepository implements IdentityRepository {
   }
 
   @override
-  Future<void> login(String email, String password) async {
-    await client.auth.signInWithPassword(
-      email: email.trim(),
-      password: password,
-    );
-  }
+  Future<void> login(String email, String password, {bool? accessAnalytics}) =>
+      _authenticateWithAccess(accessAnalytics, () async {
+        final response = await client.auth.signInWithPassword(
+          email: email.trim(),
+          password: password,
+        );
+        final actor = response.user?.id;
+        if (actor != null && _confirmedSession(actor)) {
+          await _consumeEmailSignup(actor);
+        }
+        return response;
+      });
 
   @override
   Future<void> signup({
@@ -249,30 +280,144 @@ class SupabaseIdentityRepository implements IdentityRepository {
     required String phone,
     required String password,
     required String intent,
+    bool? accessAnalytics,
   }) async {
     final versions = _legalVersions;
-    await client.auth.signUp(
-      email: email.trim(),
-      password: password,
-      emailRedirectTo: config.redirect,
-      data: {
-        'display_name': name.trim(),
-        'phone': phone.trim(),
-        'intent': intent,
-        'terms_version': versions.terms,
-        'terms_accepted': true,
-        'privacy_version': versions.privacy,
-        'privacy_accepted': true,
-      },
+    await _authenticateWithAccess(
+      accessAnalytics,
+      () => SignupPkceStorage.duringSignup(
+        () => client.auth.signUp(
+          email: email.trim(),
+          password: password,
+          emailRedirectTo: config.redirect,
+          data: {
+            'display_name': name.trim(),
+            'phone': phone.trim(),
+            'intent': intent,
+            'terms_version': versions.terms,
+            'terms_accepted': true,
+            'privacy_version': versions.privacy,
+            'privacy_accepted': true,
+          },
+        ),
+      ),
+      emailSignup: true,
     );
+  }
+
+  Future<void> _authenticateWithAccess(
+    bool? analytics,
+    Future<AuthResponse?> Function() authenticate, {
+    bool emailSignup = false,
+  }) async {
+    if (analytics == null) {
+      await authenticate();
+      return;
+    }
+    if (_accessInProgress != null) {
+      throw StateError('authentication_in_progress');
+    }
+    final progress = _accessInProgress = Completer<void>();
+    try {
+      final response = await authenticate();
+      final actor = response?.user?.id;
+      if (actor == null) return; // Cancelled or external flow without an ACK.
+      final session = response!.session;
+      if (session == null) {
+        if (emailSignup && response.user?.identities?.isNotEmpty == true) {
+          // No account preference is written before verification. Only that
+          // signup's returned UUID can consume this choice on this device.
+          await _accessChoices.remember(actor, analytics);
+          try {
+            await preferences.setBool(_emailSignupKey(actor), true);
+          } catch (_) {
+            // A missing measurement marker never interrupts registration.
+          }
+        }
+        return;
+      }
+      if (session.user.id != actor || !_confirmedSession(actor)) return;
+      await _accessChoices.remember(actor, analytics);
+      final versions = _legalVersions;
+      final profile = await _readProfile(actor);
+      if (profile.id != actor || !_confirmedSession(actor)) return;
+      final needsLegal = !hasCurrentLegalConsent(
+        profile,
+        actor,
+        environment: config.environment,
+      );
+      if (needsLegal) {
+        await client
+            .rpc(
+              'accept_current_legal',
+              params: {
+                'accepted_terms': versions.terms,
+                'accepted_privacy': versions.privacy,
+              },
+            )
+            .setHeader('Authorization', 'Bearer ${session.accessToken}');
+      }
+      if (!_confirmedSession(actor)) return;
+      unawaited(
+        _reconcileAccess(
+          actor,
+          signup:
+              emailSignup || (needsLegal && profile.needsFirstLegalAcceptance),
+        ),
+      );
+    } finally {
+      _accessInProgress = null;
+      progress.complete();
+    }
+  }
+
+  bool _confirmedSession(String actor) {
+    final session = client.auth.currentSession;
+    return session != null &&
+        !session.isExpired &&
+        session.user.id == actor &&
+        session.user.emailConfirmedAt != null;
+  }
+
+  Future<void> _reconcileAccess(String actor, {bool signup = false}) async {
+    final confirmed = await _accessChoices.reconcile(
+      actor,
+      () => _confirmedSession(actor),
+    );
+    if (signup && confirmed && _confirmedSession(actor)) {
+      try {
+        await onConfirmedSignup?.call(actor);
+      } catch (_) {
+        // An optional conversion never holds up authentication.
+      }
+    }
+  }
+
+  /// Called only for a fresh, verified email sign-in from a callback URL.
+  /// A restored session or an ordinary login is not a registration receipt.
+  Future<void> confirmEmailSignupLink(String actor) async {
+    if (!_confirmedSession(actor) || !await _consumeEmailSignup(actor)) return;
+    if (_confirmedSession(actor)) await _reconcileAccess(actor, signup: true);
+  }
+
+  Future<bool> _consumeEmailSignup(String actor) async {
+    try {
+      final key = _emailSignupKey(actor);
+      if (preferences.getBool(key) != true) return false;
+      return await preferences.remove(key);
+    } catch (_) {
+      return false;
+    }
   }
 
   @override
   Future<void> resendConfirmation(String email) async {
-    await client.auth.resend(
-      type: OtpType.signup,
-      email: email.trim(),
-      emailRedirectTo: config.redirect,
+    await SignupPkceStorage.duringSignup(
+      () => client.auth.resend(
+        type: OtpType.signup,
+        email: email.trim(),
+        emailRedirectTo: config.redirect,
+      ),
     );
   }
 
@@ -287,7 +432,17 @@ class SupabaseIdentityRepository implements IdentityRepository {
       token: code.trim(),
       type: recovery ? OtpType.recovery : OtpType.signup,
     );
-    return response.user?.id;
+    final actor = response.user?.id;
+    if (!recovery &&
+        actor != null &&
+        response.session?.user.id == actor &&
+        _confirmedSession(actor)) {
+      await _consumeEmailSignup(actor);
+      if (_confirmedSession(actor)) {
+        unawaited(_reconcileAccess(actor, signup: true));
+      }
+    }
+    return actor;
   }
 
   @override
@@ -351,7 +506,7 @@ class SupabaseIdentityRepository implements IdentityRepository {
   @override
   Future<void> logout() => client.auth.signOut(scope: SignOutScope.local);
   @override
-  Future<void> oauth(String provider) async {
+  Future<void> oauth(String provider, {bool? accessAnalytics}) async {
     if (!['google', 'apple'].contains(provider) ||
         (provider == 'google' && !config.googleEnabled) ||
         (provider == 'apple' && !config.appleEnabled)) {
@@ -361,19 +516,39 @@ class SupabaseIdentityRepository implements IdentityRepository {
     _oauthBusy = true;
     try {
       if (nativeIdentity.supports(provider)) {
-        final credential = await nativeIdentity.authenticate(provider);
-        if (credential == null) return;
-        await client.auth.signInWithIdToken(
-          provider: provider == 'apple'
-              ? OAuthProvider.apple
-              : OAuthProvider.google,
-          idToken: credential.idToken,
-          accessToken: credential.accessToken,
-          nonce: credential.nonce,
-        );
-        if (provider == 'apple') await _registerAppleCredential(credential);
+        Object? appleError;
+        StackTrace? appleStack;
+        await _authenticateWithAccess(accessAnalytics, () async {
+          final credential = await nativeIdentity.authenticate(provider);
+          if (credential == null) return null;
+          final response = await client.auth.signInWithIdToken(
+            provider: provider == 'apple'
+                ? OAuthProvider.apple
+                : OAuthProvider.google,
+            idToken: credential.idToken,
+            accessToken: credential.accessToken,
+            nonce: credential.nonce,
+          );
+          if (provider == 'apple' &&
+              response.user?.id != null &&
+              client.auth.currentSession?.user.id == response.user!.id) {
+            try {
+              await _registerAppleCredential(credential);
+            } catch (error, stack) {
+              // Supabase already authenticated this actor. Preserve the
+              // access choice and still report Apple's registration error.
+              appleError = error;
+              appleStack = stack;
+            }
+          }
+          return response;
+        });
+        if (appleError != null) {
+          Error.throwWithStackTrace(appleError!, appleStack!);
+        }
         return;
       }
+      if (accessAnalytics != null) await onExternalAccess?.call(provider);
       final launched = await client.auth.signInWithOAuth(
         provider == 'apple' ? OAuthProvider.apple : OAuthProvider.google,
         redirectTo: config.redirect,
@@ -424,14 +599,32 @@ class SupabaseIdentityRepository implements IdentityRepository {
     if (!launched) throw StateError('browser_not_opened');
   }
 
-  @override
-  Future<Profile> loadProfile() async => Profile.fromJson(
-    await client
-        .from('profiles')
-        .select()
-        .eq('id', client.auth.currentUser!.id)
-        .single(),
+  Future<Profile> _readProfile(String actor) async => Profile.fromJson(
+    await client.from('profiles').select().eq('id', actor).single(),
   );
+  @override
+  Future<Profile> loadProfile() async {
+    final actor = client.auth.currentUser!.id;
+    // signIn emits its auth event before returning the authenticated actor.
+    // Delay the first profile read until a legal choice made at access has
+    // been recorded; this avoids asking again during that short interval.
+    final progress = _accessInProgress;
+    if (progress != null) await progress.future;
+    if (client.auth.currentUser?.id != actor) {
+      throw StateError('profile_owner_changed');
+    }
+    final profile = await _readProfile(actor);
+    if (hasCurrentLegalConsent(
+          profile,
+          actor,
+          environment: config.environment,
+        ) &&
+        _confirmedSession(actor)) {
+      unawaited(_reconcileAccess(actor));
+    }
+    return profile;
+  }
+
   @override
   Future<Profile> setExperience(String mode) async {
     if (!['donor', 'rescuer'].contains(mode)) {
