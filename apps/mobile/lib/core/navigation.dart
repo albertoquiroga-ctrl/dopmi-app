@@ -79,14 +79,25 @@ class DopmiNavigationHost extends InheritedWidget {
   const DopmiNavigationHost({
     super.key,
     required this.shell,
+    required this.routeIsCurrent,
     required super.child,
   });
   final StatefulNavigationShell shell;
+  final bool routeIsCurrent;
+
+  // A banner can push Store onto the current branch's navigator. The tab
+  // opens the Store branch directly. Identify the navigator that is onstage.
+  bool containsActiveNavigator(BuildContext context) =>
+      shell.route.branches[shell.currentIndex].navigatorKey.currentState ==
+      Navigator.maybeOf(context);
+
+  static DopmiNavigationHost? maybeOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<DopmiNavigationHost>();
   static StatefulNavigationShell? of(BuildContext context) =>
-      context.dependOnInheritedWidgetOfExactType<DopmiNavigationHost>()?.shell;
+      maybeOf(context)?.shell;
   @override
   bool updateShouldNotify(DopmiNavigationHost oldWidget) =>
-      shell != oldWidget.shell;
+      shell != oldWidget.shell || routeIsCurrent != oldWidget.routeIsCurrent;
 }
 
 /// Same component is used in the real shell and in visual acceptance captures.

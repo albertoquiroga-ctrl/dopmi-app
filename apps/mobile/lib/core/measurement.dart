@@ -26,11 +26,13 @@ class FirebaseProductAnalytics implements ProductAnalytics {
   FirebaseProductAnalytics(this.analytics);
   final FirebaseAnalytics analytics;
   int _collectionRevision = 0;
+  static const storeCatalogViewed = 'store_catalog_viewed';
   static const amazonStoreOutbound = 'store_amazon_outbound';
   static const adopterFirstManualMessage = 'adopter_first_manual_message';
   static const adopterFirstReply = 'adopter_first_reply';
   static final _catalogAsin = RegExp(r'^[A-Z0-9]{10}$');
   static const allowed = {
+    storeCatalogViewed,
     'sign_up_completed',
     'contact_started',
     'adoption_contact_created',
