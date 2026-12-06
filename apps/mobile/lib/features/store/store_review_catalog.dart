@@ -3,6 +3,39 @@ import 'store_repository.dart';
 // Presentations documented in Mexican product sheets, for internal review.
 final storeReviewProducts = <StoreProduct>[
   ..._family(
+    id: 'campi-canpro-max',
+    brand: 'Campi',
+    name: 'CanPro MAX Adulto',
+    species: 'dog',
+    age: 'adult',
+    sizes: ['small', 'medium', 'large'],
+    recipes: [
+      (null, [20]),
+    ],
+  ),
+  ..._family(
+    id: 'purina-mainstay',
+    brand: 'Purina Mainstay',
+    name: 'Adulto',
+    species: 'dog',
+    age: 'adult',
+    sizes: ['small', 'medium', 'large'],
+    recipes: [
+      ('Carne', [15]),
+    ],
+  ),
+  ..._family(
+    id: 'apawpacho-adult',
+    brand: 'Apawpacho',
+    name: 'Adulto razas medianas y grandes',
+    species: 'dog',
+    age: 'adult',
+    sizes: ['medium', 'large'],
+    recipes: [
+      (null, [15]),
+    ],
+  ),
+  ..._family(
     id: 'pedigree-mini',
     brand: 'Pedigree',
     name: 'Adulto razas pequeñas',
@@ -166,7 +199,7 @@ final storeReviewProducts = <StoreProduct>[
     age: 'adult',
     sizes: ['small', 'medium', 'large'],
     recipes: [
-      ('Res y pollo', [2, 4, 10]),
+      ('Res y pollo', [2, 4, 10, 18]),
     ],
   ),
   ..._family(
