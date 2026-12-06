@@ -7,10 +7,14 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 /// External OAuth has no immediate authenticated response at the access form.
 /// Remember only the request to offer Settings; it never authorizes collection.
 class ExternalAccessReview extends ValueNotifier<String?> {
-  ExternalAccessReview(this.preferences, String namespace)
-    : key = 'dopmi.$namespace.externalAccessReview',
-      super(null);
+  ExternalAccessReview(
+    this.preferences,
+    String namespace, {
+    this.onEmailConfirmationLink,
+  }) : key = 'dopmi.$namespace.externalAccessReview',
+       super(null);
   final SharedPreferences preferences;
+  final Future<void> Function(String actor)? onEmailConfirmationLink;
   final String key;
   StreamSubscription<AuthState>? _subscription;
   Timer? _expiry;
@@ -27,36 +31,32 @@ class ExternalAccessReview extends ValueNotifier<String?> {
   }
 
   void onAuthCallback(GoTrueClient auth) {
-    String? marker;
-    try {
-      marker = preferences.getString(key);
-    } catch (_) {
-      return;
-    }
-    if (marker == null) return;
-    final parts = marker.split(':');
-    if (parts.length != 2) return;
-    final issued = int.tryParse(parts.last);
-    final age = DateTime.now().millisecondsSinceEpoch - (issued ?? 0);
-    if (age < 0 || age > const Duration(minutes: 15).inMilliseconds) return;
-    unawaited(
-      Future.sync(() => preferences.remove(key))
-          .then<void>((_) {})
-          .catchError((Object _) {}),
-    );
+    final provider = _takeOAuthProvider();
+    if (provider == null && onEmailConfirmationLink == null) return;
+    final previousToken = auth.currentSession?.accessToken;
     _stopListening();
     _subscription = auth.onAuthStateChange.listen(
       (event) {
         if (event.event == AuthChangeEvent.initialSession ||
-            event.event == AuthChangeEvent.tokenRefreshed) {
+            event.event == AuthChangeEvent.tokenRefreshed ||
+            (event.event == AuthChangeEvent.signedIn &&
+                event.session?.accessToken == previousToken)) {
           return;
         }
         _stopListening();
         final user = event.session?.user;
-        if (event.event == AuthChangeEvent.signedIn &&
-            user?.emailConfirmedAt != null &&
-            user?.appMetadata['provider'] == parts.first) {
-          value = user!.id;
+        if (event.event != AuthChangeEvent.signedIn ||
+            user == null ||
+            user.emailConfirmedAt == null) {
+          return;
+        }
+        final sessionProvider = user.appMetadata['provider'];
+        if (provider != null && sessionProvider == provider) {
+          value = user.id;
+        } else if (sessionProvider == 'email') {
+          unawaited(
+            onEmailConfirmationLink?.call(user.id).catchError((Object _) {}),
+          );
         }
       },
       onError: (Object _) {
@@ -64,6 +64,25 @@ class ExternalAccessReview extends ValueNotifier<String?> {
       },
     );
     _expiry = Timer(const Duration(seconds: 45), _stopListening);
+  }
+
+  String? _takeOAuthProvider() {
+    try {
+      final parts = preferences.getString(key)?.split(':');
+      if (parts == null || parts.length != 2) return null;
+      final issued = int.tryParse(parts.last);
+      if (issued == null) return null;
+      final age = DateTime.now().millisecondsSinceEpoch - issued;
+      if (age < 0 || age > const Duration(minutes: 15).inMilliseconds) {
+        return null;
+      }
+      unawaited(
+        preferences.remove(key).then<void>((_) {}).catchError((Object _) {}),
+      );
+      return parts.first;
+    } catch (_) {
+      return null;
+    }
   }
 
   void _stopListening() {

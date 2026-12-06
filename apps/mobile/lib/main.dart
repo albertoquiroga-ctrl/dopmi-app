@@ -135,6 +135,12 @@ class _BootstrapState extends State<Bootstrap> with WidgetsBindingObserver {
     final externalReview = externalAccess = ExternalAccessReview(
       preferences,
       namespace,
+      onEmailConfirmationLink: (actor) async {
+        final identity = (await connection).identity;
+        if (mounted && identity is SupabaseIdentityRepository) {
+          await identity.confirmEmailSignupLink(actor);
+        }
+      },
     );
     final acquisitionDiagnostics = config.environment == 'test';
     final acquisition = AndroidRescuerAcquisition(

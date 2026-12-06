@@ -109,6 +109,9 @@ class Profile {
   final String? termsVersion;
   final String? privacyVersion;
   final bool adultConfirmed;
+
+  bool get needsFirstLegalAcceptance =>
+      termsVersion == null || termsVersion == developmentTermsVersion;
 }
 
 abstract class IdentityRepository {
@@ -187,6 +190,8 @@ class SupabaseIdentityRepository implements IdentityRepository {
   Completer<void>? _accessInProgress;
   bool? pendingAccessAnalytics(String actor) =>
       _accessChoices.pendingChoice(actor);
+  String _emailSignupKey(String actor) =>
+      'dopmi.${Uri.parse(config.url).host}.$actor.pendingEmailSignup';
   bool _oauthBusy = false;
   final SupabaseClient client;
   final AppConfig config;
@@ -316,6 +321,11 @@ class SupabaseIdentityRepository implements IdentityRepository {
           // No account preference is written before verification. Only that
           // signup's returned UUID can consume this choice on this device.
           await _accessChoices.remember(actor, analytics);
+          try {
+            await preferences.setBool(_emailSignupKey(actor), true);
+          } catch (_) {
+            // A missing measurement marker never interrupts registration.
+          }
         }
         return;
       }
@@ -341,7 +351,13 @@ class SupabaseIdentityRepository implements IdentityRepository {
             .setHeader('Authorization', 'Bearer ${session.accessToken}');
       }
       if (!_confirmedSession(actor)) return;
-      unawaited(_reconcileAccess(actor));
+      unawaited(
+        _reconcileAccess(
+          actor,
+          signup:
+              emailSignup || (needsLegal && profile.needsFirstLegalAcceptance),
+        ),
+      );
     } finally {
       _accessInProgress = null;
       progress.complete();
@@ -370,6 +386,23 @@ class SupabaseIdentityRepository implements IdentityRepository {
     }
   }
 
+  /// Called only for a fresh, verified email sign-in from a callback URL.
+  /// A restored session or an ordinary login is not a registration receipt.
+  Future<void> confirmEmailSignupLink(String actor) async {
+    if (!_confirmedSession(actor) || !await _consumeEmailSignup(actor)) return;
+    if (_confirmedSession(actor)) await _reconcileAccess(actor, signup: true);
+  }
+
+  Future<bool> _consumeEmailSignup(String actor) async {
+    try {
+      final key = _emailSignupKey(actor);
+      if (preferences.getBool(key) != true) return false;
+      return await preferences.remove(key);
+    } catch (_) {
+      return false;
+    }
+  }
+
   @override
   Future<void> resendConfirmation(String email) async {
     await client.auth.resend(
@@ -395,7 +428,10 @@ class SupabaseIdentityRepository implements IdentityRepository {
         actor != null &&
         response.session?.user.id == actor &&
         _confirmedSession(actor)) {
-      unawaited(_reconcileAccess(actor, signup: true));
+      await _consumeEmailSignup(actor);
+      if (_confirmedSession(actor)) {
+        unawaited(_reconcileAccess(actor, signup: true));
+      }
     }
     return actor;
   }
