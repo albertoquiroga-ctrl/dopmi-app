@@ -412,12 +412,61 @@ void main() {
   });
 
   testWidgets(
+    'adoption support requires a fresh choice after changing reason',
+    (tester) async {
+      final rescue = OwnedCasesRepository([ownedItem('Luna')]);
+      await mount(tester, rescue);
+      await tapVisible(tester, find.byTooltip('Cerrar caso'));
+      final confirm = find.widgetWithText(FilledButton, 'Confirmar cierre');
+      expect(tester.widget<FilledButton>(confirm).onPressed, isNull);
+      bool isSelected(String label) {
+        final choice = find.ancestor(
+          of: find.widgetWithText(TextButton, label),
+          matching: find.byWidgetPredicate(
+            (widget) =>
+                widget is Semantics && widget.properties.selected != null,
+          ),
+        );
+        return tester.widget<Semantics>(choice).properties.selected!;
+      }
+
+      expect(isSelected('Sí'), isFalse);
+      expect(isSelected('No'), isFalse);
+      await tapVisible(tester, find.text('Sí').last);
+      expect(isSelected('Sí'), isTrue);
+      expect(isSelected('No'), isFalse);
+      expect(tester.widget<FilledButton>(confirm).onPressed, isNotNull);
+      await tapVisible(
+        tester,
+        find.byKey(const ValueKey('owned-close-reason')),
+      );
+      await tapVisible(tester, find.text('Otro motivo').last);
+      expect(find.text('¿Se adoptó con apoyo de Dopmi?'), findsNothing);
+      expect(tester.widget<FilledButton>(confirm).onPressed, isNotNull);
+      await tapVisible(
+        tester,
+        find.byKey(const ValueKey('owned-close-reason')),
+      );
+      await tapVisible(tester, find.text('Ya fue adoptado').last);
+      expect(tester.widget<FilledButton>(confirm).onPressed, isNull);
+      expect(rescue.closed, isEmpty);
+      await tapVisible(tester, find.text('Sí').last);
+      await tapVisible(tester, confirm);
+      expect(rescue.closed.single['support'], isTrue);
+      expect(rescue.closed.single['reason'], 'adopted');
+    },
+  );
+
+  testWidgets(
     'adoption close waits, is single-flight and persists Dopmi support metadata',
     (tester) async {
       final rescue = OwnedCasesRepository([ownedItem('Luna')])
         ..pending = Completer<void>();
       await mount(tester, rescue);
       await tapVisible(tester, find.byTooltip('Cerrar caso'));
+      final confirm = find.widgetWithText(FilledButton, 'Confirmar cierre');
+      expect(tester.widget<FilledButton>(confirm).onPressed, isNull);
+      expect(rescue.closed, isEmpty);
       await tapVisible(tester, find.text('No').last);
       await tester.tap(find.widgetWithText(FilledButton, 'Confirmar cierre'));
       await tester.pump();

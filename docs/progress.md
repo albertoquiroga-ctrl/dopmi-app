@@ -11031,3 +11031,7 @@ matriz en parity-current-review.md y capturas privadas en
 El primer mensaje manual se cuenta por interesado. La primera respuesta a un mensaje humano del rescatista se cuenta por conversación. Texto y foto usan la misma confirmación del servidor. Una respuesta puede cumplir las dos condiciones en el mismo envío. Analítica de uso gobierna estos eventos y el cliente los envía sin el contenido del mensaje ni identificadores del chat.
 
 El recorrido del Samsung y el criterio de atribución están en [la ficha de verificación](https://github.com/albertoquiroga-ctrl/dopmi-operaciones/issues/3). La prueba compara la fuente, el medio y la campaña del primer usuario entre la primera apertura, el primer envío y la respuesta después del reinicio. La recepción en Firebase y la atribución se verifican por separado. La versión 458 precede a esta corrección.
+
+## 5 de diciembre de 2026 — Atribución declarada al cerrar una adopción
+
+Al cerrar un caso por «Ya fue adoptado», la persona elige si Dopmi ayudó antes de confirmar. El formulario vuelve a pedir esa elección si cambia a «Otro motivo» y regresa. La misma operación conserva las respuestas anteriores y registra «Otro motivo» sin una respuesta de atribución. El cambio y su verificación se siguen en [la ficha de cierre de adopción](https://github.com/albertoquiroga-ctrl/dopmi-operaciones/issues/12).
