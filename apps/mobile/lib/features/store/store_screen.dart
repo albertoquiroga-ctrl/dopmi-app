@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -6,6 +8,7 @@ import '../../core/design_tokens.dart';
 import '../../core/donor_canvas.dart';
 import '../../core/donor_notification_button.dart';
 import '../../core/measurement.dart';
+import '../../core/navigation.dart';
 import '../../core/warm_filter_dialog.dart';
 import 'store_kit_item.dart';
 import 'store_repository.dart';
@@ -41,6 +44,15 @@ class StoreEntry extends ConsumerWidget {
   }
 }
 
+MeasurementController? _readStoreMeasurement(WidgetRef ref) {
+  try {
+    return ref.read(measurementControllerProvider);
+  } catch (_) {
+    // Measurement is optional; the Store remains usable without its controller.
+    return null;
+  }
+}
+
 class StoreScreen extends ConsumerStatefulWidget {
   const StoreScreen({super.key, this.navigation});
   final Widget? navigation;
@@ -50,16 +62,55 @@ class StoreScreen extends ConsumerStatefulWidget {
 
 class _StoreScreenState extends ConsumerState<StoreScreen> {
   String? selectionScope;
+  String? viewedBy;
   _StoreSelection selection = _StoreSelection();
+
+  void observeCatalog(String? actor, StoreCatalog catalog) {
+    if (actor == null ||
+        actor == viewedBy ||
+        catalog.preview ||
+        !catalog.amazonProductLinks ||
+        (catalog.products.isEmpty && catalog.kitItems.isEmpty) ||
+        ModalRoute.isCurrentOf(context) != true ||
+        WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) {
+      return;
+    }
+    // A refresh, filter change or product sheet belongs to the same visit.
+    viewedBy = actor;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted ||
+          viewedBy != actor ||
+          ref.read(storeRepositoryProvider).userId != actor ||
+          ModalRoute.isCurrentOf(context) != true) {
+        return;
+      }
+      final measurement = _readStoreMeasurement(ref);
+      if (measurement != null &&
+          measurement.ownerId == actor &&
+          measurement.analyticsConsentCurrent) {
+        unawaited(
+          measurement.event(FirebaseProductAnalytics.storeCatalogViewed),
+        );
+      }
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final actor = ref.watch(storeActorProvider).asData?.value;
     final catalog = ref.watch(storeCatalogProvider);
     final resolved = catalog.asData?.value;
+    final repositoryActor = ref.watch(storeRepositoryProvider).userId;
     final actorCurrent =
         resolved != null &&
         ref.watch(storeActorProvider).hasValue &&
-        ref.watch(storeRepositoryProvider).userId == actor;
+        repositoryActor == actor;
+    final shell = DopmiNavigationHost.of(context);
+    final active =
+        shell == null || shell.currentIndex == storeDestination.branch;
+    if (!active || repositoryActor != viewedBy) {
+      viewedBy = null;
+    }
     if (resolved != null) {
       final scope = '$actor:${resolved.preview}';
       if (selectionScope != scope) {
@@ -138,22 +189,26 @@ class _StoreScreenState extends ConsumerState<StoreScreen> {
                       ),
                     ),
                   ),
-                  data: (value) => value.enabled && actorCurrent
-                      ? _StoreContent(
-                          key: ValueKey('$actor:${value.preview}'),
-                          catalog: value,
-                          actor: actor,
-                          selection: selection,
-                        )
-                      : const Center(
-                          child: Padding(
-                            padding: EdgeInsets.all(24),
-                            child: Text(
-                              'La Tienda Dopmi todavía no está disponible.',
-                              textAlign: TextAlign.center,
-                            ),
-                          ),
+                  data: (value) {
+                    if (value.enabled && actorCurrent) {
+                      if (active) observeCatalog(actor, value);
+                      return _StoreContent(
+                        key: ValueKey('$actor:${value.preview}'),
+                        catalog: value,
+                        actor: actor,
+                        selection: selection,
+                      );
+                    }
+                    return const Center(
+                      child: Padding(
+                        padding: EdgeInsets.all(24),
+                        child: Text(
+                          'La Tienda Dopmi todavía no está disponible.',
+                          textAlign: TextAlign.center,
                         ),
+                      ),
+                    );
+                  },
                 ),
               ),
             ],
@@ -300,7 +355,7 @@ class _StoreContentState extends ConsumerState<_StoreContent> {
         }
       }
       final measurement = catalog.amazonProductLinks && !catalog.preview
-          ? _readStoreMeasurement()
+          ? _readStoreMeasurement(ref)
           : null;
       final recordOutbound = measurement?.prepareAmazonStoreOutbound(actor);
       final repository = ref.read(storeRepositoryProvider);
@@ -316,7 +371,7 @@ class _StoreContentState extends ConsumerState<_StoreContent> {
       if (recordOutbound != null &&
           mounted &&
           repository.userId == actor &&
-          identical(_readStoreMeasurement(), measurement)) {
+          identical(_readStoreMeasurement(ref), measurement)) {
         final asin = StoreReviewAmazonListing.asinForProductUri(link);
         if (asin != null) recordOutbound(asin);
       }
@@ -334,15 +389,6 @@ class _StoreContentState extends ConsumerState<_StoreContent> {
       }
     } finally {
       if (mounted) setState(() => opening = null);
-    }
-  }
-
-  MeasurementController? _readStoreMeasurement() {
-    try {
-      return ref.read(measurementControllerProvider);
-    } catch (_) {
-      // Optional analytics must never prevent opening the merchant.
-      return null;
     }
   }
 

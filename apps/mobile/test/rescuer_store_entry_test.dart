@@ -1,6 +1,7 @@
 import 'package:dopmi_mobile/app.dart';
 import 'package:dopmi_mobile/core/config.dart';
 import 'package:dopmi_mobile/core/config/adoption_only_build.dart';
+import 'package:dopmi_mobile/core/measurement.dart';
 import 'package:dopmi_mobile/core/navigation.dart';
 import 'package:dopmi_mobile/features/adoption/community_repository.dart';
 import 'package:dopmi_mobile/features/identity/experience_controller.dart';
@@ -20,6 +21,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'community_test.dart' show FakeCommunity;
 import 'fake_identity_repository.dart';
+import 'measurement_test.dart' show AnalyticsSpy, DiagnosticsSpy;
 import 'rescue_test.dart' show FakeRescue;
 import 'rescuer_home_screen_test.dart' show HomeRescue;
 import 'store_screen_test.dart' show StoreFake;
@@ -29,6 +31,7 @@ const _copy = 'Explora alimento para perros y gatos.';
 Future<ProviderContainer> startRescuerStore(
   WidgetTester tester, {
   StoreRepository? store,
+  AnalyticsSpy? analytics,
   RescueRepository? rescue,
   bool mismatchedActor = false,
   bool large = false,
@@ -63,9 +66,21 @@ Future<ProviderContainer> startRescuerStore(
       privacyVersion: legal.privacy,
       adultConfirmed: false,
     );
+  final measurement = analytics == null
+      ? null
+      : await tester.runAsync(
+          () async => MeasurementController(
+            await SharedPreferences.getInstance(),
+            'store-visit',
+            analytics,
+            DiagnosticsSpy(),
+          ),
+        );
   final container = ProviderContainer(
     overrides: [
       identityRepositoryProvider.overrideWithValue(identity),
+      if (measurement != null)
+        measurementControllerProvider.overrideWith((_) => measurement),
       communityRepositoryProvider.overrideWithValue(FakeCommunity()),
       rescueRepositoryProvider.overrideWithValue(rescue ?? FakeRescue()),
       storeRepositoryProvider.overrideWithValue(repository),
@@ -132,8 +147,10 @@ void main() {
       tester,
     ) async {
       final opened = <Uri>[];
+      final analytics = AnalyticsSpy();
       final container = await startRescuerStore(
         tester,
+        analytics: analytics,
         rescuer: rescuer,
         store: StoreReviewRepository(
           currentUser: () => 'one',
@@ -145,6 +162,21 @@ void main() {
           return true;
         },
       );
+      final measurement = container.read(measurementControllerProvider)!;
+      await tester.runAsync(() async {
+        await measurement.owner('one');
+        await measurement.setAnalytics(true);
+      });
+      await tester.pumpAndSettle();
+      int views() => analytics.events
+          .where(
+            (event) => event == FirebaseProductAnalytics.storeCatalogViewed,
+          )
+          .length;
+      expect(
+        views(),
+        0,
+      ); // The rescuer banner and donor tab are not catalog visits.
       if (rescuer) {
         await openRescuerStore(tester);
       } else {
@@ -152,6 +184,23 @@ void main() {
         await tester.pumpAndSettle();
       }
       expect(container.read(routerProvider).state.uri.path, '/store');
+      expect(views(), 1);
+      container.invalidate(storeCatalogProvider);
+      await tester.pumpAndSettle();
+      expect(views(), 1);
+      final router = container.read(routerProvider);
+      router.go(rescuer ? '/rescuer' : '/profile');
+      await tester.pumpAndSettle();
+      container.invalidate(storeCatalogProvider);
+      await tester.pumpAndSettle();
+      expect(views(), 1);
+      if (rescuer) {
+        await openRescuerStore(tester);
+      } else {
+        await tester.tap(find.bySemanticsLabel('Tienda'));
+        await tester.pumpAndSettle();
+      }
+      expect(views(), 2);
       expect(
         container.read(experienceProvider).value,
         rescuer ? AccountExperience.rescuer : AccountExperience.donor,
@@ -187,6 +236,7 @@ void main() {
       await tester.ensureVisible(continueToAmazon);
       await tester.tap(continueToAmazon);
       await tester.pumpAndSettle();
+      expect(views(), 2);
       expect(opened.single.path, '/dp/$asin');
       expect(
         opened.single.toString(),

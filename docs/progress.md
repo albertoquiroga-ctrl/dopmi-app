@@ -1,3 +1,9 @@
+## 5/dic/2026 — Denominador consentido de Tienda
+
+Afiliados pidió medir cuántas personas ven el catálogo para interpretar las salidas hacia Amazon. Se preparó `store_catalog_viewed` sin parámetros con la preferencia de Analítica vigente. Corresponde a la presentación del catálogo comercial cargado, en Adoptante o Rescatista. El banner, la vista previa, los filtros, las fichas de detalle, las recargas y la pestaña en segundo plano quedan fuera. Regresar a la pestaña inicia otra visita. Para la tasa de personas expuestas se comparan usuarios distintos con salida y vista en la misma cohorte, versión, plataforma y ventana completa; se excluye QA. Los pedidos y comisiones se leen de Amazon Afiliados.
+
+Base de integración 92174a6f; [ficha con SHA, CI, QA y distribución](https://github.com/albertoquiroga-ctrl/dopmi-operaciones/issues/11). Esta medición se prepara para la integración posterior al candidato de consentimiento de acceso. La recepción en GA4 y el inicio de cobertura se registran por plataforma cuando estén disponibles.
+
 ## 11/11/2026 CDMX — Fotos de referencia para Tienda TEST
 
 El titular prefiere fotos oficiales de Amazon. Afiliados México muestra las

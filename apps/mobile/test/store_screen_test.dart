@@ -244,13 +244,13 @@ void main() {
       expect(affiliateHeading, findsOneWidget);
       expect(affiliateNotice, findsOneWidget);
       expect(opened, isEmpty);
-      expect(analytics.events, isEmpty);
+      expect(analytics.events, [FirebaseProductAnalytics.storeCatalogViewed]);
       await tester.tap(find.text('Seguir en DopMi'));
       await tester.pumpAndSettle();
       expect(handoff, findsNothing);
       expect(collar, findsOneWidget);
       expect(opened, isEmpty);
-      expect(analytics.events, isEmpty);
+      expect(analytics.events, [FirebaseProductAnalytics.storeCatalogViewed]);
       await tester.tap(collar);
       await tester.pumpAndSettle();
       final openAmazon = find.text('Ir a Amazon México');
@@ -263,8 +263,14 @@ void main() {
           .listing;
       expect(opened.single.path, '/dp/B0D8LZRS6H');
       expect(opened.single.toString(), collarListing.productUrl);
-      expect(analytics.events, [FirebaseProductAnalytics.amazonStoreOutbound]);
-      expect(analytics.eventParameters.single, {'asin': collarListing.asin});
+      expect(analytics.events, [
+        FirebaseProductAnalytics.storeCatalogViewed,
+        FirebaseProductAnalytics.amazonStoreOutbound,
+      ]);
+      expect(analytics.eventParameters, [
+        null,
+        {'asin': collarListing.asin},
+      ]);
       await tester.tap(collar);
       await tester.pumpAndSettle();
       expect(handoff, findsOneWidget);
@@ -274,7 +280,7 @@ void main() {
       expect(handoff, findsNothing);
       expect(find.byKey(const ValueKey('store-kit-screen')), findsNothing);
       expect(opened, hasLength(1));
-      expect(analytics.events, hasLength(1));
+      expect(analytics.events, hasLength(2));
       expect(tester.takeException(), isNull);
     },
   );
@@ -390,12 +396,16 @@ void main() {
     if (mode.launchSucceeds) {
       expect(find.textContaining('No pudimos abrir el comercio'), findsNothing);
     }
-    if (preview || consent != true || !mode.launchSucceeds) {
-      expect(analytics.events, isEmpty);
-    } else {
-      expect(analytics.events, [FirebaseProductAnalytics.amazonStoreOutbound]);
-      expect(analytics.eventParameters.single, {'asin': listing.asin});
-    }
+    final measured = !preview && consent == true;
+    expect(analytics.events, [
+      if (measured) FirebaseProductAnalytics.storeCatalogViewed,
+      if (measured && mode.launchSucceeds)
+        FirebaseProductAnalytics.amazonStoreOutbound,
+    ]);
+    expect(analytics.eventParameters, [
+      if (measured) null,
+      if (measured && mode.launchSucceeds) {'asin': listing.asin},
+    ]);
   }, variant: amazonStoreModes);
 
   test('variant matching combines flavor, presentation and breed size', () {
