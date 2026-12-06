@@ -100,12 +100,13 @@ class _StoreScreenState extends ConsumerState<StoreScreen> {
 
     // Listen for restoration of the current account's existing preference.
     // A visible visit with a resolved OFF preference is consumed without sending.
-    final MeasurementController? measurement;
+    final MeasurementController? restored;
     try {
-      measurement = ref.watch(measurementControllerProvider);
+      restored = ref.watch(measurementControllerProvider);
     } catch (_) {
       return;
     }
+    final measurement = restored;
     if (measurement == null || measurement.ownerId != actor) return;
     final consent = measurement.analyticsConsentCurrent;
     final revision = measurement.analyticsRevision;
