@@ -224,8 +224,11 @@ final routerProvider = Provider<GoRouter>((ref) {
                 BasicInfoScreen(key: ValueKey(identity.identity?.id)),
           ),
           StatefulShellRoute.indexedStack(
-            builder: (_, _, shell) =>
-                DopmiNavigationHost(shell: shell, child: shell),
+            builder: (context, _, shell) => DopmiNavigationHost(
+              shell: shell,
+              routeIsCurrent: ModalRoute.isCurrentOf(context) == true,
+              child: shell,
+            ),
             branches: [
               StatefulShellBranch(
                 routes: [

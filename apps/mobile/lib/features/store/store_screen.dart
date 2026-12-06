@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -6,6 +8,7 @@ import '../../core/design_tokens.dart';
 import '../../core/donor_canvas.dart';
 import '../../core/donor_notification_button.dart';
 import '../../core/measurement.dart';
+import '../../core/navigation.dart';
 import '../../core/warm_filter_dialog.dart';
 import 'store_kit_item.dart';
 import 'store_repository.dart';
@@ -41,6 +44,15 @@ class StoreEntry extends ConsumerWidget {
   }
 }
 
+MeasurementController? _readStoreMeasurement(WidgetRef ref) {
+  try {
+    return ref.read(measurementControllerProvider);
+  } catch (_) {
+    // Measurement is optional; the Store remains usable without its controller.
+    return null;
+  }
+}
+
 class StoreScreen extends ConsumerStatefulWidget {
   const StoreScreen({super.key, this.navigation});
   final Widget? navigation;
@@ -50,16 +62,88 @@ class StoreScreen extends ConsumerStatefulWidget {
 
 class _StoreScreenState extends ConsumerState<StoreScreen> {
   String? selectionScope;
+  String? viewedBy;
   _StoreSelection selection = _StoreSelection();
+
+  late final AppLifecycleListener lifecycle;
+
+  @override
+  void initState() {
+    super.initState();
+    lifecycle = AppLifecycleListener(onResume: () => setState(() {}));
+  }
+
+  @override
+  void dispose() {
+    lifecycle.dispose();
+    super.dispose();
+  }
+
+  bool get catalogVisible {
+    final host = DopmiNavigationHost.maybeOf(context);
+    return (host == null ||
+            (host.containsActiveNavigator(context) && host.routeIsCurrent)) &&
+        ModalRoute.isCurrentOf(context) == true &&
+        WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed;
+  }
+
+  void observeCatalog(String? actor, StoreCatalog catalog) {
+    if (actor == null ||
+        actor == viewedBy ||
+        catalog.preview ||
+        !catalog.amazonProductLinks ||
+        (catalog.products.isEmpty && catalog.kitItems.isEmpty) ||
+        !catalogVisible) {
+      return;
+    }
+
+    // Listen for restoration of the current account's existing preference.
+    // A visible visit with a resolved OFF preference is consumed without sending.
+    final MeasurementController? restored;
+    try {
+      restored = ref.watch(measurementControllerProvider);
+    } catch (_) {
+      return;
+    }
+    final measurement = restored;
+    if (measurement == null || measurement.ownerId != actor) return;
+    final consent = measurement.analyticsConsentCurrent;
+    final revision = measurement.analyticsRevision;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted ||
+          viewedBy == actor ||
+          !catalogVisible ||
+          ref.read(storeRepositoryProvider).userId != actor ||
+          !identical(ref.read(storeCatalogProvider).asData?.value, catalog)) {
+        return;
+      }
+      if (measurement.ownerId != actor) return;
+      viewedBy = actor;
+      if (consent &&
+          measurement.analyticsConsentCurrent &&
+          measurement.analyticsRevision == revision) {
+        unawaited(
+          measurement.event(FirebaseProductAnalytics.storeCatalogViewed),
+        );
+      }
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
-    final actor = ref.watch(storeActorProvider).asData?.value;
+    final actorState = ref.watch(storeActorProvider);
+    final actor = actorState.asData?.value;
     final catalog = ref.watch(storeCatalogProvider);
     final resolved = catalog.asData?.value;
     final actorCurrent =
         resolved != null &&
-        ref.watch(storeActorProvider).hasValue &&
+        actorState.hasValue &&
         ref.watch(storeRepositoryProvider).userId == actor;
+    final host = DopmiNavigationHost.maybeOf(context);
+    if ((host != null && !host.containsActiveNavigator(context)) ||
+        (actorState.hasValue && actor != viewedBy)) {
+      viewedBy = null;
+    }
     if (resolved != null) {
       final scope = '$actor:${resolved.preview}';
       if (selectionScope != scope) {
@@ -138,22 +222,26 @@ class _StoreScreenState extends ConsumerState<StoreScreen> {
                       ),
                     ),
                   ),
-                  data: (value) => value.enabled && actorCurrent
-                      ? _StoreContent(
-                          key: ValueKey('$actor:${value.preview}'),
-                          catalog: value,
-                          actor: actor,
-                          selection: selection,
-                        )
-                      : const Center(
-                          child: Padding(
-                            padding: EdgeInsets.all(24),
-                            child: Text(
-                              'La Tienda Dopmi todavía no está disponible.',
-                              textAlign: TextAlign.center,
-                            ),
-                          ),
+                  data: (value) {
+                    if (value.enabled && actorCurrent) {
+                      observeCatalog(actor, value);
+                      return _StoreContent(
+                        key: ValueKey('$actor:${value.preview}'),
+                        catalog: value,
+                        actor: actor,
+                        selection: selection,
+                      );
+                    }
+                    return const Center(
+                      child: Padding(
+                        padding: EdgeInsets.all(24),
+                        child: Text(
+                          'La Tienda Dopmi todavía no está disponible.',
+                          textAlign: TextAlign.center,
                         ),
+                      ),
+                    );
+                  },
                 ),
               ),
             ],
@@ -300,7 +388,7 @@ class _StoreContentState extends ConsumerState<_StoreContent> {
         }
       }
       final measurement = catalog.amazonProductLinks && !catalog.preview
-          ? _readStoreMeasurement()
+          ? _readStoreMeasurement(ref)
           : null;
       final recordOutbound = measurement?.prepareAmazonStoreOutbound(actor);
       final repository = ref.read(storeRepositoryProvider);
@@ -316,7 +404,7 @@ class _StoreContentState extends ConsumerState<_StoreContent> {
       if (recordOutbound != null &&
           mounted &&
           repository.userId == actor &&
-          identical(_readStoreMeasurement(), measurement)) {
+          identical(_readStoreMeasurement(ref), measurement)) {
         final asin = StoreReviewAmazonListing.asinForProductUri(link);
         if (asin != null) recordOutbound(asin);
       }
@@ -334,15 +422,6 @@ class _StoreContentState extends ConsumerState<_StoreContent> {
       }
     } finally {
       if (mounted) setState(() => opening = null);
-    }
-  }
-
-  MeasurementController? _readStoreMeasurement() {
-    try {
-      return ref.read(measurementControllerProvider);
-    } catch (_) {
-      // Optional analytics must never prevent opening the merchant.
-      return null;
     }
   }
 

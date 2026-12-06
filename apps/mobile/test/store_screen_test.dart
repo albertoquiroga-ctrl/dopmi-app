@@ -159,6 +159,7 @@ void main() {
       tester.view.physicalSize = const Size(377, 852);
       addTearDown(tester.view.resetDevicePixelRatio);
       addTearDown(tester.view.resetPhysicalSize);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
       final opened = <Uri>[];
       final changes = StreamController<String?>.broadcast();
       addTearDown(() => unawaited(changes.close()));
@@ -244,13 +245,13 @@ void main() {
       expect(affiliateHeading, findsOneWidget);
       expect(affiliateNotice, findsOneWidget);
       expect(opened, isEmpty);
-      expect(analytics.events, isEmpty);
+      expect(analytics.events, [FirebaseProductAnalytics.storeCatalogViewed]);
       await tester.tap(find.text('Seguir en DopMi'));
       await tester.pumpAndSettle();
       expect(handoff, findsNothing);
       expect(collar, findsOneWidget);
       expect(opened, isEmpty);
-      expect(analytics.events, isEmpty);
+      expect(analytics.events, [FirebaseProductAnalytics.storeCatalogViewed]);
       await tester.tap(collar);
       await tester.pumpAndSettle();
       final openAmazon = find.text('Ir a Amazon México');
@@ -263,8 +264,14 @@ void main() {
           .listing;
       expect(opened.single.path, '/dp/B0D8LZRS6H');
       expect(opened.single.toString(), collarListing.productUrl);
-      expect(analytics.events, [FirebaseProductAnalytics.amazonStoreOutbound]);
-      expect(analytics.eventParameters.single, {'asin': collarListing.asin});
+      expect(analytics.events, [
+        FirebaseProductAnalytics.storeCatalogViewed,
+        FirebaseProductAnalytics.amazonStoreOutbound,
+      ]);
+      expect(analytics.eventParameters, [
+        null,
+        {'asin': collarListing.asin},
+      ]);
       await tester.tap(collar);
       await tester.pumpAndSettle();
       expect(handoff, findsOneWidget);
@@ -274,7 +281,7 @@ void main() {
       expect(handoff, findsNothing);
       expect(find.byKey(const ValueKey('store-kit-screen')), findsNothing);
       expect(opened, hasLength(1));
-      expect(analytics.events, hasLength(1));
+      expect(analytics.events, hasLength(2));
       expect(tester.takeException(), isNull);
     },
   );
@@ -282,6 +289,7 @@ void main() {
   testWidgets('Amazon Store sends the selected presentation to the launcher', (
     tester,
   ) async {
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     final mode = amazonStoreModes.currentValue!;
     final preview = mode.preview;
     final analytics = AnalyticsSpy();
@@ -390,13 +398,81 @@ void main() {
     if (mode.launchSucceeds) {
       expect(find.textContaining('No pudimos abrir el comercio'), findsNothing);
     }
-    if (preview || consent != true || !mode.launchSucceeds) {
-      expect(analytics.events, isEmpty);
-    } else {
-      expect(analytics.events, [FirebaseProductAnalytics.amazonStoreOutbound]);
-      expect(analytics.eventParameters.single, {'asin': listing.asin});
-    }
+    final measured = !preview && consent == true;
+    expect(analytics.events, [
+      if (measured) FirebaseProductAnalytics.storeCatalogViewed,
+      if (measured && mode.launchSucceeds)
+        FirebaseProductAnalytics.amazonStoreOutbound,
+    ]);
+    expect(analytics.eventParameters, [
+      if (measured) null,
+      if (measured && mode.launchSucceeds) {'asin': listing.asin},
+    ]);
   }, variant: amazonStoreModes);
+
+  testWidgets(
+    'restored ON accounts count when visible; a later opt-in never backfills an OFF visit',
+    (tester) async {
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      const actor = 'play-tester';
+      SharedPreferences.setMockInitialValues({
+        'dopmi.test.$actor.analytics': true,
+      });
+      final analytics = AnalyticsSpy();
+      final measurement = (await tester.runAsync(
+        () async => MeasurementController(
+          await SharedPreferences.getInstance(),
+          'test',
+          analytics,
+          DiagnosticsSpy(),
+        ),
+      ))!;
+      final repo = StoreReviewRepository(
+        currentUser: () => actor,
+        changes: const Stream.empty(),
+        preview: false,
+      );
+      final show = ValueNotifier(true);
+      addTearDown(show.dispose);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            storeRepositoryProvider.overrideWithValue(repo),
+            measurementControllerProvider.overrideWith((_) => measurement),
+            communityRepositoryProvider.overrideWithValue(FakeCommunity()),
+          ],
+          child: MaterialApp(
+            home: ValueListenableBuilder<bool>(
+              valueListenable: show,
+              builder: (_, value, _) =>
+                  value ? const StoreScreen() : const SizedBox(),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(analytics.events, isEmpty);
+      await tester.runAsync(() => measurement.owner(actor));
+      await tester.pumpAndSettle();
+      expect(analytics.events, [FirebaseProductAnalytics.storeCatalogViewed]);
+      show.value = false;
+      await tester.pumpAndSettle();
+      await tester.runAsync(() => measurement.setAnalytics(false));
+      show.value = true;
+      await tester.pumpAndSettle();
+      await tester.runAsync(() => measurement.setAnalytics(true));
+      await tester.pumpAndSettle();
+      expect(analytics.events, hasLength(1));
+      show.value = false;
+      await tester.pumpAndSettle();
+      show.value = true;
+      await tester.pumpAndSettle();
+      expect(analytics.events, [
+        FirebaseProductAnalytics.storeCatalogViewed,
+        FirebaseProductAnalytics.storeCatalogViewed,
+      ]);
+    },
+  );
 
   test('variant matching combines flavor, presentation and breed size', () {
     expect(
