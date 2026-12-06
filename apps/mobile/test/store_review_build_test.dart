@@ -94,7 +94,7 @@ void main() {
       for (final product in storeReviewProducts)
         product.id: storeReviewArtworkFor(product.id),
     };
-    expect(artworkById, hasLength(130));
+    expect(artworkById, hasLength(134));
     expect(artworkById.values, everyElement(isNotNull));
 
     Set<String> idsFor(StorePreviewArtworkKind kind) => artworkById.entries
@@ -108,8 +108,35 @@ void main() {
     expect(idsFor(StorePreviewArtworkKind.illustration), {
       'whiskas-adult-3-1500',
     });
-    expect(idsFor(StorePreviewArtworkKind.template), hasLength(110));
+    expect(idsFor(StorePreviewArtworkKind.template), hasLength(114));
     expect(storeReviewArtworkFor('unknown-review-product'), isNull);
+  });
+
+  test('bulk adult dog food resolves to its exact Amazon presentation', () async {
+    final repository = StoreReviewRepository(
+      currentUser: () => 'customer',
+      changes: const Stream.empty(),
+      preview: false,
+    );
+    final products = (await repository.catalog()).products;
+    const presentations = {
+      'Campi': (20.0, 'B0GP21TN2X'),
+      'Mainstay': (15.0, 'B01N0AFP1R'),
+      'Apawpacho': (15.0, 'B0F83WG68D'),
+      'Pedigree High Protein': (18.0, 'B09V3K7SKQ'),
+    };
+    for (final entry in presentations.entries) {
+      final (weight, asin) = entry.value;
+      final product = filterStoreProducts(
+        products,
+        species: 'dog',
+        age: 'adult',
+        query: entry.key,
+      ).singleWhere((product) => product.weightKg == weight);
+      final link = await repository.productLink(product.id);
+      expect(StoreReviewAmazonListing.asinForProductUri(link!), asin);
+      expect(link.queryParameters['tag'], 'dopmi0b-20');
+    }
   });
 
   test(
