@@ -84,6 +84,26 @@ class StoreReviewAmazonListing {
 // The key is the DopMi presentation ID. The image and ASIN come from the
 // same Amazon product page. Only these presentations appear in the app.
 const storeReviewAmazonListings = <String, StoreReviewAmazonListing>{
+  'campi-canpro-max-0-20000': StoreReviewAmazonListing(
+    'B0GP21TN2X',
+    'https://m.media-amazon.com/images/I/71LdxDbEXLL.jpg',
+    productUrl: 'https://www.amazon.com.mx/dp/B0GP21TN2X?&linkCode=ll2&tag=dopmi0b-20&linkId=e296b431c3c66167a7a6b978870090fa&ref_=as_li_ss_tl',
+  ),
+  'purina-mainstay-0-15000': StoreReviewAmazonListing(
+    'B01N0AFP1R',
+    'https://m.media-amazon.com/images/I/71jLGSLzuFL.jpg',
+    productUrl: 'https://www.amazon.com.mx/dp/B01N0AFP1R?&linkCode=ll2&tag=dopmi0b-20&linkId=cc953b9bddd9998f506b8e4a05a46fff&ref_=as_li_ss_tl',
+  ),
+  'apawpacho-adult-0-15000': StoreReviewAmazonListing(
+    'B0F83WG68D',
+    'https://m.media-amazon.com/images/I/612cyuPHn8L.jpg',
+    productUrl: 'https://www.amazon.com.mx/dp/B0F83WG68D?&linkCode=ll2&tag=dopmi0b-20&linkId=d5658f9e06be60375e9cc29b4148877a&ref_=as_li_ss_tl',
+  ),
+  'pedigree-high-protein-0-18000': StoreReviewAmazonListing(
+    'B09V3K7SKQ',
+    'https://m.media-amazon.com/images/I/61mO5ZrCSOL.jpg',
+    productUrl: 'https://www.amazon.com.mx/dp/B09V3K7SKQ?&linkCode=ll2&tag=dopmi0b-20&linkId=ba457b7f9f2aa0c1aa8045f9a5b7d7d8&ref_=as_li_ss_tl',
+  ),
   'cat-chow-adult-0-1500': StoreReviewAmazonListing(
     'B097XQQBDL',
     'https://m.media-amazon.com/images/I/71BqU5ScrQL._AC_SL1500_.jpg',
