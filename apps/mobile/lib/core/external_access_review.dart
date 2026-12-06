@@ -4,6 +4,8 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'signup_pkce_storage.dart';
+
 /// External OAuth has no immediate authenticated response at the access form.
 /// Remember only the request to offer Settings; it never authorizes collection.
 class ExternalAccessReview extends ValueNotifier<String?> {
@@ -11,9 +13,11 @@ class ExternalAccessReview extends ValueNotifier<String?> {
     this.preferences,
     String namespace, {
     this.onEmailConfirmationLink,
+    this.pkce,
   }) : key = 'dopmi.$namespace.externalAccessReview',
        super(null);
   final SharedPreferences preferences;
+  final SignupPkceStorage? pkce;
   final Future<void> Function(String actor)? onEmailConfirmationLink;
   final String key;
   StreamSubscription<AuthState>? _subscription;
@@ -34,6 +38,7 @@ class ExternalAccessReview extends ValueNotifier<String?> {
     final provider = _takeOAuthProvider();
     if (provider == null && onEmailConfirmationLink == null) return;
     final previousToken = auth.currentSession?.accessToken;
+    pkce?.observeCallback(unambiguous: _subscription == null);
     _stopListening();
     _subscription = auth.onAuthStateChange.listen(
       (event) {
@@ -43,6 +48,7 @@ class ExternalAccessReview extends ValueNotifier<String?> {
                 event.session?.accessToken == previousToken)) {
           return;
         }
+        final signup = pkce?.takeConfirmedSignup() == true;
         _stopListening();
         final user = event.session?.user;
         if (event.event != AuthChangeEvent.signedIn ||
@@ -53,7 +59,7 @@ class ExternalAccessReview extends ValueNotifier<String?> {
         final sessionProvider = user.appMetadata['provider'];
         if (provider != null && sessionProvider == provider) {
           value = user.id;
-        } else if (sessionProvider == 'email') {
+        } else if (signup && sessionProvider == 'email') {
           unawaited(
             onEmailConfirmationLink?.call(user.id).catchError((Object _) {}),
           );

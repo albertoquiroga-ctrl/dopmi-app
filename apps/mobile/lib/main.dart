@@ -19,6 +19,7 @@ import 'core/ios_cpp_link_capture.dart';
 import 'core/adoption_measurement_consent.dart';
 import 'core/config.dart';
 import 'core/storage.dart';
+import 'core/signup_pkce_storage.dart';
 import 'core/external_access_review.dart';
 import 'core/measurement.dart';
 import 'core/meta_lifecycle_measurement.dart';
@@ -132,9 +133,15 @@ class _BootstrapState extends State<Bootstrap> with WidgetsBindingObserver {
     final ios = await iosAcquisition;
     await Firebase.initializeApp();
     final namespace = Uri.parse(config.url).host;
+    final pkce = SignupPkceStorage(
+      kIsWeb
+          ? SharedPreferencesGotrueAsyncStorage()
+          : SecurePkceStorage(namespace),
+    );
     final externalReview = externalAccess = ExternalAccessReview(
       preferences,
       namespace,
+      pkce: pkce,
       onEmailConfirmationLink: (actor) async {
         final identity = (await connection).identity;
         if (mounted && identity is SupabaseIdentityRepository) {
@@ -236,7 +243,7 @@ class _BootstrapState extends State<Bootstrap> with WidgetsBindingObserver {
         authOptions: FlutterAuthClientOptions(
           authFlowType: AuthFlowType.pkce,
           localStorage: kIsWeb ? null : SecureSessionStorage(namespace),
-          pkceAsyncStorage: kIsWeb ? null : SecurePkceStorage(namespace),
+          pkceAsyncStorage: pkce,
           detectSessionInUriPredicate: (uri) {
             final valid =
                 uri.scheme == callback.scheme &&

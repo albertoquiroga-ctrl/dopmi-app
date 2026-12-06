@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/config.dart';
 import '../../core/access_analytics_choice.dart';
+import '../../core/signup_pkce_storage.dart';
 import 'native_identity.dart';
 
 const currentTermsVersion = 'terms-2026-11-01';
@@ -260,13 +261,17 @@ class SupabaseIdentityRepository implements IdentityRepository {
 
   @override
   Future<void> login(String email, String password, {bool? accessAnalytics}) =>
-      _authenticateWithAccess(
-        accessAnalytics,
-        () => client.auth.signInWithPassword(
+      _authenticateWithAccess(accessAnalytics, () async {
+        final response = await client.auth.signInWithPassword(
           email: email.trim(),
           password: password,
-        ),
-      );
+        );
+        final actor = response.user?.id;
+        if (actor != null && _confirmedSession(actor)) {
+          await _consumeEmailSignup(actor);
+        }
+        return response;
+      });
 
   @override
   Future<void> signup({
@@ -280,19 +285,21 @@ class SupabaseIdentityRepository implements IdentityRepository {
     final versions = _legalVersions;
     await _authenticateWithAccess(
       accessAnalytics,
-      () => client.auth.signUp(
-        email: email.trim(),
-        password: password,
-        emailRedirectTo: config.redirect,
-        data: {
-          'display_name': name.trim(),
-          'phone': phone.trim(),
-          'intent': intent,
-          'terms_version': versions.terms,
-          'terms_accepted': true,
-          'privacy_version': versions.privacy,
-          'privacy_accepted': true,
-        },
+      () => SignupPkceStorage.duringSignup(
+        () => client.auth.signUp(
+          email: email.trim(),
+          password: password,
+          emailRedirectTo: config.redirect,
+          data: {
+            'display_name': name.trim(),
+            'phone': phone.trim(),
+            'intent': intent,
+            'terms_version': versions.terms,
+            'terms_accepted': true,
+            'privacy_version': versions.privacy,
+            'privacy_accepted': true,
+          },
+        ),
       ),
       emailSignup: true,
     );
@@ -405,10 +412,12 @@ class SupabaseIdentityRepository implements IdentityRepository {
 
   @override
   Future<void> resendConfirmation(String email) async {
-    await client.auth.resend(
-      type: OtpType.signup,
-      email: email.trim(),
-      emailRedirectTo: config.redirect,
+    await SignupPkceStorage.duringSignup(
+      () => client.auth.resend(
+        type: OtpType.signup,
+        email: email.trim(),
+        emailRedirectTo: config.redirect,
+      ),
     );
   }
 

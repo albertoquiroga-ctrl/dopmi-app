@@ -4,7 +4,9 @@ import 'dart:convert';
 import 'package:dopmi_mobile/core/external_access_review.dart';
 import 'package:dopmi_mobile/core/measurement.dart';
 
+import 'package:crypto/crypto.dart';
 import 'package:dopmi_mobile/core/config.dart';
+import 'package:dopmi_mobile/core/signup_pkce_storage.dart';
 import 'package:dopmi_mobile/features/identity/identity_repository.dart';
 import 'package:dopmi_mobile/features/identity/native_identity.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -13,6 +15,7 @@ import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'email_change_repository_test.dart' show MemoryPkceStorage;
 import 'measurement_test.dart' show AnalyticsSpy, DiagnosticsSpy;
 import 'usage_analytics_choice_test.dart' show ChoiceStore;
 import 'native_identity_test.dart' show ControlledNativeIdentity;
@@ -40,12 +43,12 @@ Map<String, Object?> user(String actor, {bool confirmed = true}) => {
   ],
 };
 
-Map<String, Object?> session(String actor) {
+Map<String, Object?> session(String actor, {int serial = 0}) {
   String encode(Object value) =>
       base64Url.encode(utf8.encode(jsonEncode(value))).replaceAll('=', '');
   return {
     'access_token':
-        '${encode({'alg': 'HS256'})}.${encode({'sub': actor, 'exp': 1893456000})}.synthetic',
+        '${encode({'alg': 'HS256'})}.${encode({'sub': actor, 'exp': 1893456000, 'serial': serial})}.synthetic',
     'token_type': 'bearer',
     'refresh_token': 'synthetic-refresh',
     'expires_in': 3600,
@@ -61,6 +64,9 @@ void main() {
   late ControlledNativeIdentity native;
   late AppConfig config;
   late String actor;
+  late SignupPkceStorage pkce;
+  String? challenge;
+  int serial = 0;
   late bool legalCurrent;
   String? previousTerms;
   final legal = <Map<String, dynamic>>[];
@@ -81,6 +87,8 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     preferences = await SharedPreferences.getInstance();
     actor = alice;
+    challenge = null;
+    pkce = SignupPkceStorage(MemoryPkceStorage());
     legalCurrent = false;
     previousTerms = null;
     legal.clear();
@@ -97,19 +105,38 @@ void main() {
     client = SupabaseClient(
       config.url,
       config.key,
-      authOptions: const AuthClientOptions(
+      authOptions: AuthClientOptions(
         autoRefreshToken: false,
-        authFlowType: AuthFlowType.implicit,
+        authFlowType: AuthFlowType.pkce,
+        pkceAsyncStorage: pkce,
       ),
       httpClient: MockClient((request) async {
         Object? response;
         switch (request.url.path) {
           case '/auth/v1/token':
+            if (request.url.queryParameters['grant_type'] == 'pkce') {
+              final verifier =
+                  jsonDecode(request.body)['code_verifier'] as String;
+              expect(
+                base64Url
+                    .encode(sha256.convert(utf8.encode(verifier)).bytes)
+                    .replaceAll('=', ''),
+                challenge,
+              );
+            }
+            response = session(actor, serial: ++serial);
           case '/auth/v1/verify':
-            response = session(actor);
+            response = session(actor, serial: ++serial);
+          case '/auth/v1/user':
+            challenge = jsonDecode(request.body)['code_challenge'] as String;
+            response = {...user(actor), 'new_email': 'updated@example.test'};
+          case '/auth/v1/resend':
+            challenge = jsonDecode(request.body)['code_challenge'] as String;
+            response = {};
           case '/functions/v1/apple-credentials':
             response = {'registered': true};
           case '/auth/v1/signup':
+            challenge = jsonDecode(request.body)['code_challenge'] as String;
             response = user(actor, confirmed: false);
           case '/rest/v1/profiles':
             final profileActor = request.url.queryParameters['id']!.substring(
@@ -265,45 +292,97 @@ void main() {
     await repo.confirmEmailSignupLink(alice);
     expect(signupReceipts, [alice]);
   });
-  test('an email confirmation link consumes only its own signup once after restart', () async {
-    await repo.signup(
-      name: 'Fixture',
-      email: 'fixture@example.test',
-      phone: '',
-      password: 'fixture',
-      intent: 'adopt',
-      accessAnalytics: true,
-    );
-    repo = repository();
-    legalCurrent = true;
-    actor = bob;
-    await repo.login('fixture@example.test', 'fixture');
-    await repo.confirmEmailSignupLink(bob);
-    await repo.confirmEmailSignupLink(alice);
-    expect(signupReceipts, isEmpty);
-    final received = Completer<void>();
-    final callbacks = ExternalAccessReview(
-      preferences,
-      'test',
-      onEmailConfirmationLink: (owner) async {
-        await repo.confirmEmailSignupLink(owner);
-        received.complete();
+
+  for (final resend in [false, true]) {
+    test(
+      'an email confirmation link consumes only its own signup once after restart (resend: $resend)',
+      () async {
+        await repo.signup(
+          name: 'Fixture',
+          email: 'fixture@example.test',
+          phone: '',
+          password: 'fixture',
+          intent: 'adopt',
+          accessAnalytics: true,
+        );
+        if (resend) await repo.resendConfirmation('fixture@example.test');
+        repo = repository();
+        legalCurrent = true;
+        actor = bob;
+        await repo.login('fixture@example.test', 'fixture');
+        await repo.confirmEmailSignupLink(bob);
+        await repo.confirmEmailSignupLink(alice);
+        expect(signupReceipts, isEmpty);
+        final received = Completer<void>();
+        final callbacks = ExternalAccessReview(
+          preferences,
+          'test',
+          pkce: pkce,
+          onEmailConfirmationLink: (owner) async {
+            await repo.confirmEmailSignupLink(owner);
+            received.complete();
+          },
+        );
+        addTearDown(callbacks.dispose);
+        callbacks.onAuthCallback(client.auth);
+        await Future<void>.delayed(Duration.zero);
+        expect(signupReceipts, isEmpty); // The restored session was ignored.
+        actor = alice;
+        await client.auth.exchangeCodeForSession('first-confirmation');
+        await received.future.timeout(const Duration(seconds: 2));
+        await repo.loadProfile();
+        expect(signupReceipts, [alice]);
+        await repository().confirmEmailSignupLink(alice);
+        expect(signupReceipts, [alice]);
       },
     );
-    addTearDown(callbacks.dispose);
-    callbacks.onAuthCallback(client.auth);
-    await Future<void>.delayed(Duration.zero);
-    expect(signupReceipts, isEmpty); // The restored session was ignored.
-    actor = alice;
-    await client.auth.verifyOTP(
-      email: 'fixture@example.test',
-      token: '123456',
-      type: OtpType.signup,
+  }
+
+  for (final ordinaryLogin in [false, true]) {
+    test(
+      'email change never confirms an old signup (ordinary login: $ordinaryLogin)',
+      () async {
+        await repo.signup(
+          name: 'Fixture',
+          email: 'fixture@example.test',
+          phone: '',
+          password: 'fixture',
+          intent: 'adopt',
+          accessAnalytics: true,
+        );
+        // The user confirmed the original account on another device.
+        if (ordinaryLogin) {
+          await repo.login('fixture@example.test', 'fixture');
+        } else {
+          // Even if local cleanup never saw the login, the PKCE for a new email
+          // change cannot prove a signup.
+          await client.auth.signInWithPassword(
+            email: 'fixture@example.test',
+            password: 'fixture',
+          );
+        }
+        final result = await repo.changeEmail('updated@example.test');
+        expect(result, EmailChangeStatus.pendingConfirmation);
+        final callbackOwners = <String>[];
+        final callbacks = ExternalAccessReview(
+          preferences,
+          'test',
+          pkce: pkce,
+          onEmailConfirmationLink: (owner) async {
+            callbackOwners.add(owner);
+            await repo.confirmEmailSignupLink(owner);
+          },
+        );
+        addTearDown(callbacks.dispose);
+        callbacks.onAuthCallback(client.auth);
+        await client.auth.exchangeCodeForSession('email-change');
+        await Future<void>.delayed(Duration.zero);
+        expect(callbackOwners, isEmpty);
+        if (ordinaryLogin) {
+          await repo.confirmEmailSignupLink(alice);
+        }
+        expect(signupReceipts, isEmpty);
+      },
     );
-    await received.future.timeout(const Duration(seconds: 2));
-    await repo.loadProfile();
-    expect(signupReceipts, [alice]);
-    await repository().confirmEmailSignupLink(alice);
-    expect(signupReceipts, [alice]);
-  });
+  }
 }
