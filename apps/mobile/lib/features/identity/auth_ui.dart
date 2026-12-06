@@ -170,25 +170,96 @@ class AuthFrame extends StatelessWidget {
   }
 }
 
-class AuthConsentRow extends StatelessWidget {
-  const AuthConsentRow({
+typedef AuthAccessSelection = ({bool terms, bool analytics});
+
+const AuthAccessSelection emptyAuthAccess = (terms: false, analytics: false);
+
+class AuthAccessFields extends StatelessWidget {
+  const AuthAccessFields({
     super.key,
+    required this.selection,
+    required this.onChanged,
+  });
+
+  final AuthAccessSelection selection;
+  final ValueChanged<AuthAccessSelection>? onChanged;
+  static const analyticsTitle = 'Permitir analítica de uso (opcional)';
+  static const analyticsDescription =
+      'Usamos Google Analytics para medir el uso de la app y las campañas. '
+      'Si ya elegiste, se conserva tu preferencia. Puedes cambiarla en Cuenta y privacidad.';
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      AuthConsentRow(
+        value: selection.terms,
+        onChanged: onChanged == null
+            ? null
+            : (terms) =>
+                  onChanged!((terms: terms, analytics: selection.analytics)),
+        onOpenTerms: () => context.push('/terms'),
+        onOpenPrivacy: () => context.push('/privacy-notice'),
+      ),
+      _AuthCheckboxRow(
+        key: const ValueKey('access-usage-analytics'),
+        label: analyticsTitle,
+        hint: analyticsDescription,
+        value: selection.analytics,
+        onChanged: onChanged == null
+            ? null
+            : (analytics) =>
+                  onChanged!((terms: selection.terms, analytics: analytics)),
+        child: const ExcludeSemantics(
+          child: Padding(
+            padding: EdgeInsets.only(bottom: 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  analyticsTitle,
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: ink,
+                  ),
+                ),
+                SizedBox(height: 2),
+                Text(
+                  analyticsDescription,
+                  style: TextStyle(fontSize: 13, height: 1.4, color: muted),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    ],
+  );
+}
+
+class _AuthCheckboxRow extends StatelessWidget {
+  const _AuthCheckboxRow({
+    super.key,
+    required this.label,
+    this.hint,
     required this.value,
     required this.onChanged,
-    required this.onOpenTerms,
-    required this.onOpenPrivacy,
+    required this.child,
   });
+
+  final String label;
+  final String? hint;
   final bool value;
   final ValueChanged<bool>? onChanged;
-  final VoidCallback onOpenTerms, onOpenPrivacy;
-  static const label =
-      'Acepto los Términos y Condiciones y el Aviso de Privacidad.';
+  final Widget child;
 
   @override
   Widget build(BuildContext context) {
     final toggle = onChanged == null ? null : () => onChanged!(!value);
     return Semantics(
       label: label,
+      hint: hint,
       checked: value,
       enabled: onChanged != null,
       onTap: toggle,
@@ -225,50 +296,65 @@ class AuthConsentRow extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 10),
-              Expanded(
-                child: Text.rich(
-                  TextSpan(
-                    children: [
-                      const TextSpan(text: 'Acepto los ', semanticsLabel: ''),
-                      WidgetSpan(
-                        alignment: PlaceholderAlignment.baseline,
-                        baseline: TextBaseline.alphabetic,
-                        child: MediaQuery.withNoTextScaling(
-                          child: _legalLink(
-                            'Términos y Condiciones',
-                            onOpenTerms,
-                          ),
-                        ),
-                      ),
-                      const TextSpan(text: ' y el ', semanticsLabel: ''),
-                      WidgetSpan(
-                        alignment: PlaceholderAlignment.baseline,
-                        baseline: TextBaseline.alphabetic,
-                        child: MediaQuery.withNoTextScaling(
-                          child: _legalLink(
-                            'Aviso de Privacidad',
-                            onOpenPrivacy,
-                          ),
-                        ),
-                      ),
-                      const TextSpan(text: '.', semanticsLabel: ''),
-                    ],
-                  ),
-                  style: const TextStyle(
-                    fontFamily: 'Inter',
-                    fontSize: 13,
-                    height: 1.4,
-                    letterSpacing: 0,
-                    color: muted,
-                  ),
-                ),
-              ),
+              Expanded(child: child),
             ],
           ),
         ),
       ),
     );
   }
+}
+
+class AuthConsentRow extends StatelessWidget {
+  const AuthConsentRow({
+    super.key,
+    required this.value,
+    required this.onChanged,
+    required this.onOpenTerms,
+    required this.onOpenPrivacy,
+  });
+  final bool value;
+  final ValueChanged<bool>? onChanged;
+  final VoidCallback onOpenTerms, onOpenPrivacy;
+  static const label =
+      'Acepto los Términos y Condiciones y el Aviso de Privacidad.';
+
+  @override
+  Widget build(BuildContext context) => _AuthCheckboxRow(
+    label: label,
+    value: value,
+    onChanged: onChanged,
+    child: Text.rich(
+      TextSpan(
+        children: [
+          const TextSpan(text: 'Acepto los ', semanticsLabel: ''),
+          WidgetSpan(
+            alignment: PlaceholderAlignment.baseline,
+            baseline: TextBaseline.alphabetic,
+            child: MediaQuery.withNoTextScaling(
+              child: _legalLink('Términos y Condiciones', onOpenTerms),
+            ),
+          ),
+          const TextSpan(text: ' y el ', semanticsLabel: ''),
+          WidgetSpan(
+            alignment: PlaceholderAlignment.baseline,
+            baseline: TextBaseline.alphabetic,
+            child: MediaQuery.withNoTextScaling(
+              child: _legalLink('Aviso de Privacidad', onOpenPrivacy),
+            ),
+          ),
+          const TextSpan(text: '.', semanticsLabel: ''),
+        ],
+      ),
+      style: const TextStyle(
+        fontFamily: 'Inter',
+        fontSize: 13,
+        height: 1.4,
+        letterSpacing: 0,
+        color: muted,
+      ),
+    ),
+  );
 
   Widget _legalLink(String text, VoidCallback open) => TextButton(
     onPressed: onChanged == null ? null : open,
@@ -656,9 +742,11 @@ class AuthSwitchFooter extends StatelessWidget {
     required this.signup,
     required this.busy,
     required this.intent,
+    required this.access,
   });
   final bool signup, busy;
   final String intent;
+  final AuthAccessSelection access;
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, box) {
@@ -708,6 +796,7 @@ class AuthSwitchFooter extends StatelessWidget {
             ? null
             : () => context.push(
                 '${signup ? '/login' : '/signup'}?intent=$intent',
+                extra: access,
               ),
         child: Text(action),
       );

@@ -10,13 +10,14 @@ import 'package:dopmi_mobile/core/ui.dart';
 import 'package:dopmi_mobile/features/identity/identity_controller.dart';
 import 'package:dopmi_mobile/features/identity/onboarding_flow.dart';
 
+import 'auth_test_actions.dart';
 import 'fake_identity_repository.dart';
 
 class SocialRepository extends FakeIdentityRepository {
   final requests = <String>[];
   final response = Completer<void>();
   @override
-  Future<void> oauth(String provider) {
+  Future<void> oauth(String provider, {bool? accessAnalytics}) {
     requests.add(provider);
     return response.future;
   }
@@ -103,6 +104,9 @@ void main() {
         (widget) =>
             widget is IconButton && widget.tooltip == 'Continuar con Google',
       );
+      expect(tester.widget<IconButton>(button).onPressed, isNull);
+      await acceptAccessTerms(tester);
+      await tester.ensureVisible(button);
       await tester.tap(button);
       await tester.pump();
       await tester.tap(button);
@@ -124,6 +128,8 @@ void main() {
         (widget) =>
             widget is IconButton && widget.tooltip == 'Continuar con Google',
       );
+      await acceptAccessTerms(tester);
+      await tester.ensureVisible(button);
       await tester.tap(button);
       await tester.pump();
       repo.response.completeError(StateError('provider_not_configured'));

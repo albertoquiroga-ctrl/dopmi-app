@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:dopmi_mobile/app.dart';
 import 'package:dopmi_mobile/core/config.dart';
+import 'package:dopmi_mobile/core/external_access_review.dart';
 import 'package:dopmi_mobile/core/measurement.dart';
 import 'package:dopmi_mobile/core/usage_analytics_choice.dart';
 import 'package:dopmi_mobile/features/adoption/community_repository.dart';
@@ -185,6 +186,79 @@ void main() {
       await tester.pumpAndSettle();
       expect(result.community.detailViews, ['post']);
       expect(result.analytics.events, isEmpty);
+    },
+  );
+  testWidgets(
+    'current legal acceptance alone does not select or require analytics',
+    (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      final repository = FakeIdentityRepository()
+        ..user = const Identity('one', 'fixture@example.test', verified: true);
+      final store = ChoiceStore();
+      final external = ExternalAccessReview(
+        await SharedPreferences.getInstance(),
+        'test',
+      );
+      final measurement = MeasurementController(
+        await SharedPreferences.getInstance(),
+        'test',
+        AnalyticsSpy(),
+        DiagnosticsSpy(),
+        analyticsChoices: store,
+      );
+      final container = ProviderContainer(
+        overrides: [
+          configProvider.overrideWithValue(
+            const AppConfig(url: '', key: '', redirect: ''),
+          ),
+          identityRepositoryProvider.overrideWithValue(repository),
+          communityRepositoryProvider.overrideWithValue(FakeCommunity()),
+          accountPhotoRepositoryProvider.overrideWithValue(
+            emptyAccountPhotoRepository(repository),
+          ),
+          measurementControllerProvider.overrideWith((ref) => measurement),
+          externalAccessReviewProvider.overrideWithValue(external),
+          routerInitialLocationProvider.overrideWithValue('/adoptions/post'),
+        ],
+      );
+      addTearDown(() async {
+        container.dispose();
+        await repository.changes.close();
+      });
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: const DopmiApp(),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Tú decides qué compartes'), findsNothing);
+      expect(measurement.analyticsEnabled, isFalse);
+      expect(repository.consentCount, 0);
+      final destination = container.read(routerProvider).state.uri;
+      external.value = 'other-account';
+      await tester.pumpAndSettle();
+      expect(find.text('Revisar en Cuenta y privacidad'), findsNothing);
+      external.value = 'one';
+      await tester.pumpAndSettle();
+      expect(find.text('Revisar en Cuenta y privacidad'), findsOneWidget);
+      expect(find.text('Luna'), findsOneWidget);
+      await tester.tap(find.text('Cerrar'));
+      await tester.pumpAndSettle();
+      expect(find.text('Revisar en Cuenta y privacidad'), findsNothing);
+      expect(container.read(routerProvider).state.uri, destination);
+      store.state = const UsageAnalyticsChoice(
+        hasChoice: true,
+        consent: false,
+        revision: 1,
+      );
+      await measurement.owner('one', refresh: true);
+      external.value = 'one';
+      await tester.pumpAndSettle();
+      expect(find.text('Revisar en Cuenta y privacidad'), findsNothing);
+      expect(store.writes, isEmpty);
+      expect(repository.consentCount, 0);
+      expect(tester.takeException(), isNull);
     },
   );
 }

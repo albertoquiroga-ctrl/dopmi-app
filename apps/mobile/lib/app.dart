@@ -22,10 +22,12 @@ import 'core/config/adoption_only_build.dart';
 import 'core/splash.dart';
 import 'core/navigation.dart';
 import 'core/measurement.dart';
+import 'core/external_access_review.dart';
 import 'core/ios_cpp_acquisition.dart';
 import 'features/identity/experience_controller.dart';
 import 'features/identity/experience_landing.dart';
 import 'features/identity/auth_screens.dart';
+import 'features/identity/auth_ui.dart' show AuthAccessSelection;
 import 'features/identity/privacy_notice_screen.dart';
 import 'features/identity/identity_controller.dart';
 import 'features/identity/identity_repository.dart';
@@ -54,6 +56,9 @@ import 'features/payments/guardian_legal_access_screen.dart';
 import 'features/adoption/community_repository.dart' show Adoption, Json;
 
 final routerInitialLocationProvider = Provider<String>((ref) => '/welcome');
+final externalAccessReviewProvider = Provider<ExternalAccessReview?>(
+  (ref) => null,
+);
 
 const accountRouteAliases = <String, String>{
   '/apoya-causa': '/store',
@@ -647,6 +652,9 @@ final routerProvider = Provider<GoRouter>((ref) {
             path: '/signup',
             builder: (_, state) => AuthFormScreen(
               mode: AuthFormMode.signup,
+              initialAccess: state.extra is AuthAccessSelection
+                  ? state.extra! as AuthAccessSelection
+                  : null,
               intent: safeIntent(state.uri.queryParameters['intent']),
               experienceIntent: authenticationExperienceIntent(
                 state.uri.queryParameters['intent'],
@@ -657,6 +665,9 @@ final routerProvider = Provider<GoRouter>((ref) {
             path: '/login',
             builder: (_, state) => AuthFormScreen(
               mode: AuthFormMode.login,
+              initialAccess: state.extra is AuthAccessSelection
+                  ? state.extra! as AuthAccessSelection
+                  : null,
               intent: safeIntent(state.uri.queryParameters['intent']),
               experienceIntent:
                   state.extra is AuthNavigationData &&
@@ -777,12 +788,21 @@ final _measurementOwnerProvider = Provider<void>((ref) {
   final iosAcquisition = ref.watch(iosCppAcquisitionProvider);
   if (measurement == null) return;
   final identity = ref.watch(identityControllerProvider);
+  final externalReview = ref.watch(externalAccessReviewProvider);
+  String? previousActor = identity.identity?.id;
   var disposed = false;
 
   void synchronize() {
     if (disposed || identity.loading) return;
     // A failed initial restore does not establish sign-out.
     if (identity.error != null && measurement.loading) return;
+    final actor = identity.identity?.id;
+    if (previousActor != null &&
+        previousActor != actor &&
+        externalReview?.value == previousActor) {
+      externalReview!.value = null;
+    }
+    previousActor = actor;
     unawaited(iosAcquisition?.observeOwner(identity.identity?.id));
     unawaited(
       measurement.owner(identity.identity?.id).catchError((Object _) {}),
@@ -846,8 +866,14 @@ class _LegalAccessGate extends ConsumerWidget {
     final router = ref.read(routerProvider);
     final experience = ref.watch(experienceProvider);
     final identityController = ref.watch(identityControllerProvider);
+    final externalReview = ref.watch(externalAccessReviewProvider);
+    final measurement = ref.watch(measurementControllerProvider);
     return ListenableBuilder(
-      listenable: Listenable.merge([experience, identityController]),
+      listenable: Listenable.merge([
+        experience,
+        identityController,
+        externalReview,
+      ]),
       builder: (context, _) {
         final currentIdentity = identityController.identity;
         if (path == '/auth-error' && identityController.error != null) {
@@ -912,6 +938,39 @@ class _LegalAccessGate extends ConsumerWidget {
                 !(path == '/adoptions' &&
                     uri.queryParameters.containsKey('owner')),
             child: child,
+          );
+        }
+        if (!exempt &&
+            accepted &&
+            currentIdentity?.verified == true &&
+            externalReview?.value == currentIdentity!.id &&
+            measurement?.preferencesReadyFor(currentIdentity.id) == true &&
+            measurement!.analyticsChoicePending) {
+          entryChild = Column(
+            children: [
+              SafeArea(
+                bottom: false,
+                child: MaterialBanner(
+                  content: const Text(
+                    'Puedes elegir si compartes analítica de uso.',
+                  ),
+                  actions: [
+                    TextButton(
+                      onPressed: () => externalReview!.value = null,
+                      child: const Text('Cerrar'),
+                    ),
+                    TextButton(
+                      onPressed: () {
+                        externalReview!.value = null;
+                        router.push('/account-privacy');
+                      },
+                      child: const Text('Revisar en Cuenta y privacidad'),
+                    ),
+                  ],
+                ),
+              ),
+              Expanded(child: entryChild),
+            ],
           );
         }
         if (ref.read(configProvider).mapsEnabled &&

@@ -255,6 +255,9 @@ class MeasurementController extends ChangeNotifier {
   String _preferenceKey(String? owner, String kind) =>
       'dopmi.$namespace.${owner ?? 'signed-out'}.$kind';
 
+  bool hasLocalAnalyticsVeto(String owner) =>
+      preferences.getBool(_preferenceKey(owner, 'analytics')) == false;
+
   Future<void> prepareStartup() async {
     await analytics.pause();
     await diagnostics.enabled(false);
@@ -391,6 +394,8 @@ class MeasurementController extends ChangeNotifier {
       notifyListeners();
     });
     _ownerSync = pending;
+    loading = true;
+    notifyListeners();
     return pending
         .whenComplete(() {
           if (identical(_ownerSync, pending)) _ownerSync = null;
@@ -404,6 +409,20 @@ class MeasurementController extends ChangeNotifier {
     // A same-owner refresh temporarily hides ownerId. An explicit OFF still
     // closes this signup scope before a delayed business ACK can arrive.
     if (!value) _discardConfirmedSignup(actor, session: signupSession);
+    final refreshing = _ownerSync;
+    if (ownerId == null &&
+        actor != null &&
+        _owner == actor &&
+        refreshing != null) {
+      // A visible switch may receive its tap just as this same account is
+      // being refreshed. Apply it after restoration, never to a new owner.
+      final session = _signupSession;
+      return refreshing.then((_) async {
+        if (_requestedOwner == actor && _signupSession == session) {
+          await setAnalytics(value);
+        }
+      });
+    }
     if (analyticsChoices != null) {
       return _setAnalyticsChoice(value).then(
         (_) => _flushConfirmedSignup(),
@@ -613,6 +632,7 @@ class MeasurementController extends ChangeNotifier {
   Future<void> confirmedSignup(String actor) {
     if (_signupDisposed ||
         !preferencesReadyFor(actor) ||
+        hasLocalAnalyticsVeto(actor) ||
         _confirmedSignupActor == actor) {
       return Future.value();
     }

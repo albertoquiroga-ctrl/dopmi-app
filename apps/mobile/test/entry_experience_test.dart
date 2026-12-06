@@ -4,6 +4,7 @@ import 'package:dopmi_mobile/app.dart';
 import 'package:dopmi_mobile/core/config.dart';
 import 'package:dopmi_mobile/features/adoption/community_repository.dart';
 import 'package:dopmi_mobile/features/identity/auth_screens.dart';
+import 'package:dopmi_mobile/features/identity/auth_ui.dart';
 import 'package:dopmi_mobile/features/identity/experience_controller.dart';
 import 'package:dopmi_mobile/features/identity/identity_controller.dart';
 import 'package:dopmi_mobile/features/identity/identity_repository.dart';
@@ -15,6 +16,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'auth_test_actions.dart';
 import 'community_test.dart' show FakeCommunity;
 import 'fake_account_photo_repository.dart';
 import 'fake_identity_repository.dart';
@@ -26,6 +28,7 @@ const _socialConfig = AppConfig(
   key: 'test',
   redirect: 'io.dopmi.app://auth/callback',
   googleEnabled: true,
+  appleEnabled: true,
 );
 
 Profile _profile({
@@ -48,11 +51,13 @@ Profile _profile({
 
 class _SocialIdentity extends FakeIdentityRepository {
   final providers = <String>[];
+  final analyticsChoices = <bool?>[];
   bool failOAuth = false;
 
   @override
-  Future<void> oauth(String provider) async {
+  Future<void> oauth(String provider, {bool? accessAnalytics}) async {
     providers.add(provider);
+    analyticsChoices.add(accessAnalytics);
     if (failOAuth) throw StateError('provider_not_configured');
     // A browser launch returns before the authentication callback arrives.
   }
@@ -99,6 +104,7 @@ void main() {
       'ana@example.test',
     );
     await tester.enterText(find.byType(TextFormField).at(1), 'Password1234');
+    await acceptAccessTerms(tester);
     final button = find.widgetWithText(FilledButton, 'Inicia sesión');
     await tester.ensureVisible(button);
     await tester.pumpAndSettle();
@@ -277,6 +283,59 @@ void main() {
     expect(container.read(routerProvider).state.uri.path, '/rescuer');
   });
 
+  testWidgets(
+    'account start scrolls to consent on a small screen at large text',
+    (tester) async {
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await start(tester, _SocialIdentity(), '/start?intent=adopt');
+      tester.view.physicalSize = const Size(320, 568);
+      await tester.pumpAndSettle();
+      final scroll = tester.state<ScrollableState>(
+        find.byType(Scrollable).first,
+      );
+      expect(scroll.position.maxScrollExtent, greaterThan(0));
+      final analytics = find.byKey(const ValueKey('access-usage-analytics'));
+      await tester.ensureVisible(analytics);
+      await tester.tap(analytics);
+      await tester.pumpAndSettle();
+      expect(
+        tester
+            .widget<AuthAccessFields>(find.byType(AuthAccessFields))
+            .selection,
+        (terms: false, analytics: true),
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  for (final route in ['/login', '/signup']) {
+    testWidgets('account start keeps the choices for $route by email', (
+      tester,
+    ) async {
+      final repo = _SocialIdentity();
+      await start(tester, repo, '/start?intent=rescue');
+      await acceptAccessTerms(tester);
+      final analytics = find.byKey(const ValueKey('access-usage-analytics'));
+      await tester.ensureVisible(analytics);
+      await tester.tap(analytics);
+      await tester.pumpAndSettle();
+      final link = route == '/login'
+          ? find.widgetWithText(TextButton, 'Inicia sesión')
+          : find.widgetWithText(FilledButton, 'Crea una cuenta');
+      await tester.ensureVisible(link);
+      await tester.tap(link);
+      await tester.pumpAndSettle();
+      expect(
+        tester
+            .widget<AuthAccessFields>(find.byType(AuthAccessFields))
+            .selection,
+        (terms: true, analytics: true),
+      );
+      expect(repo.providers, isEmpty);
+    });
+  }
+
   for (final route in ['/start', '/login', '/signup']) {
     testWidgets('deferred social callback honors the choice from $route', (
       tester,
@@ -284,10 +343,40 @@ void main() {
       final repo = _SocialIdentity()..profile = _profile();
       final container = await start(tester, repo, '$route?intent=rescue');
       final google = find.byTooltip('Continuar con Google');
+      final button = find.byWidgetPredicate(
+        (widget) =>
+            widget is IconButton && widget.tooltip == 'Continuar con Google',
+      );
+      final fields = find.byType(AuthAccessFields);
+      expect(tester.widget<AuthAccessFields>(fields).selection, (
+        terms: false,
+        analytics: false,
+      ));
+      expect(tester.widget<IconButton>(button).onPressed, isNull);
+      final analytics = find.byKey(const ValueKey('access-usage-analytics'));
+      await tester.ensureVisible(analytics);
+      await tester.tap(analytics);
+      await tester.pumpAndSettle();
+      expect(tester.widget<AuthAccessFields>(fields).selection, (
+        terms: false,
+        analytics: true,
+      ));
+      expect(tester.widget<IconButton>(button).onPressed, isNull);
+      if (route != '/start') {
+        final label = route == '/signup' ? 'Crea una cuenta' : 'Inicia sesión';
+        expect(
+          tester
+              .widget<FilledButton>(find.widgetWithText(FilledButton, label))
+              .onPressed,
+          isNull,
+        );
+      }
+      await acceptAccessTerms(tester);
       await tester.ensureVisible(google);
       await tester.tap(google);
       await tester.pumpAndSettle();
       expect(repo.providers, ['google']);
+      expect(repo.analyticsChoices, [true]);
       expect(repo.current, isNull);
       expect(repo.experienceRequests, isEmpty);
       repo.emit(const IdentityEvent(_account));
@@ -297,6 +386,24 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  testWidgets('Apple access requires terms and accepts analytics left off', (
+    tester,
+  ) async {
+    final repo = _SocialIdentity();
+    await start(tester, repo, '/login');
+    final apple = find.byWidgetPredicate(
+      (widget) =>
+          widget is IconButton && widget.tooltip == 'Continuar con Apple',
+    );
+    expect(tester.widget<IconButton>(apple).onPressed, isNull);
+    await acceptAccessTerms(tester);
+    await tester.ensureVisible(apple);
+    await tester.tap(apple);
+    await tester.pumpAndSettle();
+    expect(repo.providers, ['apple']);
+    expect(repo.analyticsChoices, [false]);
+  }, variant: TargetPlatformVariant({TargetPlatform.iOS}));
 
   testWidgets(
     'selected home waits for persistence and retries the real failure',
@@ -349,6 +456,7 @@ void main() {
   ) async {
     final repo = _SocialIdentity()..profile = _profile(accepted: false);
     final container = await start(tester, repo, '/start?intent=rescue');
+    await acceptAccessTerms(tester);
     final google = find.byTooltip('Continuar con Google');
     await tester.ensureVisible(google);
     await tester.tap(google);
@@ -388,6 +496,7 @@ void main() {
           ..profile = _profile()
           ..failOAuth = !leave;
         final container = await start(tester, repo, '/login?intent=rescue');
+        await acceptAccessTerms(tester);
         final google = find.byTooltip('Continuar con Google');
         await tester.ensureVisible(google);
         await tester.tap(google);

@@ -297,189 +297,141 @@ class AccountStartScreen extends StatelessWidget {
                   builder: (context, box) => SingleChildScrollView(
                     child: ConstrainedBox(
                       constraints: BoxConstraints(minHeight: box.maxHeight),
-                      child: IntrinsicHeight(
-                        child: Padding(
-                          padding: const EdgeInsets.fromLTRB(20, 24, 20, 20),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              Row(
-                                children: [
-                                  IconButton(
-                                    tooltip: 'Volver',
-                                    onPressed: () {
-                                      if (context.canPop()) {
-                                        context.pop();
-                                      } else {
-                                        context.go('/welcome');
-                                      }
-                                    },
-                                    style: IconButton.styleFrom(
-                                      fixedSize: const Size(40, 40),
-                                      minimumSize: const Size(40, 40),
-                                      tapTargetSize:
-                                          MaterialTapTargetSize.shrinkWrap,
-                                      padding: EdgeInsets.zero,
-                                      splashFactory: NoSplash.splashFactory,
-                                      highlightColor: Colors.transparent,
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(20, 24, 20, 20),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Row(
+                              children: [
+                                IconButton(
+                                  tooltip: 'Volver',
+                                  onPressed: () {
+                                    if (context.canPop()) {
+                                      context.pop();
+                                    } else {
+                                      context.go('/welcome');
+                                    }
+                                  },
+                                  style: IconButton.styleFrom(
+                                    fixedSize: const Size(40, 40),
+                                    minimumSize: const Size(40, 40),
+                                    tapTargetSize:
+                                        MaterialTapTargetSize.shrinkWrap,
+                                    padding: EdgeInsets.zero,
+                                    splashFactory: NoSplash.splashFactory,
+                                    highlightColor: Colors.transparent,
+                                  ),
+                                  icon: SvgPicture.asset(
+                                    'assets/profile/back.svg',
+                                    width: 24,
+                                    height: 24,
+                                    colorFilter: const ColorFilter.mode(
+                                      Colors.white,
+                                      BlendMode.srcIn,
                                     ),
-                                    icon: SvgPicture.asset(
-                                      'assets/profile/back.svg',
-                                      width: 24,
-                                      height: 24,
-                                      colorFilter: const ColorFilter.mode(
-                                        Colors.white,
-                                        BlendMode.srcIn,
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                    vertical: 6,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xf0ffffff),
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                  child: const SizedBox(
+                                    height: 36,
+                                    child: Brand(),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(8, 28, 8, 20),
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Semantics(
+                                    header: true,
+                                    child: ConstrainedBox(
+                                      constraints: BoxConstraints(
+                                        maxWidth:
+                                            299.712 *
+                                            MediaQuery.textScalerOf(context)
+                                                .scale(32) /
+                                            32,
+                                      ),
+                                      child: Text(
+                                        copy.$1,
+                                        textAlign: TextAlign.center,
+                                        style: Theme.of(context)
+                                            .textTheme
+                                            .headlineLarge!
+                                            .copyWith(
+                                              color: Colors.white,
+                                              letterSpacing: -.64,
+                                              shadows: const [
+                                                Shadow(
+                                                  color: Color(0x59000000),
+                                                  offset: Offset(0, 1),
+                                                  blurRadius: 2,
+                                                ),
+                                              ],
+                                            ),
                                       ),
                                     ),
                                   ),
-                                  const SizedBox(width: 8),
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 10,
-                                      vertical: 6,
+                                  const SizedBox(height: 12),
+                                  ConstrainedBox(
+                                    constraints: BoxConstraints(
+                                      maxWidth:
+                                          302.8125 *
+                                          MediaQuery.textScalerOf(context)
+                                              .scale(15) /
+                                          15,
                                     ),
-                                    decoration: BoxDecoration(
-                                      color: const Color(0xf0ffffff),
-                                      borderRadius: BorderRadius.circular(12),
+                                    child: Text(
+                                      copy.$2,
+                                      textAlign: TextAlign.center,
+                                      style: const TextStyle(
+                                        fontSize: 15,
+                                        height: 1.5,
+                                        letterSpacing: 0,
+                                        color: Color(0xebffffff),
+                                      ),
                                     ),
-                                    child: const SizedBox(
-                                      height: 36,
-                                      child: Brand(),
+                                  ),
+                                  const SizedBox(height: 16),
+                                  ExcludeSemantics(
+                                    child: SvgPicture.asset(
+                                      'assets/onboarding/account-paw.svg',
+                                      width: 28,
+                                      height: 28,
                                     ),
                                   ),
                                 ],
                               ),
-                              const SizedBox(height: 4),
-                              Expanded(
-                                child: Padding(
-                                  padding: const EdgeInsets.fromLTRB(
-                                    8,
-                                    24,
-                                    8,
-                                    20,
-                                  ),
-                                  child: Column(
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    children: [
-                                      Semantics(
-                                        header: true,
-                                        child: ConstrainedBox(
-                                          constraints: BoxConstraints(
-                                            maxWidth:
-                                                299.712 *
-                                                MediaQuery.textScalerOf(context)
-                                                    .scale(32) /
-                                                32,
-                                          ),
-                                          child: Text(
-                                            copy.$1,
-                                            textAlign: TextAlign.center,
-                                            style: Theme.of(context)
-                                                .textTheme
-                                                .headlineLarge!
-                                                .copyWith(
-                                                  color: Colors.white,
-                                                  letterSpacing: -.64,
-                                                  shadows: const [
-                                                    Shadow(
-                                                      color: Color(0x59000000),
-                                                      offset: Offset(0, 1),
-                                                      blurRadius: 2,
-                                                    ),
-                                                  ],
-                                                ),
-                                          ),
-                                        ),
-                                      ),
-                                      const SizedBox(height: 12),
-                                      ConstrainedBox(
-                                        constraints: BoxConstraints(
-                                          maxWidth:
-                                              302.8125 *
-                                              MediaQuery.textScalerOf(context)
-                                                  .scale(15) /
-                                              15,
-                                        ),
-                                        child: Text(
-                                          copy.$2,
-                                          textAlign: TextAlign.center,
-                                          style: const TextStyle(
-                                            fontSize: 15,
-                                            height: 1.5,
-                                            letterSpacing: 0,
-                                            color: Color(0xebffffff),
-                                          ),
-                                        ),
-                                      ),
-                                      const SizedBox(height: 16),
-                                      ExcludeSemantics(
-                                        child: SvgPicture.asset(
-                                          'assets/onboarding/account-paw.svg',
-                                          width: 28,
-                                          height: 28,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
+                            ),
+                            AuthFrostPanel(
+                              key: const ValueKey('account-actions'),
+                              child: Padding(
+                                padding: const EdgeInsets.fromLTRB(
+                                  20,
+                                  22,
+                                  20,
+                                  20,
+                                ),
+                                child: AccountSocialActions(
+                                  intent: intent,
+                                  experienceIntent: experienceIntent,
                                 ),
                               ),
-                              AuthFrostPanel(
-                                key: const ValueKey('account-actions'),
-                                child: Padding(
-                                  padding: const EdgeInsets.fromLTRB(
-                                    20,
-                                    22,
-                                    20,
-                                    20,
-                                  ),
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.stretch,
-                                    children: [
-                                      FilledButton(
-                                        style:
-                                            FilledButton.styleFrom(
-                                              backgroundColor: ink,
-                                              splashFactory:
-                                                  NoSplash.splashFactory,
-                                              foregroundColor: Colors.white,
-                                              minimumSize:
-                                                  const Size.fromHeight(52),
-                                              shape: const StadiumBorder(),
-                                              textStyle: const TextStyle(
-                                                fontSize: 16,
-                                                fontWeight: FontWeight.w600,
-                                                fontFamily: 'Inter',
-                                              ),
-                                            ).copyWith(
-                                              overlayColor:
-                                                  WidgetStateProperty.resolveWith<
-                                                    Color?
-                                                  >(
-                                                    (states) =>
-                                                        states.contains(
-                                                          WidgetState.pressed,
-                                                        )
-                                                        ? Colors.transparent
-                                                        : null,
-                                                  ),
-                                            ),
-                                        onPressed: () => context.push(
-                                          '/signup?intent=${experienceIntent ?? ''}',
-                                        ),
-                                        child: const Text('Crea una cuenta'),
-                                      ),
-                                      AccountSocialActions(
-                                        intent: intent,
-                                        experienceIntent: experienceIntent,
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
+                            ),
+                          ],
                         ),
                       ),
                     ),
@@ -862,6 +814,7 @@ class AccountSocialActions extends ConsumerStatefulWidget {
 
 class _AccountSocialActionsState extends ConsumerState<AccountSocialActions> {
   bool busy = false;
+  AuthAccessSelection access = emptyAuthAccess;
   String? error;
   ExperienceController? authenticationExperience;
   int? authenticationRequest;
@@ -879,7 +832,7 @@ class _AccountSocialActionsState extends ConsumerState<AccountSocialActions> {
   }
 
   Future<void> social(String provider) async {
-    if (busy) return;
+    if (busy || !access.terms) return;
     setState(() {
       busy = true;
       error = null;
@@ -889,7 +842,9 @@ class _AccountSocialActionsState extends ConsumerState<AccountSocialActions> {
     final request = experience.prepareAuthentication(widget.experienceIntent);
     authenticationRequest = request;
     try {
-      await ref.read(identityRepositoryProvider).oauth(provider);
+      await ref
+          .read(identityRepositoryProvider)
+          .oauth(provider, accessAnalytics: access.analytics);
     } catch (cause) {
       experience.cancelAuthentication(request);
       if (mounted) setState(() => error = identityError(cause));
@@ -904,6 +859,34 @@ class _AccountSocialActionsState extends ConsumerState<AccountSocialActions> {
     final hasSocial = config.googleEnabled || config.appleNativeAvailable;
     final loginLine = MediaQuery.textScalerOf(context).scale(14) * 1.55;
     final loginTouch = math.max(48.0, loginLine);
+    final signup = FilledButton(
+      style:
+          FilledButton.styleFrom(
+            backgroundColor: ink,
+            splashFactory: NoSplash.splashFactory,
+            foregroundColor: Colors.white,
+            minimumSize: const Size.fromHeight(52),
+            shape: const StadiumBorder(),
+            textStyle: const TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w600,
+              fontFamily: 'Inter',
+            ),
+          ).copyWith(
+            overlayColor: WidgetStateProperty.resolveWith<Color?>(
+              (states) => states.contains(WidgetState.pressed)
+                  ? Colors.transparent
+                  : null,
+            ),
+          ),
+      onPressed: busy
+          ? null
+          : () => context.push(
+              '/signup?intent=${widget.experienceIntent ?? ''}',
+              extra: access,
+            ),
+      child: const Text('Crea una cuenta'),
+    );
     final login = TextButton(
       style: TextButton.styleFrom(
         foregroundColor: ink,
@@ -917,15 +900,26 @@ class _AccountSocialActionsState extends ConsumerState<AccountSocialActions> {
           fontFamily: 'Inter',
         ),
       ),
-      onPressed: () =>
-          context.push('/login?intent=${widget.experienceIntent ?? ''}'),
+      onPressed: busy
+          ? null
+          : () => context.push(
+              '/login?intent=${widget.experienceIntent ?? ''}',
+              extra: access,
+            ),
       child: const Text('Inicia sesión'),
     );
     if (!hasSocial) {
-      return Padding(padding: const EdgeInsets.only(top: 14), child: login);
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          signup,
+          Padding(padding: const EdgeInsets.only(top: 14), child: login),
+        ],
+      );
     }
     return Column(
       children: [
+        SizedBox(width: double.infinity, child: signup),
         // Source's link is 21.7px. Its surrounding gaps accommodate the native
         // 48px hit area without changing the visual positions of the rule.
         SizedBox(
@@ -949,6 +943,11 @@ class _AccountSocialActionsState extends ConsumerState<AccountSocialActions> {
             ],
           ),
         ),
+        AuthAccessFields(
+          selection: access,
+          onChanged: busy ? null : (value) => setState(() => access = value),
+        ),
+        const SizedBox(height: 8),
         const Text(
           'Continuar con',
           style: TextStyle(
@@ -998,7 +997,7 @@ class _AccountSocialActionsState extends ConsumerState<AccountSocialActions> {
 
   Widget providerButton(String provider, String label) => IconButton(
     tooltip: 'Continuar con $label',
-    onPressed: busy ? null : () => social(provider),
+    onPressed: busy || !access.terms ? null : () => social(provider),
     style: IconButton.styleFrom(
       fixedSize: const Size(52, 52),
       minimumSize: const Size(52, 52),

@@ -11031,3 +11031,7 @@ matriz en parity-current-review.md y capturas privadas en
 El primer mensaje manual se cuenta por interesado. La primera respuesta a un mensaje humano del rescatista se cuenta por conversación. Texto y foto usan la misma confirmación del servidor. Una respuesta puede cumplir las dos condiciones en el mismo envío. Analítica de uso gobierna estos eventos y el cliente los envía sin el contenido del mensaje ni identificadores del chat.
 
 El recorrido del Samsung y el criterio de atribución están en [la ficha de verificación](https://github.com/albertoquiroga-ctrl/dopmi-operaciones/issues/3). La prueba compara la fuente, el medio y la campaña del primer usuario entre la primera apertura, el primer envío y la respuesta después del reinicio. La recepción en Firebase y la atribución se verifican por separado. La versión 458 precede a esta corrección.
+
+### 5 de diciembre de 2026 · Consentimiento en el acceso sobre la base de Android 470
+
+Se recuperó la decisión del 1 de diciembre para correo, Google y Apple sobre `92174a6f`. Los avisos de Meta y la elección de uso son independientes. Al volver del navegador, el recordatorio de privacidad permite seguir usando la aplicación. El acceso restaurado conserva la preferencia de la cuenta. El seguimiento de CI, QA y tiendas corresponde a la [ficha de conciliación](https://github.com/albertoquiroga-ctrl/dopmi-operaciones/issues/6).
