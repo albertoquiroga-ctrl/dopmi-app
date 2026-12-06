@@ -72,14 +72,17 @@ Future<ProviderContainer> startRescuerStore(
     );
   final measurement = analytics == null
       ? null
-      : await tester.runAsync(
-          () async => MeasurementController(
+      : await tester.runAsync(() async {
+          final controller = MeasurementController(
             await SharedPreferences.getInstance(),
             'store-visit',
             analytics,
             DiagnosticsSpy(),
-          ),
-        );
+          );
+          await controller.owner('one');
+          await controller.setAnalytics(true);
+          return controller;
+        });
   final container = ProviderContainer(
     overrides: [
       identityRepositoryProvider.overrideWithValue(identity),
@@ -167,11 +170,6 @@ void main() {
           return true;
         },
       );
-      final measurement = container.read(measurementControllerProvider)!;
-      await tester.runAsync(() async {
-        await measurement.owner('one');
-        await measurement.setAnalytics(true);
-      });
       await tester.pumpAndSettle();
       int views() => analytics.events
           .where(
@@ -261,11 +259,6 @@ void main() {
         analytics: analytics,
         catalog: completion.future,
       );
-      final measurement = container.read(measurementControllerProvider)!;
-      await tester.runAsync(() async {
-        await measurement.owner('one');
-        await measurement.setAnalytics(true);
-      });
       container.read(routerProvider).go('/store');
       await tester.pump();
       final nav = Navigator.of(
