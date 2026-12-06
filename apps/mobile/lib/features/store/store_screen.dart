@@ -65,29 +65,61 @@ class _StoreScreenState extends ConsumerState<StoreScreen> {
   String? viewedBy;
   _StoreSelection selection = _StoreSelection();
 
+  late final AppLifecycleListener lifecycle;
+
+  @override
+  void initState() {
+    super.initState();
+    lifecycle = AppLifecycleListener(onResume: () => setState(() {}));
+  }
+
+  @override
+  void dispose() {
+    lifecycle.dispose();
+    super.dispose();
+  }
+
+  bool get catalogVisible {
+    final host = DopmiNavigationHost.maybeOf(context);
+    return (host == null ||
+            (host.shell.currentIndex == storeDestination.branch &&
+                host.routeIsCurrent)) &&
+        ModalRoute.isCurrentOf(context) == true &&
+        WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed;
+  }
+
   void observeCatalog(String? actor, StoreCatalog catalog) {
     if (actor == null ||
         actor == viewedBy ||
         catalog.preview ||
         !catalog.amazonProductLinks ||
         (catalog.products.isEmpty && catalog.kitItems.isEmpty) ||
-        ModalRoute.isCurrentOf(context) != true ||
-        WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) {
+        !catalogVisible)
+      return;
+
+    // Listen for restoration of the current account's existing preference.
+    // A visible visit with a resolved OFF preference is consumed without sending.
+    final MeasurementController? measurement;
+    try {
+      measurement = ref.watch(measurementControllerProvider);
+    } catch (_) {
       return;
     }
-    // A refresh, filter change or product sheet belongs to the same visit.
-    viewedBy = actor;
+    if (measurement == null || measurement.ownerId != actor) return;
+    final consent = measurement.analyticsConsentCurrent;
+    final revision = measurement.analyticsRevision;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted ||
-          viewedBy != actor ||
+          viewedBy == actor ||
+          !catalogVisible ||
           ref.read(storeRepositoryProvider).userId != actor ||
-          ModalRoute.isCurrentOf(context) != true) {
+          !identical(ref.read(storeCatalogProvider).asData?.value, catalog))
         return;
-      }
-      final measurement = _readStoreMeasurement(ref);
-      if (measurement != null &&
-          measurement.ownerId == actor &&
-          measurement.analyticsConsentCurrent) {
+      if (measurement.ownerId != actor) return;
+      viewedBy = actor;
+      if (consent &&
+          measurement.analyticsConsentCurrent &&
+          measurement.analyticsRevision == revision) {
         unawaited(
           measurement.event(FirebaseProductAnalytics.storeCatalogViewed),
         );
@@ -106,9 +138,8 @@ class _StoreScreenState extends ConsumerState<StoreScreen> {
         ref.watch(storeActorProvider).hasValue &&
         repositoryActor == actor;
     final shell = DopmiNavigationHost.of(context);
-    final active =
-        shell == null || shell.currentIndex == storeDestination.branch;
-    if (!active || repositoryActor != viewedBy) {
+    if ((shell != null && shell.currentIndex != storeDestination.branch) ||
+        repositoryActor != viewedBy) {
       viewedBy = null;
     }
     if (resolved != null) {
@@ -191,7 +222,7 @@ class _StoreScreenState extends ConsumerState<StoreScreen> {
                   ),
                   data: (value) {
                     if (value.enabled && actorCurrent) {
-                      if (active) observeCatalog(actor, value);
+                      observeCatalog(actor, value);
                       return _StoreContent(
                         key: ValueKey('$actor:${value.preview}'),
                         catalog: value,

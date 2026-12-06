@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:dopmi_mobile/app.dart';
 import 'package:dopmi_mobile/core/config.dart';
 import 'package:dopmi_mobile/core/config/adoption_only_build.dart';
@@ -24,13 +26,14 @@ import 'fake_identity_repository.dart';
 import 'measurement_test.dart' show AnalyticsSpy, DiagnosticsSpy;
 import 'rescue_test.dart' show FakeRescue;
 import 'rescuer_home_screen_test.dart' show HomeRescue;
-import 'store_screen_test.dart' show StoreFake;
+import 'store_screen_test.dart' show StoreFake, storeFixtureProducts;
 
 const _copy = 'Explora alimento para perros y gatos.';
 
 Future<ProviderContainer> startRescuerStore(
   WidgetTester tester, {
   StoreRepository? store,
+  Future<StoreCatalog>? catalog,
   AnalyticsSpy? analytics,
   RescueRepository? rescue,
   bool mismatchedActor = false,
@@ -47,6 +50,7 @@ Future<ProviderContainer> startRescuerStore(
   addTearDown(tester.view.resetDevicePixelRatio);
   addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
   SharedPreferences.setMockInitialValues({});
+  tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
   final repository = store ?? StoreFake();
   final initialLocation = rescuer ? '/rescuer' : '/profile';
   final legal = legalVersionsForEnvironment(
@@ -84,6 +88,7 @@ Future<ProviderContainer> startRescuerStore(
       communityRepositoryProvider.overrideWithValue(FakeCommunity()),
       rescueRepositoryProvider.overrideWithValue(rescue ?? FakeRescue()),
       storeRepositoryProvider.overrideWithValue(repository),
+      if (catalog != null) storeCatalogProvider.overrideWith((_) => catalog),
       if (openLink != null) storeLinkOpenerProvider.overrideWithValue(openLink),
       if (mismatchedActor)
         storeActorProvider.overrideWith((ref) => Stream.value('other')),
@@ -245,6 +250,56 @@ void main() {
       expect(tester.takeException(), isNull);
     }, skip: !enabledBuild);
   }
+
+  testWidgets(
+    'catalog loaded behind a root overlay is counted only after the app and Store are visible',
+    (tester) async {
+      final completion = Completer<StoreCatalog>();
+      final analytics = AnalyticsSpy();
+      final container = await startRescuerStore(
+        tester,
+        analytics: analytics,
+        catalog: completion.future,
+      );
+      final measurement = container.read(measurementControllerProvider)!;
+      await tester.runAsync(() async {
+        await measurement.owner('one');
+        await measurement.setAnalytics(true);
+      });
+      container.read(routerProvider).go('/store');
+      await tester.pump();
+      final nav = Navigator.of(
+        tester.element(find.byType(StoreScreen)),
+        rootNavigator: true,
+      );
+      unawaited(
+        nav.push<void>(
+          MaterialPageRoute(
+            builder: (_) => const Scaffold(body: Text('Otra pantalla')),
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      completion.complete(
+        const StoreCatalog(
+          enabled: true,
+          amazonProductLinks: true,
+          products: storeFixtureProducts,
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(analytics.events, isEmpty);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      nav.pop();
+      await tester.pumpAndSettle();
+      expect(analytics.events, isEmpty);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpAndSettle();
+      expect(analytics.events, [FirebaseProductAnalytics.storeCatalogViewed]);
+    },
+    skip: !enabledBuild,
+  );
 
   testWidgets('Store is visible below the greeting without scrolling', (
     tester,

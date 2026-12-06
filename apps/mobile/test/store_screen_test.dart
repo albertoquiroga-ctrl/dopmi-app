@@ -159,6 +159,7 @@ void main() {
       tester.view.physicalSize = const Size(377, 852);
       addTearDown(tester.view.resetDevicePixelRatio);
       addTearDown(tester.view.resetPhysicalSize);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
       final opened = <Uri>[];
       final changes = StreamController<String?>.broadcast();
       addTearDown(() => unawaited(changes.close()));
@@ -288,6 +289,7 @@ void main() {
   testWidgets('Amazon Store sends the selected presentation to the launcher', (
     tester,
   ) async {
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     final mode = amazonStoreModes.currentValue!;
     final preview = mode.preview;
     final analytics = AnalyticsSpy();
@@ -407,6 +409,70 @@ void main() {
       if (measured && mode.launchSucceeds) {'asin': listing.asin},
     ]);
   }, variant: amazonStoreModes);
+
+  testWidgets(
+    'restored ON accounts count when visible; a later opt-in never backfills an OFF visit',
+    (tester) async {
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      const actor = 'play-tester';
+      SharedPreferences.setMockInitialValues({
+        'dopmi.test.$actor.analytics': true,
+      });
+      final analytics = AnalyticsSpy();
+      final measurement = (await tester.runAsync(
+        () async => MeasurementController(
+          await SharedPreferences.getInstance(),
+          'test',
+          analytics,
+          DiagnosticsSpy(),
+        ),
+      ))!;
+      final repo = StoreReviewRepository(
+        currentUser: () => actor,
+        changes: const Stream.empty(),
+        preview: false,
+      );
+      final show = ValueNotifier(true);
+      addTearDown(show.dispose);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            storeRepositoryProvider.overrideWithValue(repo),
+            measurementControllerProvider.overrideWith((_) => measurement),
+            communityRepositoryProvider.overrideWithValue(FakeCommunity()),
+          ],
+          child: MaterialApp(
+            home: ValueListenableBuilder<bool>(
+              valueListenable: show,
+              builder: (_, value, _) =>
+                  value ? const StoreScreen() : const SizedBox(),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(analytics.events, isEmpty);
+      await tester.runAsync(() => measurement.owner(actor));
+      await tester.pumpAndSettle();
+      expect(analytics.events, [FirebaseProductAnalytics.storeCatalogViewed]);
+      show.value = false;
+      await tester.pumpAndSettle();
+      await tester.runAsync(() => measurement.setAnalytics(false));
+      show.value = true;
+      await tester.pumpAndSettle();
+      await tester.runAsync(() => measurement.setAnalytics(true));
+      await tester.pumpAndSettle();
+      expect(analytics.events, hasLength(1));
+      show.value = false;
+      await tester.pumpAndSettle();
+      show.value = true;
+      await tester.pumpAndSettle();
+      expect(analytics.events, [
+        FirebaseProductAnalytics.storeCatalogViewed,
+        FirebaseProductAnalytics.storeCatalogViewed,
+      ]);
+    },
+  );
 
   test('variant matching combines flavor, presentation and breed size', () {
     expect(
