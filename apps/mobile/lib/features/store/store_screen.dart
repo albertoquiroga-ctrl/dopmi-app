@@ -131,17 +131,17 @@ class _StoreScreenState extends ConsumerState<StoreScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final actor = ref.watch(storeActorProvider).asData?.value;
+    final actorState = ref.watch(storeActorProvider);
+    final actor = actorState.asData?.value;
     final catalog = ref.watch(storeCatalogProvider);
     final resolved = catalog.asData?.value;
-    final repositoryActor = ref.watch(storeRepositoryProvider).userId;
     final actorCurrent =
         resolved != null &&
-        ref.watch(storeActorProvider).hasValue &&
-        repositoryActor == actor;
+        actorState.hasValue &&
+        ref.watch(storeRepositoryProvider).userId == actor;
     final shell = DopmiNavigationHost.of(context);
     if ((shell != null && shell.currentIndex != storeDestination.branch) ||
-        repositoryActor != viewedBy) {
+        (actorState.hasValue && actor != viewedBy)) {
       viewedBy = null;
     }
     if (resolved != null) {
