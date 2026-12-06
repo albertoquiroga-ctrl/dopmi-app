@@ -112,32 +112,35 @@ void main() {
     expect(storeReviewArtworkFor('unknown-review-product'), isNull);
   });
 
-  test('bulk adult dog food resolves to its exact Amazon presentation', () async {
-    final repository = StoreReviewRepository(
-      currentUser: () => 'customer',
-      changes: const Stream.empty(),
-      preview: false,
-    );
-    final products = (await repository.catalog()).products;
-    const presentations = {
-      'Campi': (20.0, 'B0GP21TN2X'),
-      'Mainstay': (15.0, 'B01N0AFP1R'),
-      'Apawpacho': (15.0, 'B0F83WG68D'),
-      'Pedigree High Protein': (18.0, 'B09V3K7SKQ'),
-    };
-    for (final entry in presentations.entries) {
-      final (weight, asin) = entry.value;
-      final product = filterStoreProducts(
-        products,
-        species: 'dog',
-        age: 'adult',
-        query: entry.key,
-      ).singleWhere((product) => product.weightKg == weight);
-      final link = await repository.productLink(product.id);
-      expect(StoreReviewAmazonListing.asinForProductUri(link!), asin);
-      expect(link.queryParameters['tag'], 'dopmi0b-20');
-    }
-  });
+  test(
+    'bulk adult dog food resolves to its exact Amazon presentation',
+    () async {
+      final repository = StoreReviewRepository(
+        currentUser: () => 'customer',
+        changes: const Stream.empty(),
+        preview: false,
+      );
+      final products = (await repository.catalog()).products;
+      const presentations = {
+        'Campi': (20.0, 'B0GP21TN2X'),
+        'Mainstay': (15.0, 'B01N0AFP1R'),
+        'Apawpacho': (15.0, 'B0F83WG68D'),
+        'Pedigree High Protein': (18.0, 'B09V3K7SKQ'),
+      };
+      for (final entry in presentations.entries) {
+        final (weight, asin) = entry.value;
+        final product = filterStoreProducts(
+          products,
+          species: 'dog',
+          age: 'adult',
+          query: entry.key,
+        ).singleWhere((product) => product.weightKg == weight);
+        final link = await repository.productLink(product.id);
+        expect(StoreReviewAmazonListing.asinForProductUri(link!), asin);
+        expect(link.queryParameters['tag'], 'dopmi0b-20');
+      }
+    },
+  );
 
   test(
     'Costco and Kirkland find both presentations under the correct brand',
