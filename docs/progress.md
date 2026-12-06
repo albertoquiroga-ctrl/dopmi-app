@@ -10558,3 +10558,22 @@ publicación distinta ya contactada en una ola anterior. Ningún grupo reunió
 las seis candidaturas previstas. La prueba de campo conserva cero envíos.
 [Reporte del experimento](campaign-autonomous-report.md) ·
 [Protocolo de campo H03](campaign-h03-field-protocol.md)
+
+## 6 de diciembre de 2026 · seguimientos y búsqueda de rescatistas
+
+Corte de producción a las 11:06:03.251256 de Monterrey. Cero comentarios y cero
+primeras fichas nuevas. Continúan tres primeras fichas aprobadas atribuidas.
+Se vieron los 16 comentarios que tenían seguimiento a 72 horas. Hubo un
+agradecimiento sin pregunta. Los dos intentos anteriores siguen sin acuse.
+
+En nueve grupos se leyeron dos resultados por cada una de tres consultas.
+«Gato en adopción» mostró tres casos que «gatitos» no mostró, entre ellos dos
+rescates nuevos frente al inventario de ayer. «Gata en adopción» mostró los
+mismos dos casos nuevos. Se deduplicaron consultas y grupos. Falta corroborar
+ambos casos en su hilo y comprobar las condiciones para enlazar. Ningún
+grupo reúne seis candidatas verificadas para el piloto visual.
+
+Se preparó un borrador de comparación entre comentario y Messenger para
+perros. Quedan por verificar elegibilidad para ambas vías y atribución.
+El 7 de diciembre a las 11:00 de Monterrey corresponden seis seguimientos.
+[Reporte del experimento](campaign-autonomous-report.md) · [Registro de hipótesis](campaign-hypotheses.json)

@@ -2,6 +2,13 @@
 
 ## Arranque vigente — atribución y restauraciones, 20/11/2026
 
+**Captación, 6 de diciembre.** Cero contactos y cero aprobaciones nuevas.
+Los 16 comentarios revisados a 72 horas se veían, con un agradecimiento.
+Las 27 búsquedas en nueve grupos dieron dos rescates adicionales frente al
+inventario previo, pendientes de comprobar directamente. El siguiente corte
+empieza el 7 de diciembre a las 11:00 de Monterrey, con seis seguimientos.
+[Reporte vigente](campaign-autonomous-report.md)
+
 **Captación de rescatistas, 5 de diciembre.** Al corte de las 11:18:06.937607
 de Monterrey hubo cero comentarios nuevos y cero primeras fichas nuevas
 enviadas o aprobadas. Las tres aprobadas acumuladas en Android seguían

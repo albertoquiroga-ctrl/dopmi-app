@@ -1,6 +1,56 @@
-# Captación de rescatistas · revisión del 5 de diciembre de 2026
+# Captación de rescatistas · revisión del 6 de diciembre de 2026
 
-## Resultados de la jornada
+## Resultados del 6 de diciembre
+
+**Cero comentarios nuevos, cero primeras fichas enviadas y cero aprobaciones
+nuevas.** El corte de producción va del 5 de diciembre a las 11:18:06.937607
+al 6 de diciembre a las 11:06:03.251256 de Monterrey. El acumulado sigue en
+tres primeras fichas enviadas y aprobadas atribuidas en Android. Las tres
+fuentes siguen dentro de sus 336 horas. Hubo cero nuevas fuentes, fichas
+adicionales, saludos, primeros mensajes escritos o primeras respuestas.
+El acumulado de mensajes es de una primera respuesta de rescatista. QA
+sigue en cero e iOS público conserva cobertura agregada por variante.
+
+Se comprobaron los 16 seguimientos de 72 horas previstos. Los 16 comentarios
+seguían visibles. Hubo un agradecimiento y ninguna pregunta dirigida a la
+invitación. Los dos intentos sin acuse no cambiaron de estado. En esta lectura
+uno de sus posts cargó sin mostrar el enlace y el otro no pudo verificarse.
+
+### Búsquedas de gatos
+
+Se compararon los dos primeros resultados cargados por consulta en los mismos
+nueve grupos, en el orden registrado. Se revisaron 54 apariciones con el
+mismo límite de resultados, aplicando fecha, responsabilidad del rescate,
+ubicación y deduplicación. Las latencias de carga variaron.
+
+| Consulta | Rescates distintos en su muestra | Adicionales frente a «gatitos» |
+| --- | ---: | ---: |
+| gatitos | 1 | — |
+| gato en adopción | 3 | 3 |
+| gata en adopción | 2 | 2 |
+
+Los dos de «gata en adopción» también aparecieron con «gato en adopción». En
+total salieron cuatro rescates distintos. Dos del inventario anterior
+seguían ofreciendo mascotas en la búsqueda y dos aparecieron por primera
+vez, ambos en otro grupo. Sigue pendiente corroborarlos en el hilo directo
+y resolver las condiciones de publicación de enlaces. La comparación apoya
+usar «gato en adopción» junto con «gatitos» en el siguiente recorrido. El
+orden de relevancia, la muestra pequeña y los duplicados limitan el alcance
+del resultado. Ningún grupo reúne seis candidatas verificadas.
+[Diseño de campo](campaign-h03-field-protocol.md)
+
+### Siguiente revisión · 7 de diciembre, 11:00 de Monterrey
+
+Hay seis seguimientos de 72 horas previstos. Confirmar los dos casos
+incrementales en sus hilos y repetir «gato en adopción» en el siguiente
+tramo para comprobar si suma casos únicos por tiempo de búsqueda. En
+paralelo, revisar si los grupos ofrecen suficientes publicaciones de
+perros donde las dos vías estén permitidas y puedan participar en la
+comparación de comentario y Messenger. Mantener la asignación por autora
+pendiente hasta verificar comparabilidad y etiquetas. Incorporar al
+corte del lunes la cobertura de Meta y Google con el operador de anuncios.
+
+## Antecedentes del 5 de diciembre
 
 De las 48 asignaciones de la tercera tanda, 46 tienen comprobante de
 publicación. En los otros dos casos se volvió a revisar la publicación original
@@ -127,7 +177,7 @@ aprobación con el mismo plazo. El gasto o los eventos de mensajes por sí solos
 no permiten ese cálculo. Las tres fichas del registro orgánico quedan en su
 propio denominador. [Guía para campañas](campaign-attribution-handoff.md)
 
-## Siguiente revisión · 6 de diciembre, 11:00 de Monterrey
+## Plan registrado el 5 de diciembre
 
 Hay 16 seguimientos de 72 horas previstos para el próximo corte según el
 registro de publicaciones comprobadas. Registraré las respuestas dirigidas a
