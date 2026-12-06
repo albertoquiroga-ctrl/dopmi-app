@@ -23,8 +23,9 @@ abstract interface class ErrorDiagnostics {
 }
 
 class FirebaseProductAnalytics implements ProductAnalytics {
-  const FirebaseProductAnalytics(this.analytics);
+  FirebaseProductAnalytics(this.analytics);
   final FirebaseAnalytics analytics;
+  int _collectionRevision = 0;
   static const amazonStoreOutbound = 'store_amazon_outbound';
   static const adopterFirstManualMessage = 'adopter_first_manual_message';
   static const adopterFirstReply = 'adopter_first_reply';
@@ -62,11 +63,15 @@ class FirebaseProductAnalytics implements ProductAnalytics {
     'contribution_confirmed',
   };
   @override
-  Future<void> pause() => analytics.setAnalyticsCollectionEnabled(false);
+  Future<void> pause() {
+    _collectionRevision++;
+    return analytics.setAnalyticsCollectionEnabled(false);
+  }
 
   @override
   Future<void> enabled(bool value) async {
-    if (!value) await pause();
+    final revision = ++_collectionRevision;
+    if (!value) await analytics.setAnalyticsCollectionEnabled(false);
     await analytics.setConsent(
       analyticsStorageConsentGranted: value,
       adStorageConsentGranted: false,
@@ -74,7 +79,10 @@ class FirebaseProductAnalytics implements ProductAnalytics {
       adPersonalizationSignalsConsentGranted: false,
     );
     if (value) {
-      await analytics.setAnalyticsCollectionEnabled(true);
+      // Pausing can supersede an opt-in while the SDK applies its consent.
+      if (revision == _collectionRevision) {
+        await analytics.setAnalyticsCollectionEnabled(true);
+      }
     } else {
       await analytics.resetAnalyticsData();
     }

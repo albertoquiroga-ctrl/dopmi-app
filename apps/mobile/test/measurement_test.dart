@@ -9,12 +9,14 @@ import 'package:shared_preferences/shared_preferences.dart';
 class AnalyticsSpy implements ProductAnalytics {
   bool enabledValue = false;
   int resets = 0;
+  final enableHistory = <bool>[];
   final events = <String>[];
   final eventParameters = <Map<String, Object>?>[];
   @override
   Future<void> pause() async => enabledValue = false;
   @override
   Future<void> enabled(bool value) async {
+    enableHistory.add(value);
     enabledValue = value;
     if (!value) resets++;
   }
@@ -30,6 +32,7 @@ class FirebaseAnalyticsSpy implements FirebaseAnalytics {
   final collections = <bool>[];
   final consents = <Map<String, bool?>>[];
   final events = <({String name, Map<String, Object>? parameters})>[];
+  Future<void>? pendingAnalyticsGrant;
   int resets = 0;
 
   @override
@@ -63,6 +66,8 @@ class FirebaseAnalyticsSpy implements FirebaseAnalytics {
       'adUserData': adUserDataConsentGranted,
       'adPersonalization': adPersonalizationSignalsConsentGranted,
     });
+    final grant = pendingAnalyticsGrant;
+    if (analyticsStorageConsentGranted == true && grant != null) await grant;
   }
 
   @override
@@ -381,6 +386,29 @@ void main() {
       },
     ]);
   });
+
+  test(
+    'Firebase pause prevents a delayed consent from enabling collection',
+    () async {
+      final pendingGrant = Completer<void>();
+      final firebase = FirebaseAnalyticsSpy()
+        ..pendingAnalyticsGrant = pendingGrant.future;
+      final analytics = FirebaseProductAnalytics(firebase);
+
+      final staleGrant = analytics.enabled(true);
+      expect(firebase.consents.single['analytics'], isTrue);
+      await analytics.pause();
+      pendingGrant.complete();
+      await staleGrant;
+
+      expect(firebase.collections, [false]);
+      expect(firebase.resets, 0);
+      await analytics.enabled(false);
+      expect(firebase.consents.last['analytics'], isFalse);
+      await analytics.enabled(true);
+      expect(firebase.collections, [false, false, true]);
+    },
+  );
 
   test(
     'same consenting account retains Analytics across process restarts',
