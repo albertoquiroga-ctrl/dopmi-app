@@ -945,7 +945,7 @@ class _LegalAccessGate extends ConsumerWidget {
             currentIdentity?.verified == true &&
             externalReview?.value == currentIdentity!.id &&
             measurement?.preferencesReadyFor(currentIdentity.id) == true &&
-            measurement!.analyticsChoicePending) {
+            measurement!.analyticsChoiceInitialValue) {
           entryChild = Column(
             children: [
               SafeArea(

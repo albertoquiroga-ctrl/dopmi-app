@@ -90,8 +90,12 @@ void main() {
       final refresh = controller.owner('one', refresh: true);
       expect(controller.ownerId, isNull);
       await controller.setAnalytics(false);
+      expect(preferences.getBool('dopmi.test.one.analytics'), isFalse);
+      expect(store.writes, [false]);
+      expect(analytics.enabledValue, isFalse);
       read.complete(store.state);
       await refresh;
+      expect(controller.analyticsEnabled, isFalse);
       store.pendingRead = null;
       await controller.setAnalytics(true);
       expect(analytics.events, isEmpty);

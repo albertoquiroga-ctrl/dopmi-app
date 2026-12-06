@@ -347,11 +347,14 @@ class MeasurementController extends ChangeNotifier {
         allowed || keepPausedIdentity ? preference : null,
       );
       if (revision != _ownerRevision) return;
+      if (analyticsRevision != _analyticsRevision) allowed = false;
       if (allowed) {
         await analytics.enabled(true);
-        if (revision != _ownerRevision) {
+        if (revision != _ownerRevision ||
+            analyticsRevision != _analyticsRevision) {
           await analytics.pause();
-          return;
+          if (revision != _ownerRevision) return;
+          allowed = false;
         }
       }
       if (diagnosticsAllowed) {
@@ -414,8 +417,13 @@ class MeasurementController extends ChangeNotifier {
         actor != null &&
         _owner == actor &&
         refreshing != null) {
+      if (!value && analyticsChoices != null) {
+        // Persist withdrawal and dispatch its versioned OFF immediately. A
+        // stalled refresh must not hold this user action or enable a stale ON.
+        return _setAnalyticsChoice(false, refreshingActor: actor);
+      }
       // A visible switch may receive its tap just as this same account is
-      // being refreshed. Apply it after restoration, never to a new owner.
+      // being refreshed. Apply an opt-in after restoration, never to a new owner.
       final session = _signupSession;
       return refreshing.then((_) async {
         if (_requestedOwner == actor && _signupSession == session) {
@@ -465,8 +473,9 @@ class MeasurementController extends ChangeNotifier {
     });
   }
 
-  Future<void> _setAnalyticsChoice(bool value) {
-    final actor = ownerId;
+  Future<void> _setAnalyticsChoice(bool value, {String? refreshingActor}) {
+    assert(refreshingActor == null || !value);
+    final actor = refreshingActor ?? ownerId;
     if (actor == null) return Future.value();
     final ownerRevision = _ownerRevision;
     final revision = ++_analyticsRevision;
@@ -478,8 +487,8 @@ class MeasurementController extends ChangeNotifier {
     // Start the authenticated intention now: a stalled ON must not block OFF
     // behind the SDK settings queue. OFF is also saved locally while offline.
     final known = _analyticsChoice;
-    final decision = known != null
-        ? analyticsChoices!.save(actor, value, known.revision)
+    final decision = known != null || refreshingActor != null
+        ? analyticsChoices!.save(actor, value, known?.revision ?? 0)
         : () async {
             final before = await analyticsChoices!.read(actor);
             if (!current()) throw StateError('analytics_owner_changed');
@@ -498,7 +507,7 @@ class MeasurementController extends ChangeNotifier {
           (result) => (result: result, error: null),
           onError: (Object error) => (result: null, error: error),
         );
-    return _queueSettings(() async {
+    final completeSettings = _queueSettings(() async {
       await pause;
       await analytics.pause();
       final outcome = await observed;
@@ -566,6 +575,14 @@ class MeasurementController extends ChangeNotifier {
         lastAnalyticsResult = null;
       }
       notifyListeners();
+    });
+    if (refreshingActor == null) return completeSettings;
+    // Identity cleanup stays ordered after the refresh. The caller receives
+    // confirmation of the durable local OFF independently of that read.
+    unawaited(completeSettings.catchError((Object _) {}));
+    return localOff.then((saved) async {
+      if (!saved) throw StateError('analytics_preference_not_saved');
+      await pause;
     });
   }
 
