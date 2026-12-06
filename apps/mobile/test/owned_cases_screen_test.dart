@@ -419,19 +419,22 @@ void main() {
       await tapVisible(tester, find.byTooltip('Cerrar caso'));
       final confirm = find.widgetWithText(FilledButton, 'Confirmar cierre');
       expect(tester.widget<FilledButton>(confirm).onPressed, isNull);
-      for (final label in ['Sí', 'No']) {
+      bool isSelected(String label) {
         final choice = find.ancestor(
           of: find.widgetWithText(TextButton, label),
-          matching: find.byType(Semantics),
+          matching: find.byWidgetPredicate(
+            (widget) =>
+                widget is Semantics && widget.properties.selected != null,
+          ),
         );
-        expect(
-          tester
-              .widgetList<Semantics>(choice)
-              .any((s) => s.properties.selected == true),
-          isFalse,
-        );
+        return tester.widget<Semantics>(choice).properties.selected!;
       }
+
+      expect(isSelected('Sí'), isFalse);
+      expect(isSelected('No'), isFalse);
       await tapVisible(tester, find.text('Sí').last);
+      expect(isSelected('Sí'), isTrue);
+      expect(isSelected('No'), isFalse);
       expect(tester.widget<FilledButton>(confirm).onPressed, isNotNull);
       await tapVisible(
         tester,
