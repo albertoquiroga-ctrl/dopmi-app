@@ -94,8 +94,9 @@ class _StoreScreenState extends ConsumerState<StoreScreen> {
         catalog.preview ||
         !catalog.amazonProductLinks ||
         (catalog.products.isEmpty && catalog.kitItems.isEmpty) ||
-        !catalogVisible)
+        !catalogVisible) {
       return;
+    }
 
     // Listen for restoration of the current account's existing preference.
     // A visible visit with a resolved OFF preference is consumed without sending.
@@ -113,8 +114,9 @@ class _StoreScreenState extends ConsumerState<StoreScreen> {
           viewedBy == actor ||
           !catalogVisible ||
           ref.read(storeRepositoryProvider).userId != actor ||
-          !identical(ref.read(storeCatalogProvider).asData?.value, catalog))
+          !identical(ref.read(storeCatalogProvider).asData?.value, catalog)) {
         return;
+      }
       if (measurement.ownerId != actor) return;
       viewedBy = actor;
       if (consent &&
