@@ -76,8 +76,14 @@ const accountRouteAliases = <String, String>{
 };
 
 /// Maps legacy or unavailable destinations to routes served by the adoption beta.
-String? adoptionOnlyRouteRedirect(Uri uri, {bool allowStore = false}) {
+String? adoptionOnlyRouteRedirect(
+  Uri uri, {
+  bool allowStore = false,
+  bool allowApprovalStore = false,
+}) {
   if (allowStore && uri.toString() == '/store') return null;
+  if (allowApprovalStore && uri.toString() == storeApprovalLocation)
+    return null;
   final path = '/${uri.pathSegments.where((part) => part.isNotEmpty).join('/')}'
       .toLowerCase();
   final canonicalPath = accountRouteAliases[path] ?? path;
@@ -160,6 +166,9 @@ final routerProvider = Provider<GoRouter>((ref) {
         final destination = adoptionOnlyRouteRedirect(
           state.uri,
           allowStore: storeAmazonAvailable,
+          allowApprovalStore:
+              storeAmazonPublicAvailable &&
+              state.extra == StoreEntrySource.approvalNotice,
         );
         if (destination != null) {
           restoringPath = null;
@@ -334,13 +343,9 @@ final routerProvider = Provider<GoRouter>((ref) {
                 routes: [
                   GoRoute(
                     path: '/store',
-                    builder: (_, state) => StoreScreen(
+                    builder: (_, _) => StoreScreen(
                       key: ValueKey(identity.identity?.id),
                       navigation: const CommunityNav(3, selectedPath: '/store'),
-                      entrySource:
-                          state.extra == StoreEntrySource.approvalNotice
-                          ? StoreEntrySource.approvalNotice
-                          : null,
                     ),
                   ),
                 ],
@@ -627,6 +632,17 @@ final routerProvider = Provider<GoRouter>((ref) {
             builder: (_, _) => ThreadsScreen(
               personal: true,
               key: ValueKey(identity.identity?.id),
+            ),
+          ),
+          GoRoute(
+            path: storeApprovalLocation,
+            redirect: (_, state) =>
+                state.extra == StoreEntrySource.approvalNotice
+                ? null
+                : '/store',
+            builder: (_, _) => StoreScreen(
+              key: ValueKey(identity.identity?.id),
+              entrySource: StoreEntrySource.approvalNotice,
             ),
           ),
           GoRoute(

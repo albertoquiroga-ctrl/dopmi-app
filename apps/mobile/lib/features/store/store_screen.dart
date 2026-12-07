@@ -63,6 +63,8 @@ MeasurementController? _readStoreMeasurement(WidgetRef ref) {
 
 enum StoreEntrySource { approvalNotice }
 
+const storeApprovalLocation = '/store/from-approval';
+
 class StoreScreen extends ConsumerStatefulWidget {
   const StoreScreen({super.key, this.navigation, this.entrySource});
   final Widget? navigation;

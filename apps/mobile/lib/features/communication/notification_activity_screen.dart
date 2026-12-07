@@ -167,7 +167,7 @@ class _NotificationsState extends ConsumerState<_Notifications> {
                               : () {
                                   if (!current) return;
                                   context.push(
-                                    '/store',
+                                    storeApprovalLocation,
                                     extra: StoreEntrySource.approvalNotice,
                                   );
                                 },

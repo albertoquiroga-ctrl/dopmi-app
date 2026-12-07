@@ -228,11 +228,14 @@ void main() {
           rescuer ? AccountExperience.rescuer : AccountExperience.donor,
         );
         if (fromApproval) {
-          router.go('/notifications');
+          router.go('/rescuer');
           await tester.pumpAndSettle();
+          await tester.tap(find.byTooltip('Notificaciones'));
+          await tester.pumpAndSettle();
+          expect(router.state.uri.path, '/notifications');
           await tester.tap(find.text('Ver croquetas en Tienda'));
           await tester.pumpAndSettle();
-          expect(router.state.uri.path, '/store');
+          expect(router.state.uri.path, storeApprovalLocation);
           expect(
             analytics.events.where(
               (event) =>
@@ -243,9 +246,14 @@ void main() {
           await tester.tap(find.byType(BackButton));
           await tester.pumpAndSettle();
           expect(router.state.uri.path, '/notifications');
+          await tester.tap(find.byTooltip('Regresar'));
+          await tester.pumpAndSettle();
+          expect(router.state.uri.path, '/rescuer');
+          await tester.tap(find.byTooltip('Notificaciones'));
+          await tester.pumpAndSettle();
           await tester.tap(find.text('Ver croquetas en Tienda'));
           await tester.pumpAndSettle();
-          expect(router.state.uri.path, '/store');
+          expect(router.state.uri.path, storeApprovalLocation);
         }
         await tester.enterText(
           find.byKey(const ValueKey('store-search')),
