@@ -82,8 +82,9 @@ String? adoptionOnlyRouteRedirect(
   bool allowApprovalStore = false,
 }) {
   if (allowStore && uri.toString() == '/store') return null;
-  if (allowApprovalStore && uri.toString() == storeApprovalLocation)
+  if (allowApprovalStore && uri.toString() == storeApprovalLocation) {
     return null;
+  }
   final path = '/${uri.pathSegments.where((part) => part.isNotEmpty).join('/')}'
       .toLowerCase();
   final canonicalPath = accountRouteAliases[path] ?? path;
