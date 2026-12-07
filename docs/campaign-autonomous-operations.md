@@ -55,21 +55,43 @@ disponibles; una programación guardada no acredita una ejecución ni acceso fut
    queda para una ejecución posterior. Registrar autor/lector/desconocido,
    interés/pregunta/agradecimiento/rechazo/sin respuesta/no observable y estado de
    moderación por separado. Un hilo inaccesible no es silencio ni eliminación.
-   Atender preguntas recibidas con la misma política útil en todos los brazos;
-   sin privados ni recordatorios no solicitados. Respetar peticiones de no contacto.
-4. **Continuar contactos pertinentes.** Agotar primero el saldo elegible de la
-   ola 3 con sus mensajes, tokens y reglas congelados. Consultar el manifiesto
-   y el ledger para identificar el primer bloque disponible **de cada especie**.
-   Revalidar los casos pendientes y mantener dos listas por orden de descubrimiento.
-   Al revisar cada grupo guardar todos los casos elegibles de ambas especies.
-   Enviar el bloque de cuatro que esté completo y seguir buscando en los demás
-   grupos permitidos aunque la otra lista tenga sólo uno, dos o tres casos.
-   Procurar 16 contactos verificados en la revisión de las 11 (o el saldo de la
-   ola si es menor). Mantener el máximo de cuatro bloques por ejecución y el
-   equilibrio de las asignaciones originales. Conservar ambas
-   identidades, criterio de 0–6 días, área declarada/probable autorizada, autoría
-   propia y deduplicación de todas las olas. Registrar municipio desconocido como
-   tal; no convertir esquemas históricos sin `geographicStatus` en declarados.
+   Atender preguntas recibidas con la misma política útil en todos los brazos.
+   Respetar peticiones de no contacto y evitar recordatorios no solicitados.
+4. **Captar y experimentar en la misma jornada.** Procurar **16 invitaciones
+   nuevas verificadas en total** en la revisión de las 11, contando los
+   contactos del experimento y los de captación directa. Como punto de partida,
+   buscar ocho comentarios y ocho invitaciones por Messenger. Si una vía se
+   queda corta, dedicar el saldo a la otra en los casos elegibles. El volumen
+   depende de los casos que cumplan las condiciones y del acceso de la página.
+
+   **Captación directa.** En Facebook, priorizar perros de Nuevo León,
+   empezando por el oriente del área metropolitana. Buscar ofertas recientes
+   de personas responsables del rescate y comprobar que siguen en adopción.
+   Usar la página DopMi donde esté habilitada. Basta una vía permitida para
+   invitar. Usar comentarios pertinentes donde lo permitan las reglas.
+   Usar Messenger cuando la publicación invite a escribir por ese caso o el
+   grupo y el canal permitan claramente la invitación. El botón de mensaje y
+   los teléfonos para adopciones no habilitan prospección. Personalizar el
+   texto, identificar a DopMi y explicar en una frase cómo publicar gratis.
+   Si corresponde compartir un enlace, usar la descarga pública oficial o un
+   enlace operativo ya validado. La captación puede avanzar con ese enlace
+   aun cuando falte atribución por contacto. En ese caso registrar la entrega
+   y su cobertura, sin imputar fichas a la invitación.
+
+   **Experimento.** Reservar primero los casos y grupos que correspondan al
+   diseño vigente. En comentario frente a Messenger, ambos canales deben
+   estar permitidos para cada caso, con asignación por grupo y antigüedad,
+   una sola vía por autora y atribución verificada. Mantener intactas las
+   asignaciones incluso si falla una entrega. Mantener la captación directa
+   en otros casos y fuera de los grupos o franjas reservados cuando pueda
+   alterar la exposición del A/B. Si falta un bloque o la atribución, avanzar
+   ese requisito y continuar la captación con el inventario disponible.
+
+   Deduplicar por autora y rescate antes de elegir la vía en ambas listas
+   y todas las olas. Mantener un operador y verificar cada acuse. Conservar
+   el municipio como desconocido cuando corresponda y la evidencia de
+   cada caso en el registro privado. Registrar actividad directa y A/B
+   por separado, con minutos de trabajo activo, acuses e incertidumbre.
    Verificar cada envío asentado antes de contar; ante timeout comprobar sin
    reenviar. Pendientes de moderación permanecen en el denominador. No eludir
    restricciones cambiando perfil, grupo o cuenta, ni responder captchas sin la
@@ -80,12 +102,9 @@ disponibles; una programación guardada no acredita una ejecución ni acceso fut
    grupos se alcanzaron a revisar y por qué terminó la búsqueda. Si sólo se
    recorrió parte del inventario, indicar hasta dónde se llegó. Conservar el
    punto de reanudación para la siguiente revisión de las 11.
-   Desde el 3 de diciembre, los 48 lugares de la ola 3 tienen asignación.
-   Recuperar por lectura los comprobantes pendientes, respetar el estado de
-   cada intento y continuar las revisiones y mediciones programadas. Preparar
-   el siguiente contraste según el registro de hipótesis. Los nuevos contactos
-   retomarán el objetivo de 16 por revisión cuando la siguiente cohorte tenga
-   sus propios controles, enlaces probados y asignaciones congeladas.
+   Los 48 lugares de la ola 3 ya tienen asignación. Recuperar por lectura
+   los comprobantes pendientes y continuar sus seguimientos. Los enlaces
+   de esa ola y los de QA se reservan para sus colocaciones originales.
    En Chrome, el último bloque del 3 de diciembre obtuvo cuatro comprobantes
    al activar con Intro el botón visible «Publicar comentario». Se usó esta
    opción sólo en asignaciones que conservaban su estado previo al primer
