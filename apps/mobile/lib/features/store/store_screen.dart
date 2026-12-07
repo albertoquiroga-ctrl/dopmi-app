@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../core/design_tokens.dart';
 import '../../core/donor_canvas.dart';
@@ -146,6 +147,9 @@ class _StoreScreenState extends ConsumerState<StoreScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final approvalRouter = widget.entrySource == StoreEntrySource.approvalNotice
+        ? GoRouter.maybeOf(context)
+        : null;
     final actorState = ref.watch(storeActorProvider);
     final actor = actorState.asData?.value;
     final catalog = ref.watch(storeCatalogProvider);
@@ -177,9 +181,8 @@ class _StoreScreenState extends ConsumerState<StoreScreen> {
                 padding: const EdgeInsets.fromLTRB(16, 4, 12, 4),
                 child: Row(
                   children: [
-                    if (widget.entrySource == StoreEntrySource.approvalNotice &&
-                        Navigator.canPop(context))
-                      const BackButton(),
+                    if (approvalRouter != null && approvalRouter.canPop())
+                      BackButton(onPressed: () => approvalRouter.pop()),
                     SvgPicture.asset(
                       'assets/profile/logo-paw-naranja.svg',
                       width: 30,

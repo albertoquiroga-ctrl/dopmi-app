@@ -52,6 +52,10 @@ void main() {
     };
     expect(notificationOffersApprovalStore(approval), isTrue);
     expect(
+      notificationOffersApprovalStore({...approval, 'tone': null}),
+      isTrue,
+    );
+    expect(
       notificationOffersApprovalStore({...approval, 'available': false}),
       isFalse,
     );
