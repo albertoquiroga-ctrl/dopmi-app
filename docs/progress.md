@@ -10577,3 +10577,23 @@ Se preparó un borrador de comparación entre comentario y Messenger para
 perros. Quedan por verificar elegibilidad para ambas vías y atribución.
 El 7 de diciembre a las 11:00 de Monterrey corresponden seis seguimientos.
 [Reporte del experimento](campaign-autonomous-report.md) · [Registro de hipótesis](campaign-hypotheses.json)
+
+## 7 de diciembre de 2026 · balance semanal de captación
+
+Corte PROD a las 11:04:10.000081 de Monterrey. Cero invitaciones, primeras
+fichas y aprobaciones nuevas. Los seis seguimientos a 72 horas dieron cinco
+comentarios visibles y un enlace con contenido no disponible. No se vio
+ninguna respuesta dirigida en los cinco hilos legibles. Dos intentos
+anteriores conservan su estado incierto.
+
+Del 30 de noviembre al 6 de diciembre se confirmaron 26 de 28 intentos.
+Hubo 13 comentarios por texto y 13 por perfil. Se atribuyó una primera
+ficha aprobada al beneficio desde DopMi. Está publicada. Faltan los minutos
+activos comparables para el costo integral y el numerador de primera ficha
+pagada por canal para contrastar Meta/Google.
+
+Un rescate de gatos del inventario anterior reapareció en el grupo y se
+abrió su publicación. Una oferta adicional apareció en tercer lugar y se
+revisará en su hilo. En las búsquedas de perros, incluidas Juárez y
+Guadalupe, no se comprobó un par elegible para comentario y Messenger.
+[Reporte semanal y de campo](campaign-autonomous-report.md)

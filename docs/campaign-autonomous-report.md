@@ -1,4 +1,81 @@
-# Captación de rescatistas · revisión del 6 de diciembre de 2026
+# Captación de rescatistas · revisión del 7 de diciembre de 2026
+
+## Corte del 7 de diciembre
+
+**Cero invitaciones nuevas, cero primeras fichas enviadas y cero aprobaciones
+nuevas.** La consulta de producción cubrió del 6 de diciembre a las
+11:06:03.251256 al 7 de diciembre a las 11:04:10.000081 de Monterrey. El
+acumulado es de tres fuentes Android consentidas y tres primeras fichas
+aprobadas. Ninguna fuente alcanzó 336 horas desde el clic. Tampoco cambió el
+conteo de fichas adicionales o mensajes. Hay una primera respuesta de
+rescatista acumulada, cero saludos y cero primeros textos en estas
+colocaciones. QA tuvo cero fuentes e iOS conserva cobertura por variante.
+
+De seis seguimientos de 72 horas, cinco permitieron verificar el comentario
+y su tarjeta. El sexto enlace mostró «Este contenido no está disponible».
+En los cinco hilos legibles no se vio una respuesta dirigida a nuestra
+invitación. Dos intentos antiguos siguen sin acuse: un post se pudo leer
+sin encontrar la invitación y el otro mostró contenido no disponible.
+
+### Semana completa del 30 de noviembre al 6 de diciembre
+
+La tercera tanda registró **28 intentos y 26 comentarios comprobados**. Los
+dos intentos inciertos conservan su asignación. Entre los 26 comprobados
+hubo 13 del perfil personal y 13 de la página DopMi. También hubo 13 por
+texto. Se atribuyó **una primera ficha** al mensaje que ofrece difusión,
+desde la página DopMi. Esa ficha fue aprobada y seguía publicada al corte.
+
+| Comparación | Comentarios comprobados | Primeras enviadas y aprobadas |
+| --- | ---: | ---: |
+| Beneficio de difusión | 13 | 1 |
+| Orientación para publicar | 13 | 0 |
+| Página DopMi | 13 | 1 |
+| Perfil personal | 13 | 0 |
+
+El resultado semanal corresponde a 3.85 primeras fichas por 100
+comentarios comprobados y 3.57 por 100 intentos. Son cocientes del mismo
+corte; sigue pendiente el seguimiento requerido de las fuentes y un
+enlace puede convertir a cualquier lector. Se conocen los tiempos de
+selección a comprobante de 26 comentarios, sin un total comparable de
+minutos activos de búsqueda, publicación, orientación y revisión. El
+costo integral por primera ficha queda sin calcular.
+
+El operador de pauta reportó **$982.88 MXN provisionales acumulados en
+diciembre** entre Meta y Google al corte del 7, con IVA de Meta pendiente.
+Ese período no coincide con la semana de comentarios. Su relevo confirmó
+que los dos eventos de QA del Samsung quedaron como tráfico directo en
+GA4. Las publicaciones totales de la aplicación y los mensajes de pauta
+siguen sin una primera ficha deduplicada atribuible por canal. La comparación
+de costo se retoma al verificar ese numerador y su período. [Relevo de pauta](https://github.com/albertoquiroga-ctrl/dopmi-operaciones/issues/10) · [Comprobante de GA4](https://github.com/albertoquiroga-ctrl/dopmi-operaciones/issues/3#issuecomment-7440060530)
+
+### Siguiente búsqueda y preparación del piloto de perros
+
+En un grupo se repitieron las tres búsquedas de gatos. Con el mismo corte
+de los dos primeros resultados, «gato en adopción» y «gata en adopción»
+volvieron a mostrar la misma oferta de una madre con crías rescatadas.
+Se abrió esa publicación. El segundo caso del día anterior no se recuperó
+en el tramo revisado. En el tercer resultado de «gato en adopción» apareció
+otra oferta reciente de dos gatas rescatadas. Se conserva como prospecto
+para cotejar el hilo, la ubicación y el historial antes de sumar al piloto.
+
+La búsqueda de perros incluyó Juárez y Guadalupe, siguiendo la prioridad de
+ampliar oferta en el oriente. Aparecieron una solicitud para organizar
+puntos de adopción y una publicación que difundía perros de otra página.
+En el grupo general hubo una oferta de un perro encontrado en la calle.
+En esta revisión no se comprobó un par con permiso para comentar y escribir
+por Messenger desde DopMi. El contrato Android existente conserva el token
+de cada invitación. Su medio de transporte está fijado a comentarios y el
+piloto debe verificar cómo identificar Messenger en el registro y en la
+medición antes de asignar. [Prioridad del oriente](https://github.com/albertoquiroga-ctrl/dopmi-operaciones/issues/9#issuecomment-7449344428) · [Diseño de los pilotos](campaign-hypotheses.json)
+
+El 8 de diciembre a las 11:00 de Monterrey, priorizar un grupo del oriente
+y revisar primero los avisos individuales de rescate con oferta activa.
+La comprobación será cuántos casos únicos aceptan ambas vías. En gatos,
+cotejar la publicación adicional y recuperar por nombre visible el segundo
+caso que cambió de posición. Al inicio del próximo corte no vencen
+seguimientos adicionales del registro.
+
+## Antecedentes
 
 ## Resultados del 6 de diciembre
 
@@ -39,7 +116,7 @@ orden de relevancia, la muestra pequeña y los duplicados limitan el alcance
 del resultado. Ningún grupo reúne seis candidatas verificadas.
 [Diseño de campo](campaign-h03-field-protocol.md)
 
-### Siguiente revisión · 7 de diciembre, 11:00 de Monterrey
+### Plan registrado el 6 de diciembre
 
 Hay seis seguimientos de 72 horas previstos. Confirmar los dos casos
 incrementales en sus hilos y repetir «gato en adopción» en el siguiente
