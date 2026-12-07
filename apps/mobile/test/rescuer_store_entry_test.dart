@@ -199,43 +199,29 @@ void main() {
           views(),
           0,
         ); // The rescuer banner and donor tab are not catalog visits.
-        if (rescuer) {
-          await openRescuerStore(tester);
-        } else {
-          await tester.tap(find.bySemanticsLabel('Tienda'));
-          await tester.pumpAndSettle();
-        }
-        expect(container.read(routerProvider).state.uri.path, '/store');
-        expect(views(), 1);
-        container.invalidate(storeCatalogProvider);
-        await tester.pumpAndSettle();
-        expect(views(), 1);
         final router = container.read(routerProvider);
-        router.go(rescuer ? '/rescuer' : '/profile');
-        await tester.pumpAndSettle();
-        container.invalidate(storeCatalogProvider);
-        await tester.pumpAndSettle();
-        expect(views(), 1);
-        if (rescuer) {
-          await openRescuerStore(tester);
-        } else {
-          await tester.tap(find.bySemanticsLabel('Tienda'));
-          await tester.pumpAndSettle();
-        }
-        expect(views(), 2);
         expect(
           container.read(experienceProvider).value,
           rescuer ? AccountExperience.rescuer : AccountExperience.donor,
         );
         if (fromApproval) {
-          router.go('/rescuer');
-          await tester.pumpAndSettle();
-          await tester.tap(find.byTooltip('Notificaciones'));
-          await tester.pumpAndSettle();
-          expect(router.state.uri.path, '/notifications');
-          await tester.tap(find.text('Ver croquetas en Tienda'));
-          await tester.pumpAndSettle();
-          expect(router.state.uri.path, storeApprovalLocation);
+          Future<void> openApprovalStore() async {
+            final bell = find.byTooltip('Notificaciones');
+            expect(bell, findsOneWidget);
+            await tester.ensureVisible(bell);
+            await tester.tap(bell);
+            await tester.pumpAndSettle();
+            expect(router.state.uri.path, '/notifications');
+            final action = find.text('Ver croquetas en Tienda');
+            await tester.ensureVisible(action);
+            await tester.tap(action);
+            await tester.pumpAndSettle();
+            expect(router.state.uri.path, storeApprovalLocation);
+          }
+
+          expect(router.state.uri.path, '/rescuer');
+          await openApprovalStore();
+          expect(views(), 1);
           expect(
             analytics.events.where(
               (event) =>
@@ -249,12 +235,31 @@ void main() {
           await tester.tap(find.byTooltip('Regresar'));
           await tester.pumpAndSettle();
           expect(router.state.uri.path, '/rescuer');
-          await tester.tap(find.byTooltip('Notificaciones'));
+          await openApprovalStore();
+        } else {
+          Future<void> openGeneralStore() async {
+            if (rescuer) {
+              await openRescuerStore(tester);
+            } else {
+              await tester.tap(find.bySemanticsLabel('Tienda'));
+              await tester.pumpAndSettle();
+            }
+          }
+
+          await openGeneralStore();
+          expect(router.state.uri.path, '/store');
+          expect(views(), 1);
+          container.invalidate(storeCatalogProvider);
           await tester.pumpAndSettle();
-          await tester.tap(find.text('Ver croquetas en Tienda'));
+          expect(views(), 1);
+          router.go(rescuer ? '/rescuer' : '/profile');
           await tester.pumpAndSettle();
-          expect(router.state.uri.path, storeApprovalLocation);
+          container.invalidate(storeCatalogProvider);
+          await tester.pumpAndSettle();
+          expect(views(), 1);
+          await openGeneralStore();
         }
+        expect(views(), 2);
         await tester.enterText(
           find.byKey(const ValueKey('store-search')),
           query,
@@ -293,7 +298,7 @@ void main() {
         await tester.ensureVisible(continueToAmazon);
         await tester.tap(continueToAmazon);
         await tester.pumpAndSettle();
-        expect(views(), fromApproval ? 4 : 2);
+        expect(views(), 2);
         if (fromApproval) {
           expect(
             analytics.events.last,
