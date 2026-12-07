@@ -6,6 +6,7 @@ import 'package:dopmi_mobile/core/config/adoption_only_build.dart';
 import 'package:dopmi_mobile/core/measurement.dart';
 import 'package:dopmi_mobile/core/navigation.dart';
 import 'package:dopmi_mobile/features/adoption/community_repository.dart';
+import 'package:dopmi_mobile/features/communication/notification_activity_repository.dart';
 import 'package:dopmi_mobile/features/identity/experience_controller.dart';
 import 'package:dopmi_mobile/features/identity/identity_controller.dart';
 import 'package:dopmi_mobile/features/identity/identity_repository.dart';
@@ -24,6 +25,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'community_test.dart' show FakeCommunity;
 import 'fake_identity_repository.dart';
 import 'measurement_test.dart' show AnalyticsSpy, DiagnosticsSpy;
+import 'notification_activity_dde1_test.dart' show ActivityNotifications;
 import 'rescue_test.dart' show FakeRescue;
 import 'rescuer_home_screen_test.dart' show HomeRescue;
 import 'store_screen_test.dart' show StoreFake, storeFixtureProducts;
@@ -40,6 +42,7 @@ Future<ProviderContainer> startRescuerStore(
   bool large = false,
   bool rescuer = true,
   Future<bool> Function(Uri)? openLink,
+  NotificationActivityRepository? notifications,
 }) async {
   tester.view.physicalSize = large
       ? const Size(320, 640)
@@ -89,6 +92,8 @@ Future<ProviderContainer> startRescuerStore(
       if (measurement != null)
         measurementControllerProvider.overrideWith((_) => measurement),
       communityRepositoryProvider.overrideWithValue(FakeCommunity()),
+      if (notifications != null)
+        notificationActivityRepositoryProvider.overrideWithValue(notifications),
       rescueRepositoryProvider.overrideWithValue(rescue ?? FakeRescue()),
       storeRepositoryProvider.overrideWithValue(repository),
       if (catalog != null) storeCatalogProvider.overrideWith((_) => catalog),
@@ -133,9 +138,10 @@ void expectRescuerNavigation(WidgetTester tester) {
 
 void main() {
   final enabledBuild = !adoptionOnlyBuild || storeAmazonAvailable;
-  for (final (rescuer, query, name, weight, id, asin) in [
+  for (final (rescuer, fromApproval, query, name, weight, id, asin) in [
     (
       true,
+      false,
       'Costco 18,1 kg',
       'Mature Dog',
       '18.1 kg',
@@ -144,11 +150,21 @@ void main() {
     ),
     (
       false,
+      false,
       'Kirkland 15.87 kg',
       'Nature’s Domain',
       '15.87 kg',
       'kirkland-natures-domain-0-15870',
       'B07BCQNR3N',
+    ),
+    (
+      true,
+      true,
+      'Campi 20 kg',
+      'CanPro MAX Adulto',
+      '20 kg',
+      'campi-canpro-max-0-20000',
+      'B0GP21TN2X',
     ),
   ]) {
     testWidgets('catalog purchase requires confirmation for $name', (
@@ -160,6 +176,9 @@ void main() {
         tester,
         analytics: analytics,
         rescuer: rescuer,
+        notifications: fromApproval
+            ? (ActivityNotifications()..approval = true)
+            : null,
         store: StoreReviewRepository(
           currentUser: () => 'one',
           changes: const Stream.empty(),
@@ -208,6 +227,19 @@ void main() {
         container.read(experienceProvider).value,
         rescuer ? AccountExperience.rescuer : AccountExperience.donor,
       );
+      if (fromApproval) {
+        router.go('/notifications');
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Ver croquetas en Tienda'));
+        await tester.pumpAndSettle();
+        expect(router.state.uri.path, '/store');
+        expect(
+          analytics.events.where(
+            (event) => event == FirebaseProductAnalytics.approvalCatalogViewed,
+          ),
+          hasLength(1),
+        );
+      }
       await tester.enterText(find.byKey(const ValueKey('store-search')), query);
       FocusManager.instance.primaryFocus?.unfocus();
       await tester.pumpAndSettle();
@@ -232,6 +264,10 @@ void main() {
       await tester.pumpAndSettle();
       expect(opened, isEmpty);
       expect(find.text(weight), findsOneWidget);
+      expect(
+        analytics.events,
+        isNot(contains(FirebaseProductAnalytics.approvalAmazonOutbound)),
+      );
 
       await tester.tap(offer);
       await tester.pumpAndSettle();
@@ -239,7 +275,14 @@ void main() {
       await tester.ensureVisible(continueToAmazon);
       await tester.tap(continueToAmazon);
       await tester.pumpAndSettle();
-      expect(views(), 2);
+      expect(views(), fromApproval ? 3 : 2);
+      if (fromApproval) {
+        expect(
+          analytics.events.last,
+          FirebaseProductAnalytics.approvalAmazonOutbound,
+        );
+        expect(analytics.eventParameters.last, {'asin': asin});
+      }
       expect(opened.single.path, '/dp/$asin');
       expect(
         opened.single.toString(),

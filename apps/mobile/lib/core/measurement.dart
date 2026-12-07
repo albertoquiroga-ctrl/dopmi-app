@@ -28,11 +28,14 @@ class FirebaseProductAnalytics implements ProductAnalytics {
   int _collectionRevision = 0;
   static const storeCatalogViewed = 'store_catalog_viewed';
   static const amazonStoreOutbound = 'store_amazon_outbound';
+  static const approvalCatalogViewed = 'store_approval_catalog_viewed';
+  static const approvalAmazonOutbound = 'store_approval_amazon_outbound';
   static const adopterFirstManualMessage = 'adopter_first_manual_message';
   static const adopterFirstReply = 'adopter_first_reply';
   static final _catalogAsin = RegExp(r'^[A-Z0-9]{10}$');
   static const allowed = {
     storeCatalogViewed,
+    approvalCatalogViewed,
     'sign_up_completed',
     'contact_started',
     'adoption_contact_created',
@@ -92,7 +95,7 @@ class FirebaseProductAnalytics implements ProductAnalytics {
 
   @override
   Future<void> event(String name, {Map<String, Object>? parameters}) async {
-    if (name == amazonStoreOutbound) {
+    if (name == amazonStoreOutbound || name == approvalAmazonOutbound) {
       final asin = parameters?['asin'];
       if (parameters?.length != 1 ||
           asin is! String ||
@@ -726,7 +729,10 @@ class MeasurementController extends ChangeNotifier {
 
   /// Capture consent at confirmation. Call only after the external launch
   /// succeeds, so an opt-in during resolution never backfills that action.
-  void Function(String asin)? prepareAmazonStoreOutbound(String? actor) {
+  void Function(String asin)? prepareAmazonStoreOutbound(
+    String? actor, {
+    bool fromApproval = false,
+  }) {
     if (actor == null || ownerId != actor || !analyticsConsentCurrent) {
       return null;
     }
@@ -743,6 +749,14 @@ class MeasurementController extends ChangeNotifier {
           parameters: {'asin': asin},
         ),
       );
+      if (fromApproval) {
+        unawaited(
+          _sendAnalyticsEvent(
+            FirebaseProductAnalytics.approvalAmazonOutbound,
+            parameters: {'asin': asin},
+          ),
+        );
+      }
     };
   }
 

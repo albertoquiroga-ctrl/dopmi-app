@@ -35,10 +35,12 @@ class NotificationTile extends StatelessWidget {
     super.key,
     required this.onTap,
     this.rescuer = false,
+    this.action,
   });
   final Json item;
   final VoidCallback? onTap;
   final bool rescuer;
+  final Widget? action;
 
   @override
   Widget build(BuildContext context) {
@@ -87,130 +89,150 @@ class NotificationTile extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 8),
       child: ReferenceFocusOutline(
         radius: 24,
-        child: Semantics(
-          button: true,
-          enabled: onTap != null,
-          label: unread ? 'Sin leer' : 'Leída',
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(24),
-              border: Border.all(
-                color: unread
-                    ? const Color(0x73fab919)
-                    : rescuer
-                    ? const Color(0xffe3e4ed)
-                    : DopmiTokens.line,
-              ),
-              boxShadow: unread
-                  ? const [
-                      BoxShadow(
-                        color: Color(0x38f7cb2d),
-                        offset: Offset(0, 1),
-                        blurRadius: 4,
-                      ),
-                    ]
-                  : null,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(24),
+            border: Border.all(
+              color: unread
+                  ? const Color(0x73fab919)
+                  : rescuer
+                  ? const Color(0xffe3e4ed)
+                  : DopmiTokens.line,
             ),
-            child: Material(
-              type: MaterialType.transparency,
-              child: InkWell(
-                onTap: onTap,
-                borderRadius: BorderRadius.circular(24),
-                splashFactory: NoSplash.splashFactory,
-                hoverColor: Colors.transparent,
-                focusColor: Colors.transparent,
-                highlightColor: Colors.transparent,
-                child: Padding(
-                  padding: const EdgeInsets.all(17),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Container(
-                        width: 40,
-                        height: 40,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: toneBackground,
-                        ),
-                        alignment: Alignment.center,
-                        child: item['thumb_style'] == 'brand'
-                            ? SvgPicture.asset(
-                                'assets/profile/logo-paw-naranja.svg',
-                                width: 40,
-                                height: 40,
-                              )
-                            : photo != null && photo.isNotEmpty
-                            ? item['photo_purpose'] == 'rescue'
-                                  ? RescuePublicPhoto(
-                                      photo,
-                                      height: 40,
-                                      radius: 20,
-                                      compact: true,
-                                    )
-                                  : AdoptionPhoto(photo, height: 40, radius: 20)
-                            : SvgPicture.asset(
-                                kind == 'donation'
-                                    ? 'assets/navigation/tab-donate.svg'
-                                    : 'assets/profile/notif-$kind.svg',
-                                width: 20,
-                                height: 20,
-                                colorFilter: switch (tone) {
-                                  'positive' => const ColorFilter.mode(
-                                    DopmiTokens.yellowStrong,
-                                    BlendMode.srcIn,
+            boxShadow: unread
+                ? const [
+                    BoxShadow(
+                      color: Color(0x38f7cb2d),
+                      offset: Offset(0, 1),
+                      blurRadius: 4,
+                    ),
+                  ]
+                : null,
+          ),
+          child: Material(
+            type: MaterialType.transparency,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Semantics(
+                  button: true,
+                  enabled: onTap != null,
+                  label: unread ? 'Sin leer' : 'Leída',
+                  child: InkWell(
+                    onTap: onTap,
+                    borderRadius: BorderRadius.circular(24),
+                    splashFactory: NoSplash.splashFactory,
+                    hoverColor: Colors.transparent,
+                    focusColor: Colors.transparent,
+                    highlightColor: Colors.transparent,
+                    child: Padding(
+                      padding: const EdgeInsets.all(17),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Container(
+                            width: 40,
+                            height: 40,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: toneBackground,
+                            ),
+                            alignment: Alignment.center,
+                            child: item['thumb_style'] == 'brand'
+                                ? SvgPicture.asset(
+                                    'assets/profile/logo-paw-naranja.svg',
+                                    width: 40,
+                                    height: 40,
+                                  )
+                                : photo != null && photo.isNotEmpty
+                                ? item['photo_purpose'] == 'rescue'
+                                      ? RescuePublicPhoto(
+                                          photo,
+                                          height: 40,
+                                          radius: 20,
+                                          compact: true,
+                                        )
+                                      : AdoptionPhoto(
+                                          photo,
+                                          height: 40,
+                                          radius: 20,
+                                        )
+                                : SvgPicture.asset(
+                                    kind == 'donation'
+                                        ? 'assets/navigation/tab-donate.svg'
+                                        : 'assets/profile/notif-$kind.svg',
+                                    width: 20,
+                                    height: 20,
+                                    colorFilter: switch (tone) {
+                                      'positive' => const ColorFilter.mode(
+                                        DopmiTokens.yellowStrong,
+                                        BlendMode.srcIn,
+                                      ),
+                                      'negative' => const ColorFilter.mode(
+                                        DopmiTokens.orange,
+                                        BlendMode.srcIn,
+                                      ),
+                                      'pending' => const ColorFilter.mode(
+                                        ink,
+                                        BlendMode.srcIn,
+                                      ),
+                                      _ => null,
+                                    },
                                   ),
-                                  'negative' => const ColorFilter.mode(
-                                    DopmiTokens.orange,
-                                    BlendMode.srcIn,
-                                  ),
-                                  'pending' => const ColorFilter.mode(
-                                    ink,
-                                    BlendMode.srcIn,
-                                  ),
-                                  _ => null,
-                                },
-                              ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            if (large) ...[
-                              title,
-                              const SizedBox(height: 2),
-                              time,
-                            ] else
-                              Row(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Expanded(child: title),
-                                  const SizedBox(width: 10),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                if (large) ...[
+                                  title,
+                                  const SizedBox(height: 2),
                                   time,
+                                ] else
+                                  Row(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Expanded(child: title),
+                                      const SizedBox(width: 10),
+                                      time,
+                                    ],
+                                  ),
+                                if ((item['body'] as String? ?? '')
+                                    .isNotEmpty) ...[
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    item['body'] as String,
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      height: 1.6,
+                                      letterSpacing: 0,
+                                      color: rescuer
+                                          ? const Color(0xff4f4e5c)
+                                          : muted,
+                                    ),
+                                  ),
                                 ],
-                              ),
-                            if ((item['body'] as String? ?? '').isNotEmpty) ...[
-                              const SizedBox(height: 2),
-                              Text(
-                                item['body'] as String,
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  height: 1.6,
-                                  letterSpacing: 0,
-                                  color: rescuer
-                                      ? const Color(0xff4f4e5c)
-                                      : muted,
-                                ),
-                              ),
-                            ],
-                          ],
-                        ),
+                              ],
+                            ),
+                          ),
+                        ],
                       ),
-                    ],
+                    ),
                   ),
                 ),
-              ),
+                if (action case final button?)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(17, 0, 17, 8),
+                    child: Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: button,
+                    ),
+                  ),
+              ],
             ),
           ),
         ),

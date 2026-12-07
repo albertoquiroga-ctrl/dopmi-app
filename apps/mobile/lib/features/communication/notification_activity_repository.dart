@@ -45,3 +45,10 @@ String? notificationActivityRoute(Json item) {
     _ => null,
   };
 }
+
+bool notificationOffersApprovalStore(Json item) =>
+    item['available'] == true &&
+    item['kind'] == 'review' &&
+    item['target_kind'] == 'post' &&
+    item['tone'] == 'positive' &&
+    item['title'] == 'Tu publicación fue aprobada';

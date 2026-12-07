@@ -9,6 +9,7 @@ import '../adoption/community_ui.dart';
 import '../identity/identity_controller.dart';
 import '../identity/experience_controller.dart';
 import '../rescue/rescue_repository.dart';
+import '../store/store_screen.dart';
 import 'notification_tile.dart';
 import 'notification_frame.dart';
 import 'notification_activity_repository.dart';
@@ -153,6 +154,27 @@ class _NotificationsState extends ConsumerState<_Notifications> {
                     ref.watch(experienceProvider).value ==
                     AccountExperience.rescuer,
                 onTap: busy ? null : () => open(item, refresh),
+                action:
+                    (!adoptionOnlyBuild || storeAmazonPublicAvailable) &&
+                        ref.watch(experienceProvider).value ==
+                            AccountExperience.rescuer &&
+                        notificationOffersApprovalStore(item)
+                    ? StoreEntry.visible(
+                        publicOnly: true,
+                        child: TextButton(
+                          onPressed: busy
+                              ? null
+                              : () {
+                                  if (!current) return;
+                                  context.push(
+                                    '/store',
+                                    extra: StoreEntrySource.approvalNotice,
+                                  );
+                                },
+                          child: const Text('Ver croquetas en Tienda'),
+                        ),
+                      )
+                    : null,
               ),
             if (data.total > 20)
               NotificationPagination(

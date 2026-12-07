@@ -984,6 +984,18 @@ void main() {
       await controller.setAnalytics(true);
       beforeAccountSwitch('B00DUAMJDS');
       expect(analytics.events, hasLength(1));
+
+      final fromApproval = controller.prepareAmazonStoreOutbound(
+        'bob',
+        fromApproval: true,
+      )!;
+      fromApproval('B0GP21TN2X');
+      expect(analytics.events, [
+        FirebaseProductAnalytics.amazonStoreOutbound,
+        FirebaseProductAnalytics.amazonStoreOutbound,
+        'store_approval_amazon_outbound',
+      ]);
+      expect(analytics.eventParameters.last, {'asin': 'B0GP21TN2X'});
     },
   );
 
