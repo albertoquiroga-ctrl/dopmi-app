@@ -13,6 +13,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'app.dart';
 import 'core/android_rescuer_acquisition.dart';
 import 'core/android_experiment_enrollment.dart';
+import 'core/play_referrer_qa.dart';
 import 'core/ios_cpp_acquisition.dart';
 import 'core/ios_cpp_enrollment.dart';
 import 'core/ios_cpp_link_capture.dart';
@@ -307,6 +308,27 @@ class _BootstrapState extends State<Bootstrap> with WidgetsBindingObserver {
         acquisition: acquisition,
         measurement: () => measurement,
       );
+    }
+    const referrerQaActor = String.fromEnvironment(
+      'DOPMI_QA_REFERRER_ACTOR_SHA256',
+    );
+    if (supportsPlayInstallReferrer && referrerQaActor.isNotEmpty) {
+      final probe = PlayReferrerQa(
+        actorSha256: referrerQaActor,
+        consentedActor: () {
+          final actor = measurement.ownerId;
+          if (!identical(activeMeasurement, measurement) ||
+              !measurement.analyticsConsentCurrent ||
+              Supabase.instance.client.auth.currentUser?.id != actor) {
+            return null;
+          }
+          return actor;
+        },
+        consentRevision: () => measurement.analyticsRevision,
+        read: () async => (await readAndroidPlayInstall())?.referrer,
+        report: (message) => debugPrint('DopmiPlayReferrerQa $message'),
+      );
+      measurement.addListener(() => unawaited(probe.run()));
     }
     await cppCapture?.ready;
     late final SupabaseIdentityRepository identity;

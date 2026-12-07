@@ -192,6 +192,15 @@ workflows:
           set -euo pipefail
           # Play uses the existing application ID, never the standalone APK suffix.
           unset DOPMI_GUARDIAN_ACCEPTANCE_BUILD
+          REFERRER_QA_ACTOR="${DOPMI_QA_REFERRER_ACTOR_SHA256:-}"
+          if [ -n "$REFERRER_QA_ACTOR" ]; then
+            if [ "${CM_WORKFLOW_NAME:-}" != "Dopmi Android — Signed bundle for private QA" ] ||
+               [ "${DOPMI_ANDROID_QA_BUNDLE_ONLY-false}" != "true" ] ||
+               ! [[ "$REFERRER_QA_ACTOR" =~ ^[0-9a-f]{64}$ ]]; then
+              echo "The referrer diagnostic requires the private QA bundle and one QA account digest." >&2
+              exit 1
+            fi
+          fi
           BUILD_NUMBER=$((PROJECT_BUILD_NUMBER + 231))
           flutter build appbundle \
             --release \
@@ -199,6 +208,7 @@ workflows:
             --build-number="$BUILD_NUMBER" \
             --dart-define=DOPMI_RELEASE_NAME="$RELEASE_NAME" \
             --dart-define=DOPMI_BUILD_NUMBER="$BUILD_NUMBER" \
+            --dart-define=DOPMI_QA_REFERRER_ACTOR_SHA256="$REFERRER_QA_ACTOR" \
             --dart-define-from-file=config.json
           python3 - "$BUILD_NUMBER" <<'PYINFO'
           import hashlib, json, os, subprocess, sys
@@ -238,6 +248,7 @@ workflows:
               f"Firebase Android app: {firebase_client['client_info']['mobilesdk_app_id']}\n"
               f"Firebase Android config SHA256: {hashlib.sha256(firebase_android_bytes).hexdigest()}\n"
               f"Firebase iOS config SHA256: {hashlib.sha256(firebase_ios_bytes).hexdigest()}\n"
+              f"Play referrer QA diagnostic: {str(bool(os.environ.get('DOPMI_QA_REFERRER_ACTOR_SHA256'))).lower()}\n"
               f"Distribution: {distribution}\n", encoding='utf-8')
           PYINFO
 
