@@ -138,35 +138,36 @@ void expectRescuerNavigation(WidgetTester tester) {
 
 void main() {
   final enabledBuild = !adoptionOnlyBuild || storeAmazonAvailable;
-  for (final (rescuer, fromApproval, query, name, weight, id, asin) in [
-    (
-      true,
-      false,
-      'Costco 18,1 kg',
-      'Mature Dog',
-      '18.1 kg',
-      'kirkland-mature-dog-0-18100',
-      'B077M4LJ8Z',
-    ),
-    (
-      false,
-      false,
-      'Kirkland 15.87 kg',
-      'Nature’s Domain',
-      '15.87 kg',
-      'kirkland-natures-domain-0-15870',
-      'B07BCQNR3N',
-    ),
-    (
-      true,
-      true,
-      'Campi 20 kg',
-      'CanPro MAX Adulto',
-      '20 kg',
-      'campi-canpro-max-0-20000',
-      'B0GP21TN2X',
-    ),
-  ]) {
+  for (final (rescuer, fromApproval, query, name, expectedVariant, id, asin)
+      in [
+        (
+          true,
+          false,
+          'Costco 18,1 kg',
+          'Mature Dog',
+          'Pollo, arroz y huevo · 18.1 kg',
+          'kirkland-mature-dog-0-18100',
+          'B077M4LJ8Z',
+        ),
+        (
+          false,
+          false,
+          'Kirkland 15.87 kg',
+          'Nature’s Domain',
+          'Salmón y camote · 15.87 kg',
+          'kirkland-natures-domain-0-15870',
+          'B07BCQNR3N',
+        ),
+        (
+          true,
+          true,
+          'Campi 20 kg',
+          'CanPro MAX Adulto',
+          '20 kg',
+          'campi-canpro-max-0-20000',
+          'B0GP21TN2X',
+        ),
+      ]) {
     testWidgets(
       'catalog purchase requires confirmation for $name',
       (tester) async {
@@ -270,7 +271,10 @@ void main() {
         await tester.ensureVisible(item);
         await tester.tap(item);
         await tester.pumpAndSettle();
-        expect(find.text(weight), findsOneWidget);
+        final selectedVariant = find.byKey(
+          const ValueKey('store-selected-variant'),
+        );
+        expect(tester.widget<Text>(selectedVariant).data, expectedVariant);
 
         final offer = find.text('Ver producto en Amazon México');
         await tester.ensureVisible(offer);
@@ -286,7 +290,7 @@ void main() {
         await tester.tap(find.text('Seguir en DopMi'));
         await tester.pumpAndSettle();
         expect(opened, isEmpty);
-        expect(find.text(weight), findsOneWidget);
+        expect(tester.widget<Text>(selectedVariant).data, expectedVariant);
         expect(
           analytics.events,
           isNot(contains(FirebaseProductAnalytics.approvalAmazonOutbound)),
