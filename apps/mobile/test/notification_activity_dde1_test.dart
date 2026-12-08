@@ -15,19 +15,21 @@ import 'rescue_test.dart' show FakeRescue;
 
 class ActivityNotifications extends NotificationActivityRepository {
   ActivityNotifications() : super(FakeRescue().client);
-  bool read = false, available = true;
+  bool read = false, available = true, approval = false;
   int opens = 0;
   Json get item => {
     'id': 'one',
-    'kind': 'guardian',
-    'title': 'Tu pago Guardián fue confirmado',
+    'kind': approval ? 'review' : 'guardian',
+    'title': approval
+        ? 'Tu publicación fue aprobada'
+        : 'Tu pago Guardián fue confirmado',
     'body': 'Consulta las asignaciones.',
     'tone': 'positive',
     'thumb_style': 'brand',
     'created_at': '2026-10-08T12:00:00Z',
     'read_at': read ? '2026-10-08T13:00:00Z' : null,
     'available': available,
-    'target_kind': available ? 'history' : null,
+    'target_kind': available ? (approval ? 'post' : 'history') : null,
   };
   @override
   Future<DataPage<Json>> page(int page) async => DataPage([item], 1);
@@ -40,6 +42,39 @@ class ActivityNotifications extends NotificationActivityRepository {
 }
 
 void main() {
+  test('only an available adoption approval offers the store', () {
+    final approval = {
+      'available': true,
+      'kind': 'review',
+      'target_kind': 'post',
+      'tone': 'positive',
+      'title': 'Tu publicación fue aprobada',
+    };
+    expect(notificationOffersApprovalStore(approval), isTrue);
+    expect(
+      notificationOffersApprovalStore({...approval, 'tone': null}),
+      isTrue,
+    );
+    expect(
+      notificationOffersApprovalStore({...approval, 'available': false}),
+      isFalse,
+    );
+    expect(
+      notificationOffersApprovalStore({...approval, 'target_kind': 'profile'}),
+      isFalse,
+    );
+    expect(
+      notificationOffersApprovalStore({...approval, 'tone': 'negative'}),
+      isFalse,
+    );
+    expect(
+      notificationOffersApprovalStore({
+        ...approval,
+        'title': 'Hay correcciones para tu publicación',
+      }),
+      isFalse,
+    );
+  });
   test('notification targets are an explicit whitelist and unavailable destinations stay closed', () {
     expect(
       notificationActivityRoute({'available': true, 'target_kind': 'history'}),

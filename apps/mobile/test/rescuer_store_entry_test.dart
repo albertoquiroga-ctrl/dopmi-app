@@ -6,6 +6,7 @@ import 'package:dopmi_mobile/core/config/adoption_only_build.dart';
 import 'package:dopmi_mobile/core/measurement.dart';
 import 'package:dopmi_mobile/core/navigation.dart';
 import 'package:dopmi_mobile/features/adoption/community_repository.dart';
+import 'package:dopmi_mobile/features/communication/notification_activity_repository.dart';
 import 'package:dopmi_mobile/features/identity/experience_controller.dart';
 import 'package:dopmi_mobile/features/identity/identity_controller.dart';
 import 'package:dopmi_mobile/features/identity/identity_repository.dart';
@@ -24,6 +25,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'community_test.dart' show FakeCommunity;
 import 'fake_identity_repository.dart';
 import 'measurement_test.dart' show AnalyticsSpy, DiagnosticsSpy;
+import 'notification_activity_dde1_test.dart' show ActivityNotifications;
 import 'rescue_test.dart' show FakeRescue;
 import 'rescuer_home_screen_test.dart' show HomeRescue;
 import 'store_screen_test.dart' show StoreFake, storeFixtureProducts;
@@ -40,6 +42,7 @@ Future<ProviderContainer> startRescuerStore(
   bool large = false,
   bool rescuer = true,
   Future<bool> Function(Uri)? openLink,
+  NotificationActivityRepository? notifications,
 }) async {
   tester.view.physicalSize = large
       ? const Size(320, 640)
@@ -89,6 +92,8 @@ Future<ProviderContainer> startRescuerStore(
       if (measurement != null)
         measurementControllerProvider.overrideWith((_) => measurement),
       communityRepositoryProvider.overrideWithValue(FakeCommunity()),
+      if (notifications != null)
+        notificationActivityRepositoryProvider.overrideWithValue(notifications),
       rescueRepositoryProvider.overrideWithValue(rescue ?? FakeRescue()),
       storeRepositoryProvider.overrideWithValue(repository),
       if (catalog != null) storeCatalogProvider.overrideWith((_) => catalog),
@@ -133,120 +138,189 @@ void expectRescuerNavigation(WidgetTester tester) {
 
 void main() {
   final enabledBuild = !adoptionOnlyBuild || storeAmazonAvailable;
-  for (final (rescuer, query, name, weight, id, asin) in [
-    (
-      true,
-      'Costco 18,1 kg',
-      'Mature Dog',
-      '18.1 kg',
-      'kirkland-mature-dog-0-18100',
-      'B077M4LJ8Z',
-    ),
-    (
-      false,
-      'Kirkland 15.87 kg',
-      'Nature’s Domain',
-      '15.87 kg',
-      'kirkland-natures-domain-0-15870',
-      'B07BCQNR3N',
-    ),
-  ]) {
-    testWidgets('catalog purchase requires confirmation for $name', (
-      tester,
-    ) async {
-      final opened = <Uri>[];
-      final analytics = AnalyticsSpy();
-      final container = await startRescuerStore(
-        tester,
-        analytics: analytics,
-        rescuer: rescuer,
-        store: StoreReviewRepository(
-          currentUser: () => 'one',
-          changes: const Stream.empty(),
-          preview: false,
+  for (final (rescuer, fromApproval, query, name, expectedVariant, id, asin)
+      in [
+        (
+          true,
+          false,
+          'Costco 18,1 kg',
+          'Mature Dog',
+          'Pollo, arroz y huevo · 18.1 kg',
+          'kirkland-mature-dog-0-18100',
+          'B077M4LJ8Z',
         ),
-        openLink: (link) async {
-          opened.add(link);
-          return true;
-        },
-      );
-      await tester.pumpAndSettle();
-      int views() => analytics.events
-          .where(
-            (event) => event == FirebaseProductAnalytics.storeCatalogViewed,
-          )
-          .length;
-      expect(
-        views(),
-        0,
-      ); // The rescuer banner and donor tab are not catalog visits.
-      if (rescuer) {
-        await openRescuerStore(tester);
-      } else {
-        await tester.tap(find.bySemanticsLabel('Tienda'));
-        await tester.pumpAndSettle();
-      }
-      expect(container.read(routerProvider).state.uri.path, '/store');
-      expect(views(), 1);
-      container.invalidate(storeCatalogProvider);
-      await tester.pumpAndSettle();
-      expect(views(), 1);
-      final router = container.read(routerProvider);
-      router.go(rescuer ? '/rescuer' : '/profile');
-      await tester.pumpAndSettle();
-      container.invalidate(storeCatalogProvider);
-      await tester.pumpAndSettle();
-      expect(views(), 1);
-      if (rescuer) {
-        await openRescuerStore(tester);
-      } else {
-        await tester.tap(find.bySemanticsLabel('Tienda'));
-        await tester.pumpAndSettle();
-      }
-      expect(views(), 2);
-      expect(
-        container.read(experienceProvider).value,
-        rescuer ? AccountExperience.rescuer : AccountExperience.donor,
-      );
-      await tester.enterText(find.byKey(const ValueKey('store-search')), query);
-      FocusManager.instance.primaryFocus?.unfocus();
-      await tester.pumpAndSettle();
-      final item = find.text(name);
-      await tester.ensureVisible(item);
-      await tester.tap(item);
-      await tester.pumpAndSettle();
-      expect(find.text(weight), findsOneWidget);
-
-      final offer = find.text('Ver producto en Amazon México');
-      await tester.ensureVisible(offer);
-      await tester.tap(offer);
-      await tester.pumpAndSettle();
-      expect(
-        find.text(
-          'Como Afiliado de Amazon, percibo dinero con las compras elegibles.',
+        (
+          false,
+          false,
+          'Kirkland 15.87 kg',
+          'Nature’s Domain',
+          'Salmón y camote · 15.87 kg',
+          'kirkland-natures-domain-0-15870',
+          'B07BCQNR3N',
         ),
-        findsOneWidget,
-      );
-      expect(opened, isEmpty);
-      await tester.tap(find.text('Seguir en DopMi'));
-      await tester.pumpAndSettle();
-      expect(opened, isEmpty);
-      expect(find.text(weight), findsOneWidget);
+        (
+          true,
+          true,
+          'Campi 20 kg',
+          'CanPro MAX Adulto',
+          '20 kg',
+          'campi-canpro-max-0-20000',
+          'B0GP21TN2X',
+        ),
+      ]) {
+    testWidgets(
+      'catalog purchase requires confirmation for $name',
+      (tester) async {
+        final opened = <Uri>[];
+        final analytics = AnalyticsSpy();
+        final container = await startRescuerStore(
+          tester,
+          analytics: analytics,
+          rescuer: rescuer,
+          notifications: fromApproval
+              ? (ActivityNotifications()..approval = true)
+              : null,
+          store: StoreReviewRepository(
+            currentUser: () => 'one',
+            changes: const Stream.empty(),
+            preview: false,
+          ),
+          openLink: (link) async {
+            opened.add(link);
+            return true;
+          },
+        );
+        await tester.pumpAndSettle();
+        int views() => analytics.events
+            .where(
+              (event) => event == FirebaseProductAnalytics.storeCatalogViewed,
+            )
+            .length;
+        expect(
+          views(),
+          0,
+        ); // The rescuer banner and donor tab are not catalog visits.
+        final router = container.read(routerProvider);
+        expect(
+          container.read(experienceProvider).value,
+          rescuer ? AccountExperience.rescuer : AccountExperience.donor,
+        );
+        if (fromApproval) {
+          Future<void> openApprovalStore() async {
+            final bell = find.byTooltip('Notificaciones');
+            expect(bell, findsOneWidget);
+            await tester.ensureVisible(bell);
+            await tester.tap(bell);
+            await tester.pumpAndSettle();
+            expect(router.state.uri.path, '/notifications');
+            final action = find.text('Ver croquetas en Tienda');
+            await tester.ensureVisible(action);
+            await tester.tap(action);
+            await tester.pumpAndSettle();
+            expect(router.state.uri.path, storeApprovalLocation);
+          }
 
-      await tester.tap(offer);
-      await tester.pumpAndSettle();
-      final continueToAmazon = find.text('Ir a Amazon México');
-      await tester.ensureVisible(continueToAmazon);
-      await tester.tap(continueToAmazon);
-      await tester.pumpAndSettle();
-      expect(views(), 2);
-      expect(opened.single.path, '/dp/$asin');
-      expect(
-        opened.single.toString(),
-        storeReviewAmazonListings[id]!.productUrl,
-      );
-      expect(tester.takeException(), isNull);
-    }, skip: !enabledBuild);
+          expect(router.state.uri.path, '/rescuer');
+          await openApprovalStore();
+          expect(views(), 1);
+          expect(
+            analytics.events.where(
+              (event) =>
+                  event == FirebaseProductAnalytics.approvalCatalogViewed,
+            ),
+            hasLength(1),
+          );
+          await tester.tap(find.byType(BackButton));
+          await tester.pumpAndSettle();
+          expect(router.state.uri.path, '/notifications');
+          await tester.tap(find.byTooltip('Regresar'));
+          await tester.pumpAndSettle();
+          expect(router.state.uri.path, '/rescuer');
+          await openApprovalStore();
+        } else {
+          Future<void> openGeneralStore() async {
+            if (rescuer) {
+              await openRescuerStore(tester);
+            } else {
+              await tester.tap(find.bySemanticsLabel('Tienda'));
+              await tester.pumpAndSettle();
+            }
+          }
+
+          await openGeneralStore();
+          expect(router.state.uri.path, '/store');
+          expect(views(), 1);
+          container.invalidate(storeCatalogProvider);
+          await tester.pumpAndSettle();
+          expect(views(), 1);
+          router.go(rescuer ? '/rescuer' : '/profile');
+          await tester.pumpAndSettle();
+          container.invalidate(storeCatalogProvider);
+          await tester.pumpAndSettle();
+          expect(views(), 1);
+          await openGeneralStore();
+        }
+        expect(views(), 2);
+        await tester.enterText(
+          find.byKey(const ValueKey('store-search')),
+          query,
+        );
+        FocusManager.instance.primaryFocus?.unfocus();
+        await tester.pumpAndSettle();
+        final item = find.text(name);
+        await tester.ensureVisible(item);
+        await tester.tap(item);
+        await tester.pumpAndSettle();
+        final selectedVariant = find.byKey(
+          const ValueKey('store-selected-variant'),
+        );
+        expect(tester.widget<Text>(selectedVariant).data, expectedVariant);
+
+        final offer = find.text('Ver producto en Amazon México');
+        await tester.ensureVisible(offer);
+        await tester.tap(offer);
+        await tester.pumpAndSettle();
+        expect(
+          find.text(
+            'Como Afiliado de Amazon, percibo dinero con las compras elegibles.',
+          ),
+          findsOneWidget,
+        );
+        expect(opened, isEmpty);
+        await tester.tap(find.text('Seguir en DopMi'));
+        await tester.pumpAndSettle();
+        expect(opened, isEmpty);
+        expect(tester.widget<Text>(selectedVariant).data, expectedVariant);
+        expect(
+          analytics.events,
+          isNot(contains(FirebaseProductAnalytics.approvalAmazonOutbound)),
+        );
+
+        await tester.tap(offer);
+        await tester.pumpAndSettle();
+        final continueToAmazon = find.text('Ir a Amazon México');
+        await tester.ensureVisible(continueToAmazon);
+        await tester.tap(continueToAmazon);
+        await tester.pumpAndSettle();
+        expect(views(), 2);
+        if (fromApproval) {
+          expect(
+            analytics.events.last,
+            FirebaseProductAnalytics.approvalAmazonOutbound,
+          );
+          expect(analytics.eventParameters.last, {'asin': asin});
+        }
+        expect(opened.single.path, '/dp/$asin');
+        expect(
+          opened.single.toString(),
+          storeReviewAmazonListings[id]!.productUrl,
+        );
+        expect(tester.takeException(), isNull);
+      },
+      skip:
+          !enabledBuild ||
+          (fromApproval && adoptionOnlyBuild && !storeAmazonPublicAvailable),
+    );
   }
 
   testWidgets(

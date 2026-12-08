@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../core/design_tokens.dart';
 import '../../core/donor_canvas.dart';
@@ -22,8 +23,13 @@ const _amazonAffiliateDisclosure =
 /// Gate for every navigation entry/banner. This does not authorize the route:
 /// StoreScreen and the link RPC independently enforce current availability.
 class StoreEntry extends ConsumerWidget {
-  const StoreEntry.visible({super.key, required this.child});
+  const StoreEntry.visible({
+    super.key,
+    required this.child,
+    this.publicOnly = false,
+  });
   final Widget child;
+  final bool publicOnly;
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final actor = ref.watch(storeActorProvider).asData?.value;
@@ -34,6 +40,8 @@ class StoreEntry extends ConsumerWidget {
           skipLoadingOnReload: false,
           data: (catalog) =>
               catalog.enabled &&
+                  (!publicOnly ||
+                      (!catalog.preview && catalog.amazonProductLinks)) &&
                   ref.watch(storeActorProvider).hasValue &&
                   ref.watch(storeRepositoryProvider).userId == actor
               ? child
@@ -53,9 +61,14 @@ MeasurementController? _readStoreMeasurement(WidgetRef ref) {
   }
 }
 
+enum StoreEntrySource { approvalNotice }
+
+const storeApprovalLocation = '/store/from-approval';
+
 class StoreScreen extends ConsumerStatefulWidget {
-  const StoreScreen({super.key, this.navigation});
+  const StoreScreen({super.key, this.navigation, this.entrySource});
   final Widget? navigation;
+  final StoreEntrySource? entrySource;
   @override
   ConsumerState<StoreScreen> createState() => _StoreScreenState();
 }
@@ -125,12 +138,20 @@ class _StoreScreenState extends ConsumerState<StoreScreen> {
         unawaited(
           measurement.event(FirebaseProductAnalytics.storeCatalogViewed),
         );
+        if (widget.entrySource == StoreEntrySource.approvalNotice) {
+          unawaited(
+            measurement.event(FirebaseProductAnalytics.approvalCatalogViewed),
+          );
+        }
       }
     });
   }
 
   @override
   Widget build(BuildContext context) {
+    final approvalRouter = widget.entrySource == StoreEntrySource.approvalNotice
+        ? GoRouter.maybeOf(context)
+        : null;
     final actorState = ref.watch(storeActorProvider);
     final actor = actorState.asData?.value;
     final catalog = ref.watch(storeCatalogProvider);
@@ -162,6 +183,8 @@ class _StoreScreenState extends ConsumerState<StoreScreen> {
                 padding: const EdgeInsets.fromLTRB(16, 4, 12, 4),
                 child: Row(
                   children: [
+                    if (approvalRouter != null && approvalRouter.canPop())
+                      BackButton(onPressed: () => approvalRouter.pop()),
                     SvgPicture.asset(
                       'assets/profile/logo-paw-naranja.svg',
                       width: 30,
@@ -230,6 +253,9 @@ class _StoreScreenState extends ConsumerState<StoreScreen> {
                         catalog: value,
                         actor: actor,
                         selection: selection,
+                        fromApproval:
+                            widget.entrySource ==
+                            StoreEntrySource.approvalNotice,
                       );
                     }
                     return const Center(
@@ -287,10 +313,12 @@ class _StoreContent extends ConsumerStatefulWidget {
     required this.catalog,
     required this.actor,
     required this.selection,
+    required this.fromApproval,
   });
   final StoreCatalog catalog;
   final String? actor;
   final _StoreSelection selection;
+  final bool fromApproval;
   @override
   ConsumerState<_StoreContent> createState() => _StoreContentState();
 }
@@ -390,7 +418,10 @@ class _StoreContentState extends ConsumerState<_StoreContent> {
       final measurement = catalog.amazonProductLinks && !catalog.preview
           ? _readStoreMeasurement(ref)
           : null;
-      final recordOutbound = measurement?.prepareAmazonStoreOutbound(actor);
+      final recordOutbound = measurement?.prepareAmazonStoreOutbound(
+        actor,
+        fromApproval: widget.fromApproval,
+      );
       final repository = ref.read(storeRepositoryProvider);
       final link = await repository.productLink(productId);
       if (!feedbackContext.mounted ||
