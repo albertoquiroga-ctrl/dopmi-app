@@ -35,6 +35,9 @@ disponibles; una programación guardada no acredita una ejecución ni acceso fut
   servidor. Verificar que los tres ledgers y el plan de revisiones coincidan
   con el último cierre antes de volver a contactar. Conservar una sola copia
   de trabajo y actualizar el respaldo y la referencia privada en cada cierre.
+  Leer `directOutreachReceipts` en ese puntero al seleccionar casos de
+  captación o de prueba. Los recibos dan vía, publicación, acuse y plazos
+  de seguimiento. Deduplicar con los recibos y los ledgers de experimentos.
 
 ## Ciclo diario
 

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-07T17:04:10.000081Z",
+  "updatedAt": "2026-12-08T17:13:35.263235Z",
   "scope": "Captación de primeras fichas originales mediante esfuerzos de marketing de DopMi",
   "protocol": "docs/campaign-autonomous-operations.md",
   "primaryOutcome": "Primera ficha original por cuenta elegible enviada a revisión dentro de la ventana de atribución vigente",
@@ -40,7 +40,7 @@
         "Preview realmente observado en Facebook",
         "Privacidad y enlaces históricos conservados"
       ],
-      "nextAction": "Confirmar el segundo prospecto del 6 y comprobar el aviso nuevo que apareció en tercer lugar el 7. Medir los nuevos casos por tiempo y completar reglas de enlaces, QA física y etiquetas de campo antes de asignar.",
+      "nextAction": "Integrar los dos rescates verificados en sus publicaciones originales el 8 de diciembre. Completar inventario por grupo, condiciones de enlaces, QA física y etiquetas de campo antes de asignar.",
       "evidence": "El 4 de diciembre el depurador de Facebook mostró ambas tarjetas, una con fotografía de perro y otra con logotipo neutral. Se revisaron nueve grupos. En dos sin antecedentes de invitaciones en posts de gatos se observaron ofertas fechadas el 2 de diciembre.",
       "decision": "El contraste visual llegó al depurador real. Falta medir cuántos comentarios lo muestran en grupos y cuántas primeras fichas consigue cada variante.",
       "draftDesign": {
@@ -227,6 +227,7 @@
       "nextAction": "Comprobar si existen casos elegibles para ambas vías y verificar cómo identificar Messenger por etiqueta sin mezclarlo con el medio orgánico de comentarios. Validar equivalencia del recorrido y de la medición antes de asignar.",
       "evidence": "La búsqueda exploratoria del 6 de diciembre encontró publicaciones recientes sobre perros. La muestra no comprobó que hubiera permiso para las dos vías en ningún caso. El parser Android de colocaciones reconoce actualmente facebook con organic_comment. Está pendiente revisar si un registro privado por brazo conserva una comparación limpia o si se requiere un transporte explícito.",
       "fieldRead20261207": "Se revisaron resultados de perros en grupos generales y en Juárez y Guadalupe. En las ofertas revisadas no se verificó un par con permiso para ambas vías. Un aviso en el oriente solicitaba espacios para eventos de adopción; puede investigarse como vía distinta en la revisión semanal.",
+      "fieldRead20261208": "Seis comentarios verificados de captación directa. Un aviso aceptó Messenger y comentarios, pero Facebook mostró a la persona como no disponible en el chat. El caso recibió sólo un comentario. Comprobar disponibilidad del compositor antes de sortear. Medir por token y brazo del experimento cuando se compruebe el mismo recorrido completo desde ambas vías.",
       "decision": "Preparación. Aún hay cero asignaciones y cero invitaciones de este contraste."
     }
   ]

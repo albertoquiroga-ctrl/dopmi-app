@@ -10597,3 +10597,20 @@ abrió su publicación. Una oferta adicional apareció en tercer lugar y se
 revisará en su hilo. En las búsquedas de perros, incluidas Juárez y
 Guadalupe, no se comprobó un par elegible para comentario y Messenger.
 [Reporte semanal y de campo](campaign-autonomous-report.md)
+
+## 8 de diciembre de 2026 · captación directa y preparación del A/B
+
+Se publicaron seis comentarios desde DopMi en avisos recientes de perros y
+se verificaron sus seis acuses. Dos se hicieron en el grupo de Juárez y
+Guadalupe. Messenger mostró a una persona como no disponible aunque su aviso
+invitaba a usar el chat. Ese caso recibió sólo un comentario, que el aviso
+también aceptaba. Se registraron cero envíos por Messenger. Los seis
+comprobantes y sus plazos quedaron en el puntero privado de captación.
+
+El corte de las 11:13:35.263235 de Monterrey no añadió primeras fichas
+enviadas o aprobadas con atribución. Hay tres aprobadas acumuladas. La prueba
+de perros necesita verificar que el chat esté habilitado antes de sortear
+y comprobar el enlace de ambas vías. Se corroboraron dos ofertas de gatos
+en sus publicaciones originales. El 9 de diciembre vencen cuatro
+seguimientos de la tercera tanda al inicio del corte.
+[Reporte](campaign-autonomous-report.md) · [Registro de hipótesis](campaign-hypotheses.json)

@@ -1,4 +1,64 @@
-# Captación de rescatistas · revisión del 7 de diciembre de 2026
+# Captación de rescatistas · revisión del 8 de diciembre de 2026
+
+## Captación directa
+
+Se publicaron **seis comentarios desde DopMi y cero mensajes por Messenger**.
+Los seis tienen acuse de Facebook y corresponden a seis publicaciones
+recientes de perros. Dos se hicieron en el grupo de Juárez y Guadalupe.
+Una oferta de dos perritas apareció en varios grupos y recibió una sola
+invitación. Las seis explicaron cómo encontrar DopMi en la tienda de apps
+y abrir «Publicar una adopción».
+
+Se usaron 25 combinaciones distintas de búsqueda en nueve grupos, contando
+grupo, consulta y orden. El conteo de 70 nombres visibles incluye personas
+que buscaban adoptar, avisos antiguos y publicaciones compartidas. El trabajo
+en Facebook transcurrió de las 11:04 a las 11:13 de Monterrey en dos turnos de
+estación. Se midió el tiempo transcurrido y falta medir el tiempo activo por
+actividad.
+
+Un aviso aceptaba comentario y Messenger. Facebook indicó que la persona
+no estaba disponible en el chat. Usamos la otra vía indicada en el aviso y
+publicamos una sola invitación. Se alcanzaron seis de 16. Los demás
+resultados incluían casos ya contactados, avisos antiguos, publicaciones
+de terceros y solicitudes de hogar temporal. No había seguimientos vencidos
+al inicio. Dos intentos de la tercera tanda siguen sin acuse.
+
+## Corte de primeras fichas
+
+Del 7 de diciembre a las **11:04:10.000081** al 8 de diciembre a las
+**11:13:35.263235** de Monterrey, producción registró **cero primeras fichas
+nuevas enviadas y cero aprobadas** en las campañas con atribución. El acumulado
+consentido sigue en tres primeras fichas aprobadas en Android. Ninguna fuente
+maduró. Los mensajes acumulados siguen en cero saludos, cero primeros textos
+y una primera respuesta de rescatista. QA sigue en cero e iOS ofrece medición
+por variante. Los comentarios de hoy usaron instrucciones sin enlace individual.
+
+## Búsqueda y experimento
+
+En el mismo grupo se tomaron los dos primeros resultados de cada consulta.
+«Gatitos» mostró dos ofertas recientes. «Gato en adopción» y «gata en adopción»
+mostraron dos cada una, con una oferta en común. Las dos consultas adicionales
+aportaron tres avisos distintos frente a la muestra base. Dos ya estaban en
+el inventario y el tercero había surgido como prospecto el día anterior.
+Los dos hilos que faltaban por corroborar mostraron rescate directo y oferta
+de adopción. Falta reunir la cantidad de casos por grupo para la prueba visual.
+
+El piloto de perros sigue en preparación. El aviso ofrecía ambas vías,
+pero la página no tenía compositor de Messenger disponible para esa persona.
+Se añade esa verificación antes de sortear la vía. El registro de Android
+distingue experimento y brazo por token. El piloto todavía requiere comprobar
+ambos recorridos, desde abrir el enlace hasta enviar la primera ficha.
+[Registro de hipótesis](campaign-hypotheses.json)
+
+## Próxima revisión · 9 de diciembre, 11:00 de Monterrey
+
+Revisar cuatro seguimientos de la tercera tanda. En Juárez y Guadalupe,
+buscar primero las ofertas más recientes de cuidadores activos que inviten
+a escribir por ese caso. Medir cuántos casos nuevos aparecen y si se puede
+abrir el primer compositor de Messenger desde DopMi. Continuar con los
+comentarios permitidos y registrar minutos activos de búsqueda y envío.
+
+## Antecedentes del 7 de diciembre
 
 ## Corte del 7 de diciembre
 
