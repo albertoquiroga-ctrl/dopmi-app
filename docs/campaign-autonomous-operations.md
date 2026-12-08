@@ -38,6 +38,7 @@ disponibles; una programación guardada no acredita una ejecución ni acceso fut
   Leer `directOutreachReceipts` en ese puntero al seleccionar casos de
   captación o de prueba. Los recibos dan vía, publicación, acuse y plazos
   de seguimiento. Deduplicar con los recibos y los ledgers de experimentos.
+  El puntero `directLinkPool` contiene el inventario de enlaces ya comprobados.
 
 ## Ciclo diario
 
@@ -76,10 +77,16 @@ disponibles; una programación guardada no acredita una ejecución ni acceso fut
    grupo y el canal permitan claramente la invitación. El botón de mensaje y
    los teléfonos para adopciones no habilitan prospección. Personalizar el
    texto, identificar a DopMi y explicar en una frase cómo publicar gratis.
-   Si corresponde compartir un enlace, usar la descarga pública oficial o un
-   enlace operativo ya validado. La captación puede avanzar con ese enlace
-   aun cuando falte atribución por contacto. En ese caso registrar la entrega
-   y su cobertura, sin imputar fichas a la invitación.
+   Cuando proceda compartir un enlace, reservar antes del envío un token libre
+   de `directLinkPool` para esa vía. Registrar token, publicación, vía, hora
+   e intento en el registro privado del día antes de enviar. Cotejar todos los
+   recibos y el registro del día para elegir el siguiente token libre. Un
+   envío incierto conserva su reserva. Si el caso permite la invitación pero
+   restringe enlaces, explicar cómo publicar y registrar la cobertura disponible.
+   Si faltan casos para 16, ampliar la búsqueda dentro de los grupos permitidos
+   de Nuevo León. Alternar frases de ofertas de adopción y usar el filtro de
+   publicaciones recientes cuando esté disponible. En Messenger, comprobar
+   el compositor de DopMi antes de enviar o asignar.
 
    **Experimento.** Reservar primero los casos y grupos que correspondan al
    diseño vigente. En comentario frente a Messenger, ambos canales deben
@@ -151,6 +158,17 @@ cuando el navegador no está disponible. No solicitar otra vez una mascota real
 de QA si el titular aún no la tiene ni fabricar fichas para medir marketing.
 
 ## Análisis semanal y reglas de decisión
+
+La captación directa tiene su propio registro `resc_mty_20261209_direct_v1`.
+`R3` identifica comentario y `R4` Messenger dentro de ese registro. El campo
+UTM de compatibilidad de Play es común a las tandas históricas. Determinar
+la vía desde el registro servidor por token, nunca desde ese campo. En Android
+consultar la primera ficha con su plazo desde el clic validado y unir por
+token al recibo de envío. Los 64 enlaces registrados son capacidad. Los acuses
+y los intentos del registro privado dan los denominadores. En iOS la etiqueta
+de App Store sólo ofrece campaña agregada por vía. Para cortes con plazos por
+contacto se puede usar la [consulta de colocaciones](../tools/verification/android-campaign-placement-windows.sql)
+con el identificador, token y hora del envío correspondientes.
 
 Publicar por cohorte y mensaje: contactos asignados/enviados, visibilidad observada
 y cobertura de revisión, respuestas públicas, fuentes atribuibles, primeras fichas,

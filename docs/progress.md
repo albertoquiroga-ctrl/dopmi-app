@@ -10614,3 +10614,24 @@ y comprobar el enlace de ambas vías. Se corroboraron dos ofertas de gatos
 en sus publicaciones originales. El 9 de diciembre vencen cuatro
 seguimientos de la tercera tanda al inicio del corte.
 [Reporte](campaign-autonomous-report.md) · [Registro de hipótesis](campaign-hypotheses.json)
+
+### 8 de diciembre · enlaces de captación directa
+
+A solicitud del titular, la landing tiene 64 enlaces propios de captación.
+Se verificaron los 64 recorridos hasta Google Play y App Store. Supabase
+confirmó 32 tokens habilitados para comentario y 32 para Messenger dentro de
+`resc_mty_20261209_direct_v1`. El transporte Android conserva la gramática
+de la aplicación actual. App Store distingue la vía de manera agregada.
+No hay eventos de captación directa atribuidos todavía.
+
+La landing de producción quedó en `b96cc355c89226cc9662c0121d5798b982379c7e`,
+despliegue `dpl_5UnV4p7QYpyQXpaz35RQCpGaMree`. Pasaron las 54 pruebas de
+landing. Se actualizaron las huellas antiguas del test de privacidad y términos
+a las de la producción verificada. Se conservaron los documentos públicos.
+Las 29 comprobaciones HTTP previas coincidieron y Supabase verificó que los
+133 registros históricos conservaran sus valores durante el alta.
+
+La revisión del 9 de diciembre a las 11:00 de Monterrey buscará 16
+invitaciones verificadas entre las dos vías. El puntero privado indica
+el inventario de enlaces y los recibos que excluyen autores ya contactados.
+[Guía operativa](campaign-autonomous-operations.md)
