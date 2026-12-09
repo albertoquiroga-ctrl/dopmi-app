@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:dopmi_mobile/app.dart';
+import 'package:dopmi_mobile/core/config.dart';
 import 'package:dopmi_mobile/core/config/adoption_only_build.dart';
 import 'package:dopmi_mobile/features/adoption/community_repository.dart';
 import 'package:dopmi_mobile/features/adoption/discovery_screen.dart';
@@ -144,8 +145,23 @@ void main() {
     (tester) async {
       SharedPreferences.setMockInitialValues({});
       final restoring = Completer<Identity?>();
+      final versions = legalVersionsForEnvironment(
+        AppConfig.environment().environment,
+      )!;
       final identity = FakeIdentityRepository()
         ..user = const Identity('one', 'adopter@example.test', verified: true)
+        ..profile = Profile(
+          id: 'one',
+          name: 'Ana',
+          phone: '',
+          city: '',
+          mode: 'donor',
+          intent: 'adopt',
+          status: 'active',
+          termsVersion: versions.terms,
+          privacyVersion: versions.privacy,
+          adultConfirmed: true,
+        )
         ..restoreResult = restoring.future;
       final community = _AdoptionOnlyCommunity();
       final container = ProviderContainer(
