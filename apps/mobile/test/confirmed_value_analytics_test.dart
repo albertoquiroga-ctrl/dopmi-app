@@ -735,6 +735,51 @@ void main() {
     expect(choices.writes, isEmpty);
   });
 
+  for (final overlap in [
+    'same grant',
+    'superseded read failed',
+    'superseded read observed OFF',
+    'local OFF then ON',
+  ]) {
+    test('overlapping message consent checks: $overlap', () async {
+      final choices = ChoiceStore()..state = granted;
+      await measure(choices: choices);
+      final firstRead = choices.pendingRead = Completer<UsageAnalyticsChoice>();
+      final started = choices.readStarted = Completer<void>();
+      await confirmMessageDuring(() async {
+        final first = controller.owner(_actor, refresh: true);
+        await started.future;
+        final second = controller.owner(_actor, refresh: true);
+        choices.pendingRead = null;
+        final withdrawal = overlap == 'local OFF then ON'
+            ? controller.setAnalytics(false)
+            : null;
+        switch (overlap) {
+          case 'superseded read failed':
+            firstRead.completeError(StateError('Synthetic unavailable choice'));
+          case 'superseded read observed OFF':
+            firstRead.complete(
+              const UsageAnalyticsChoice(
+                hasChoice: true,
+                consent: false,
+                revision: 4,
+                noticeVersion: usageAnalyticsNoticeVersion,
+              ),
+            );
+          default:
+            firstRead.complete(granted);
+        }
+        await Future.wait([first, second]);
+        if (withdrawal != null) {
+          await withdrawal;
+          await controller.setAnalytics(true);
+        }
+      });
+      expect(controller.analyticsConsentCurrent, isTrue);
+      expect(analytics.events, overlap == 'same grant' ? [_manual] : isEmpty);
+    });
+  }
+
   for (final change in [
     'new remote revision',
     'failed read then recovery',
