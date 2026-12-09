@@ -32,7 +32,7 @@ def client_key(value, project_ref=None, require_project_ref=False):
 
 def build_config(env, guardian_test=False, measurement_test=False, production_beta=False,
                  adoption_only=False, store_review=False, store_amazon_public=False,
-                 meta_ads_measurement=False, meta_lifecycle=False):
+                 meta_ads_measurement=False, meta_lifecycle=False, public_support="off"):
     endpoint = "".join(env.get("SUPABASE_URL", "").split()).rstrip("/")
     key = "".join(env.get("SUPABASE_PUBLISHABLE_KEY", "").split())
     if not re.fullmatch(r"https://[a-z0-9-]+\.supabase\.co", endpoint):
@@ -58,6 +58,12 @@ def build_config(env, guardian_test=False, measurement_test=False, production_be
     requested_store_amazon_public = env.get("DOPMI_STORE_AMAZON_PUBLIC")
     if requested_store_amazon_public is not None and requested_store_amazon_public != str(store_amazon_public).lower():
         raise ValueError("DOPMI_STORE_AMAZON_PUBLIC must match the explicit public Amazon Store build option.")
+    if public_support not in ("off", "android", "ios-web"):
+        raise ValueError("Unknown public support channel.")
+    if env.get("DOPMI_PUBLIC_SUPPORT", "off") != public_support:
+        raise ValueError("DOPMI_PUBLIC_SUPPORT must match the explicit build option.")
+    if public_support != "off" and not store_amazon_public:
+        raise ValueError("Public support requires the production adoption and public Store profile.")
     if (environment == "production") != production_beta:
         raise ValueError("Production requires DOPMI_ENVIRONMENT=production and --production-beta together.")
     registered_url = PRODUCTION_URL if production_beta else expected["SUPABASE_URL"].rstrip("/")
@@ -73,6 +79,7 @@ def build_config(env, guardian_test=False, measurement_test=False, production_be
         "DOPMI_ADOPTION_ONLY": str(adoption_only).lower(),
         "DOPMI_STORE_REVIEW": str(store_review).lower(),
         "DOPMI_STORE_AMAZON_PUBLIC": str(store_amazon_public).lower(),
+        "DOPMI_PUBLIC_SUPPORT": public_support,
         "SUPABASE_URL": endpoint,
         "SUPABASE_PUBLISHABLE_KEY": key,
         "AUTH_REDIRECT_URL": "io.dopmi.app://auth/callback",
@@ -82,7 +89,7 @@ def build_config(env, guardian_test=False, measurement_test=False, production_be
         "META_LIFECYCLE_ENABLED": str(meta_lifecycle).lower(),
         "META_APP_ID": "",
         "META_APP_CLIENT_TOKEN": "",
-        "ENABLE_GUARDIAN": str(production_beta and not adoption_only).lower(),
+        "ENABLE_GUARDIAN": str(production_beta and (not adoption_only or public_support != "off")).lower(),
         "STRIPE_PUBLISHABLE_KEY": "",
     }
     if meta_lifecycle:
@@ -133,7 +140,7 @@ def build_config(env, guardian_test=False, measurement_test=False, production_be
         if merchant and not re.fullmatch(r"merchant\.[A-Za-z0-9.-]+", merchant):
             raise ValueError("APPLE_PAY_MERCHANT_ID must be an Apple merchant identifier.")
         result["APPLE_PAY_MERCHANT_ID"] = merchant
-    if production_beta and not adoption_only:
+    if production_beta and (not adoption_only or public_support != "off"):
         stripe_key = env.get("STRIPE_PUBLISHABLE_KEY", "").strip()
         if not re.fullmatch(r"pk_live_[A-Za-z0-9]+", stripe_key):
             raise ValueError("Production beta requires a Stripe live publishable key.")
@@ -151,6 +158,7 @@ def main():
     parser.add_argument("--adoption-only", action="store_true")
     parser.add_argument("--store-review", action="store_true")
     parser.add_argument("--store-amazon-public", action="store_true")
+    parser.add_argument("--public-support", choices=["android", "ios-web"], default="off")
     args = parser.parse_args()
     target = Path("config.json")
     # A failed validation must not leave an older connected configuration behind.
@@ -161,6 +169,7 @@ def main():
             production_beta=args.production_beta, adoption_only=args.adoption_only,
             store_review=args.store_review,
             store_amazon_public=args.store_amazon_public,
+            public_support=args.public_support,
             meta_ads_measurement=args.meta_ads_measurement,
             meta_lifecycle=args.meta_lifecycle,
         )
@@ -174,6 +183,7 @@ def main():
         f"Adoption only: {config['DOPMI_ADOPTION_ONLY']}. "
         f"Store review: {config['DOPMI_STORE_REVIEW']}. "
         f"Amazon Store public: {config['DOPMI_STORE_AMAZON_PUBLIC']}. "
+        f"Public support: {config['DOPMI_PUBLIC_SUPPORT']}. "
         f"Guardian test: {config['ENABLE_GUARDIAN_TEST']}. "
         f"Measurement test: {config['ENABLE_MEASUREMENT_TEST']}."
     )

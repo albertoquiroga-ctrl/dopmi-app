@@ -20,7 +20,7 @@ class NativeWalletRepository {
 
   // The SDK secret is transient. Only the minimal owner receipt may be stored.
   Future<Json> submit(Json intent) async {
-    const PaymentEnvironment.compiled().requireFinancialActions();
+    const PaymentEnvironment.compiled().requireInAppPayment();
     if (intent['consent_version'] != savedCardConsent ||
         !['apple_pay', 'google_pay'].contains(intent['wallet_type']) ||
         !_uuid.hasMatch(intent['key'] is String ? intent['key'] : '')) {

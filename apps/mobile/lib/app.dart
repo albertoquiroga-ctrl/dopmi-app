@@ -53,6 +53,7 @@ import 'features/payments/payment_screens.dart';
 import 'features/payments/guardian_screen.dart';
 import 'features/payments/guardian_history_screen.dart';
 import 'features/payments/guardian_legal_access_screen.dart';
+import 'features/payments/external_support_screen.dart';
 import 'features/adoption/community_repository.dart' show Adoption, Json;
 
 final routerInitialLocationProvider = Provider<String>((ref) => '/welcome');
@@ -78,6 +79,7 @@ const accountRouteAliases = <String, String>{
 /// Maps legacy or unavailable destinations to routes served by the adoption beta.
 String? adoptionOnlyRouteRedirect(
   Uri uri, {
+  bool allowSupport = false,
   bool allowStore = false,
   bool allowApprovalStore = false,
 }) {
@@ -88,6 +90,14 @@ String? adoptionOnlyRouteRedirect(
   final path = '/${uri.pathSegments.where((part) => part.isNotEmpty).join('/')}'
       .toLowerCase();
   final canonicalPath = accountRouteAliases[path] ?? path;
+  // Store entry attribution and transparency have their own release rules.
+  if (canonicalPath == '/store' ||
+      canonicalPath.startsWith('/store/') ||
+      canonicalPath == '/transparency' ||
+      canonicalPath.startsWith('/transparency/')) {
+    return '/home';
+  }
+  if (allowSupport) return null;
   if (canonicalPath == '/publish') return '/my-adoptions/new';
   if (canonicalPath == '/my-cases' &&
       uri.queryParametersAll['program']?.any((value) => value != 'adoption') ==
@@ -126,8 +136,6 @@ String? adoptionOnlyRouteRedirect(
     '/payments',
     '/rescuer/received-payments',
     '/settings/payment-methods',
-    '/store',
-    '/transparency',
   };
   return unavailable.any(
         (route) =>
@@ -166,6 +174,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       if (adoptionOnlyBuild) {
         final destination = adoptionOnlyRouteRedirect(
           state.uri,
+          allowSupport: supportFeaturesAvailable,
           allowStore: storeAmazonAvailable,
           allowApprovalStore:
               storeAmazonPublicAvailable &&
@@ -425,10 +434,14 @@ final routerProvider = Provider<GoRouter>((ref) {
           ),
           GoRoute(
             path: '/settings/payment-methods',
-            builder: (_, _) => GuardianScreen(
-              key: ValueKey(identity.identity?.id),
-              paymentMethodsOnly: true,
-            ),
+            builder: (_, _) => externalSupportAvailable
+                ? ExternalSupportScreen.guardian(
+                    key: ValueKey(identity.identity?.id),
+                  )
+                : GuardianScreen(
+                    key: ValueKey(identity.identity?.id),
+                    paymentMethodsOnly: true,
+                  ),
           ),
           GoRoute(
             path: '/guardian/history',
@@ -439,22 +452,35 @@ final routerProvider = Provider<GoRouter>((ref) {
             path: '/guardian',
             builder: (_, state) => ListenableBuilder(
               listenable: Listenable.merge([identity, experience]),
-              builder: (_, _) =>
-                  identity.identity != null &&
-                      (identity.identity?.verified != true ||
-                          hasCurrentLegalConsent(
-                            experience.profile,
-                            identity.identity?.id,
-                            environment: environment,
-                          ))
-                  ? GuardianScreen(
-                      key: ValueKey(identity.identity?.id),
-                      initialEnrollment:
-                          state.uri.queryParameters['enroll'] == '1',
-                    )
-                  : GuardianLegalAccessScreen(
-                      key: ValueKey(identity.identity?.id),
-                    ),
+              builder: (_, _) {
+                final currentConsent = hasCurrentLegalConsent(
+                  experience.profile,
+                  identity.identity?.id,
+                  environment: environment,
+                );
+                final enroll = state.uri.queryParameters['enroll'] == '1';
+                if (externalSupportAvailable) {
+                  final canManage =
+                      currentConsent && identity.identity?.verified == true;
+                  return canManage && enroll
+                      ? ExternalSupportScreen.guardian(
+                          key: ValueKey(identity.identity?.id),
+                        )
+                      : GuardianLegalAccessScreen(
+                          key: ValueKey(identity.identity?.id),
+                          externalManagement: canManage,
+                        );
+                }
+                return identity.identity != null &&
+                        (identity.identity?.verified != true || currentConsent)
+                    ? GuardianScreen(
+                        key: ValueKey(identity.identity?.id),
+                        initialEnrollment: enroll,
+                      )
+                    : GuardianLegalAccessScreen(
+                        key: ValueKey(identity.identity?.id),
+                      );
+              },
             ),
           ),
           GoRoute(
@@ -478,28 +504,38 @@ final routerProvider = Provider<GoRouter>((ref) {
           ),
           GoRoute(
             path: '/contribute-case/:id',
-            builder: (_, state) => ContributeScreen(
-              state.pathParameters['id']!,
-              caseContribution: true,
-              caseId: state.pathParameters['id']!,
-              initialCents: int.tryParse(
-                state.uri.queryParameters['amount_cents'] ?? '',
-              ),
-              attempt: state.extra is Json ? state.extra! as Json : null,
-              key: ValueKey('${identity.identity?.id}:${state.uri}'),
-            ),
+            builder: (_, state) => externalSupportAvailable
+                ? ExternalSupportScreen.forCase(
+                    state.pathParameters['id']!,
+                    key: ValueKey(identity.identity?.id),
+                  )
+                : ContributeScreen(
+                    state.pathParameters['id']!,
+                    caseContribution: true,
+                    caseId: state.pathParameters['id']!,
+                    initialCents: int.tryParse(
+                      state.uri.queryParameters['amount_cents'] ?? '',
+                    ),
+                    attempt: state.extra is Json ? state.extra! as Json : null,
+                    key: ValueKey('${identity.identity?.id}:${state.uri}'),
+                  ),
           ),
           GoRoute(
             path: '/contribute/:id',
-            builder: (_, state) => ContributeScreen(
-              state.pathParameters['id']!,
-              caseId: state.uri.queryParameters['case'],
-              initialCents: int.tryParse(
-                state.uri.queryParameters['amount_cents'] ?? '',
-              ),
-              attempt: state.extra is Json ? state.extra! as Json : null,
-              key: ValueKey('${identity.identity?.id}:${state.uri}'),
-            ),
+            builder: (_, state) => externalSupportAvailable
+                ? ExternalSupportScreen.forExpense(
+                    state.pathParameters['id']!,
+                    key: ValueKey(identity.identity?.id),
+                  )
+                : ContributeScreen(
+                    state.pathParameters['id']!,
+                    caseId: state.uri.queryParameters['case'],
+                    initialCents: int.tryParse(
+                      state.uri.queryParameters['amount_cents'] ?? '',
+                    ),
+                    attempt: state.extra is Json ? state.extra! as Json : null,
+                    key: ValueKey('${identity.identity?.id}:${state.uri}'),
+                  ),
           ),
           GoRoute(
             path: '/rescue/:id',

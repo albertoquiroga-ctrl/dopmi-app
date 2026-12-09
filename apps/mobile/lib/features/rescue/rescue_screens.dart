@@ -860,7 +860,7 @@ class _RescueEditorState extends ConsumerState<RescueEditorScreen>
   }
 
   Future<void> load() async {
-    if (adoptionOnlyBuild &&
+    if (!supportFeaturesAvailable &&
         widget.id == 'new' &&
         widget.kind != 'verification') {
       return;
@@ -871,7 +871,7 @@ class _RescueEditorState extends ConsumerState<RescueEditorScreen>
         final data = await repository.detail(record?.id ?? widget.id);
         if (!mounted) return;
         final loaded = RescueRecord(Json.from(data['record']));
-        if ((adoptionOnlyBuild || widget.kind == 'verification') &&
+        if ((!supportFeaturesAvailable || widget.kind == 'verification') &&
             loaded.kind != 'verification') {
           recordUnavailable = true;
           loadFailed = true;
@@ -1856,7 +1856,7 @@ class _RescueEditorState extends ConsumerState<RescueEditorScreen>
   @override
   Widget build(BuildContext context) {
     if (showSeal) return const Scaffold(body: RescuerSealScreen());
-    if (recordUnavailable || (adoptionOnlyBuild && record == null)) {
+    if (recordUnavailable || (!supportFeaturesAvailable && record == null)) {
       final unavailable = recordUnavailable || widget.id == 'new';
       return CommunityFrame(
         children: [

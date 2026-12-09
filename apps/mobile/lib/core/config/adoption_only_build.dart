@@ -28,6 +28,26 @@ const storeAmazonPublicBuild =
     _storeAmazonPublicRequested &&
     !_storeReviewRequested;
 
+// Release channels bind public contributions to the matching mobile platform.
+// The original adoption-only and internal Store builds keep their own behavior.
+const _publicSupport = String.fromEnvironment('DOPMI_PUBLIC_SUPPORT');
+
+bool get externalSupportAvailable =>
+    storeAmazonPublicBuild &&
+    !kIsWeb &&
+    _publicSupport == 'ios-web' &&
+    defaultTargetPlatform == TargetPlatform.iOS;
+
+bool get publicSupportAvailable =>
+    externalSupportAvailable ||
+    (storeAmazonPublicBuild &&
+        !kIsWeb &&
+        _publicSupport == 'android' &&
+        defaultTargetPlatform == TargetPlatform.android);
+
+bool get supportFeaturesAvailable =>
+    !adoptionOnlyBuild || publicSupportAvailable;
+
 bool get storeAmazonPublicAvailable =>
     storeAmazonPublicBuild &&
     !kIsWeb &&

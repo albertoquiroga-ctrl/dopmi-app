@@ -22,7 +22,7 @@ class GuardianRepository {
   GuardianRepository(this.client);
   final SupabaseClient client;
   Future<Json> submitRegistration(Json draft) async {
-    const PaymentEnvironment.compiled().requireFinancialActions();
+    const PaymentEnvironment.compiled().requireInAppPayment();
     final result = await client.functions.invoke(
       'guardian-client',
       body: {
@@ -114,7 +114,7 @@ class GuardianRepository {
   Future<Json> registrationMethodStatus(Json draft) =>
       _registrationMethod('registration_method_status', draft);
   Future<Json> _registrationMethod(String action, Json draft) async {
-    const PaymentEnvironment.compiled().requireFinancialActions();
+    const PaymentEnvironment.compiled().requireInAppPayment();
     final uuid = RegExp(
       r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$',
     );
@@ -203,7 +203,7 @@ class GuardianRepository {
     GuardianRegistration registration,
     int cents,
   ) async {
-    const PaymentEnvironment.compiled().requireFinancialActions();
+    const PaymentEnvironment.compiled().requireInAppPayment();
     final result = await client.functions.invoke(
       'guardian-client',
       body: {
@@ -224,7 +224,7 @@ class GuardianRepository {
     String registrationId,
     String attemptId,
   ) async {
-    const PaymentEnvironment.compiled().requireFinancialActions();
+    const PaymentEnvironment.compiled().requireInAppPayment();
     final result = await client.functions.invoke(
       'guardian-client',
       body: {
@@ -374,7 +374,12 @@ class GuardianRepository {
   }
 
   Future<Json> submit(Json intent) async {
-    const PaymentEnvironment.compiled().requireFinancialActions();
+    const environment = PaymentEnvironment.compiled();
+    if (intent['kind'] == 'cancel' || intent['kind'] == 'cancel_activation') {
+      environment.requireFinancialActions();
+    } else {
+      environment.requireInAppPayment();
+    }
     if (intent['kind'] == 'saved_card_method') {
       if (!['default', 'remove'].contains(intent['action']) ||
           intent['consent_version'] != savedCardMethodConsent) {

@@ -43,7 +43,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   @override
   Widget build(BuildContext context) {
     final rescue = widget.intent == 'rescue';
-    final donate = !adoptionOnlyBuild && widget.intent == 'donate';
+    final donate = supportFeaturesAvailable && widget.intent == 'donate';
     final slides = rescue
         ? const [
             (
@@ -252,7 +252,7 @@ class AccountStartScreen extends StatelessWidget {
                 ? 'Confirma tu correo y envía tus publicaciones de adopción a revisión.'
                 : 'Confirma tu correo, envía casos para revisión y comparte evidencia con transparencia. La verificación Dopmi es opcional.',
           )
-        : !adoptionOnlyBuild && intent == 'donate'
+        : supportFeaturesAvailable && intent == 'donate'
         ? (
             'Casi listo para apoyar',
             'Elige gastos aprobados y sigue el impacto de cada aportación.',

@@ -409,9 +409,11 @@ class RescuerPaymentAccess extends StatelessWidget {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Text(
-          adoptionOnlyBuild ? 'Accesos de cuenta' : 'Pagos y transacciones',
-          style: TextStyle(
+        Text(
+          supportFeaturesAvailable
+              ? 'Pagos y transacciones'
+              : 'Accesos de cuenta',
+          style: const TextStyle(
             fontFamily: 'Inter',
             fontSize: 18,
             fontWeight: FontWeight.w700,
@@ -457,13 +459,13 @@ class RescuerPaymentAccess extends StatelessWidget {
                     ),
                   ),
                 );
-            const entries = [
+            final entries = [
               (
                 'Mi cuenta',
-                adoptionOnlyBuild ? 'icon-shield.svg' : 'icon-card.svg',
+                supportFeaturesAvailable ? 'icon-card.svg' : 'icon-shield.svg',
                 '/settings',
               ),
-              if (!adoptionOnlyBuild)
+              if (supportFeaturesAvailable)
                 (
                   'Mi historial',
                   'icon-billing.svg',

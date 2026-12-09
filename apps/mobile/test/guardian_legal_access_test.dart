@@ -85,6 +85,7 @@ void main() {
     bool verified = true,
     String status = 'active',
     bool enabled = true,
+    bool externalManagement = false,
   }) async {
     SharedPreferences.setMockInitialValues({});
     final identity = FakeIdentityRepository()
@@ -107,7 +108,11 @@ void main() {
           guardianRepositoryProvider.overrideWithValue(guardian),
           guardianEnabledProvider.overrideWithValue(enabled),
         ],
-        child: const MaterialApp(home: GuardianLegalAccessScreen()),
+        child: MaterialApp(
+          home: GuardianLegalAccessScreen(
+            externalManagement: externalManagement,
+          ),
+        ),
       ),
     );
     await tester.pump();
@@ -115,6 +120,35 @@ void main() {
     if (guardian.readGate == null) await tester.pumpAndSettle();
     return identity;
   }
+
+  testWidgets(
+    'current consent exposes website management and local cancellation',
+    (tester) async {
+      final guardian = LegalGuardian()
+        ..value = {
+          'plan': {'status': 'active', 'revision': 3},
+          'activation': null,
+        };
+      await pump(tester, guardian, externalManagement: true);
+      expect(
+        find.text('Gestionar Guardián en el sitio de Dopmi'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('actualización de términos'), findsNothing);
+      expect(find.text('Ver historial de ciclos'), findsOneWidget);
+      expect(find.text('Ver mis comprobantes'), findsOneWidget);
+      expect(guardian.opened, 0);
+      await tester.ensureVisible(find.text('Cancelar Guardián'));
+      await tester.tap(find.text('Cancelar Guardián'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('documentos actualizados'), findsNothing);
+      expect(guardian.calls, isEmpty);
+      await tester.tap(find.text('Confirmar cancelación'));
+      await tester.pumpAndSettle();
+      expect(guardian.calls.single['kind'], 'cancel');
+      expect(guardian.opened, 0);
+    },
+  );
 
   testWidgets('disabled legal access performs no financial read or mutation', (
     tester,
@@ -182,6 +216,10 @@ void main() {
           );
         }
         await pump(tester, guardian);
+        expect(
+          find.text('Gestionar Guardián en el sitio de Dopmi'),
+          findsNothing,
+        );
         expect(guardian.snapshotReads, 1);
         expect(guardian.calls, isEmpty);
         expect(guardian.cancels, 0);

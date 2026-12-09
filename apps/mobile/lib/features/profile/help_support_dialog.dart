@@ -80,7 +80,7 @@ class _HelpSupportDialogState extends State<HelpSupportDialog> {
   static const otherTopic = 9;
   Iterable<int> get topicOptions sync* {
     for (var i = 0; i < widget.topics.length; i++) {
-      if (adoptionOnlyBuild &&
+      if (!supportFeaturesAvailable &&
           const {
             'support_rules',
             'contribute',

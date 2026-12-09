@@ -20,7 +20,7 @@ class _AdoptionOnlyCommunity extends FakeCommunity {
   @override
   Future<List<SupportOpportunity>> discoverySupport() async {
     supportReads++;
-    throw StateError('Funding is unavailable in the adoption build');
+    throw StateError('Support catalog is unavailable');
   }
 }
 
@@ -47,6 +47,57 @@ void main() {
           reason: path,
         );
       }
+    },
+  );
+
+  test(
+    'public support restores financial routes and preserves Store entry rules',
+    () {
+      for (final path in [
+        '/contribute/expense',
+        '/contribute-case/case',
+        '/guardian?enroll=1',
+        '/settings/billing',
+        '/guardian/history',
+        '/connect',
+        '/rescuer/received-payments',
+        '/settings/payment-methods',
+        '/impact',
+        '/publish',
+        '/my-cases?program=support',
+        '/rescue/new?kind=expense',
+        '/rescue-cases/case',
+        '/saved?kind=donation',
+      ]) {
+        expect(
+          adoptionOnlyRouteRedirect(Uri.parse(path), allowSupport: true),
+          isNull,
+          reason: path,
+        );
+      }
+      for (final path in [
+        '/transparency',
+        '/store?from=other',
+        '/rescuer/apoya-causa',
+      ]) {
+        expect(
+          adoptionOnlyRouteRedirect(
+            Uri.parse(path),
+            allowSupport: true,
+            allowStore: true,
+          ),
+          '/home',
+          reason: path,
+        );
+      }
+      expect(
+        adoptionOnlyRouteRedirect(
+          Uri.parse('/store'),
+          allowSupport: true,
+          allowStore: true,
+        ),
+        isNull,
+      );
     },
   );
 
@@ -89,7 +140,7 @@ void main() {
   );
 
   testWidgets(
-    'adoption build keeps discovery working when opening an old funding link',
+    'adoption discovery stays usable when support is disabled or cannot load',
     (tester) async {
       SharedPreferences.setMockInitialValues({});
       final restoring = Completer<Identity?>();
@@ -102,7 +153,7 @@ void main() {
           identityRepositoryProvider.overrideWithValue(identity),
           communityRepositoryProvider.overrideWithValue(community),
           routerInitialLocationProvider.overrideWithValue(
-            '/contribute-case/old',
+            supportFeaturesAvailable ? '/adoptions' : '/contribute-case/old',
           ),
         ],
       );
@@ -121,12 +172,16 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(DiscoveryScreen), findsOneWidget);
       expect(find.text('Luna'), findsWidgets);
-      expect(community.supportReads, 0);
+      expect(community.supportReads, supportFeaturesAvailable ? 1 : 0);
 
       final semantics = tester.ensureSemantics();
       try {
-        expect(find.bySemanticsLabel('Apoyar'), findsNothing);
-        expect(find.bySemanticsLabel('Tienda'), findsNothing);
+        expect(
+          find.bySemanticsLabel('Apoyar'),
+          supportFeaturesAvailable ? findsOneWidget : findsNothing,
+        );
+        if (!storeAmazonAvailable)
+          expect(find.bySemanticsLabel('Tienda'), findsNothing);
       } finally {
         semantics.dispose();
       }

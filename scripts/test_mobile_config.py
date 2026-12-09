@@ -230,6 +230,25 @@ class MobileConfigTests(unittest.TestCase):
         self.assertEqual(review, {**adoption, "DOPMI_STORE_REVIEW": "true"})
         self.assertEqual(config.build_config(self.env)["DOPMI_STORE_REVIEW"], "false")
 
+    def test_public_support_requires_explicit_channel_public_store_and_live_key(self):
+        for channel in ("android", "ios-web"):
+            with self.subTest(channel=channel):
+                env = {**self.production_env(), "DOPMI_PUBLIC_SUPPORT": channel}
+                options = dict(production_beta=True, adoption_only=True, store_amazon_public=True)
+                result = config.build_config(env, **options, public_support=channel)
+                self.assertEqual(result["DOPMI_PUBLIC_SUPPORT"], channel)
+                self.assertEqual(result["DOPMI_STORE_AMAZON_PUBLIC"], "true")
+                self.assertEqual(result["ENABLE_GUARDIAN"], "true")
+                self.assertEqual(result["ENABLE_GUARDIAN_TEST"], "false")
+                self.assertEqual(result["STRIPE_PUBLISHABLE_KEY"], env["STRIPE_PUBLISHABLE_KEY"])
+                with self.assertRaises(ValueError):
+                    config.build_config(env, **options)
+                with self.assertRaises(ValueError):
+                    config.build_config(env, production_beta=True, adoption_only=True, public_support=channel)
+                with self.assertRaises(ValueError):
+                    config.build_config({**env, "STRIPE_PUBLISHABLE_KEY": "pk_test_wrong"},
+                                        **options, public_support=channel)
+
     def test_store_review_rejects_incompatible_or_implicit_selection(self):
         production = self.production_env()
         cases = (
@@ -522,6 +541,15 @@ class MobileConfigTests(unittest.TestCase):
                 ("staging", None, None, None, None),
             )
             cases = [(*profile, {}) for profile in profiles]
+            channel = "android" if platform == "android" else "ios-web"
+            other_channel = "ios-web" if platform == "android" else "android"
+            cases.extend([
+                ("production", "true", "false", "true",
+                 [public_calls[0] + " --public-support " + channel, public_calls[1]],
+                 {"DOPMI_PUBLIC_SUPPORT": channel}),
+                ("production", "true", "false", "true", None, {"DOPMI_PUBLIC_SUPPORT": other_channel}),
+                ("production", "true", "false", "false", None, {"DOPMI_PUBLIC_SUPPORT": channel}),
+            ])
             for lifecycle_setting, expected in (
                 ("true", [public_calls[0] + " --meta-lifecycle", public_calls[1]]
                  if workflow_id == "android-guardian-internal" else None),

@@ -817,7 +817,7 @@ class TermsScreen extends StatelessWidget {
       title: 'Términos y Condiciones',
       lead: '${versions.terms} · ${versions.date}',
       children: [
-        if (adoptionOnlyBuild)
+        if (!supportFeaturesAvailable)
           const Notice(
             'Esta versión está dedicada a adopciones. Las funciones de aportación y Guardián descritas en los términos se aplican cuando estén habilitadas.',
           ),
@@ -844,7 +844,7 @@ class TermsScreen extends StatelessWidget {
         LegalDocumentSection(
           'Autorizaciones separadas',
           environment == 'production'
-              ? 'Aceptar estos documentos no registra Guardián, no guarda una tarjeta y no cobra. Guardar tarjeta tampoco equivale a aportar. ${adoptionOnlyBuild ? 'Cuando estén habilitadas, las aportaciones' : 'Las aportaciones de esta beta'} usan Stripe LIVE y dinero real, y requieren la confirmación correspondiente. Dopmi no ofrece fondo comunitario, bonos, cashback ni tienda.'
+              ? 'Aceptar estos documentos no registra Guardián, no guarda una tarjeta y no cobra. Guardar tarjeta tampoco equivale a aportar. ${supportFeaturesAvailable ? 'Las aportaciones' : 'Cuando estén habilitadas, las aportaciones'} usan Stripe LIVE y dinero real, y requieren la confirmación correspondiente. Dopmi no ofrece fondo comunitario, bonos ni cashback.'
               : 'Aceptar estos documentos no registra Guardián, no guarda una tarjeta y no cobra. Guardar tarjeta tampoco equivale a aportar. Las aportaciones de prueba usan exclusivamente Stripe TEST y no representan dinero real. Dopmi no ofrece fondo comunitario, bonos, cashback ni tienda.',
         ),
         const LegalDocumentSection(

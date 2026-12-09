@@ -703,7 +703,7 @@ class _ThreadState extends ConsumerState<ThreadScreen>
               : title,
           actions: [
             if (thread?['post_id'] != null &&
-                (!adoptionOnlyBuild || thread?['case_id'] == null))
+                (supportFeaturesAvailable || thread?['case_id'] == null))
               ReferenceFocusOutline(
                 key: const ValueKey('chat-detail-link'),
                 radius: 0,

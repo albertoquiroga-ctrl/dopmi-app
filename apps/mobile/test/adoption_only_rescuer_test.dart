@@ -19,11 +19,17 @@ void main() {
 
     expect(find.byKey(const ValueKey('home-quick-adoption')), findsOneWidget);
     expect(find.byKey(const ValueKey('home-quick-messages')), findsOneWidget);
-    expect(find.byKey(const ValueKey('home-quick-support')), findsNothing);
-    expect(find.byKey(const ValueKey('home-quick-payments')), findsNothing);
+    final financialShortcut = supportFeaturesAvailable
+        ? findsOneWidget
+        : findsNothing;
+    expect(find.byKey(const ValueKey('home-quick-support')), financialShortcut);
+    expect(
+      find.byKey(const ValueKey('home-quick-payments')),
+      financialShortcut,
+    );
   }, skip: !adoptionOnlyBuild);
 
-  testWidgets('opening owned cases in support mode loads only adoptions', (
+  testWidgets('opening owned cases respects support availability', (
     tester,
   ) async {
     final rescue = OwnedCasesRepository([
@@ -35,11 +41,16 @@ void main() {
     expect(rescue.queries, isNotEmpty);
     expect(
       rescue.queries.map((query) => query['program']),
-      everyElement('adoption'),
+      everyElement(supportFeaturesAvailable ? 'support' : 'adoption'),
     );
-    expect(find.text('Adopción fixture'), findsOneWidget);
-    expect(find.text('Apoyo'), findsNothing);
-    expect(find.text('Apoyo fixture'), findsNothing);
+    expect(
+      find.text('Adopción fixture'),
+      supportFeaturesAvailable ? findsNothing : findsOneWidget,
+    );
+    expect(
+      find.text('Apoyo fixture'),
+      supportFeaturesAvailable ? findsOneWidget : findsNothing,
+    );
   }, skip: !adoptionOnlyBuild);
 
   testWidgets('shared rescue editor ignores misleading verification kind', (

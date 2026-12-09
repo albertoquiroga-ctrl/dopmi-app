@@ -57,6 +57,7 @@ class OneoffPaymentSheetSdk implements OneoffPaymentSheet {
   @override
   bool get available =>
       !web &&
+      paymentEnvironment.permitsInAppPayment &&
       [TargetPlatform.android, TargetPlatform.iOS].contains(platform) &&
       paymentEnvironment.acceptsPublishableKey(publishableKey);
 

@@ -467,7 +467,7 @@ class _PublicationState extends ConsumerState<PublicationScreen> {
     } else if (context.canPop()) {
       context.pop();
     } else {
-      context.go(adoptionOnlyBuild ? '/my-cases' : '/publish');
+      context.go(!supportFeaturesAvailable ? '/my-cases' : '/publish');
     }
   }
 
@@ -1293,7 +1293,7 @@ class _PublicationState extends ConsumerState<PublicationScreen> {
         if (!loading && widget.id != 'new' && post == null)
           ActionButton('Volver a intentar', onPressed: load),
         if (!loading && (post != null || widget.id == 'new')) ...[
-          if (!adoptionOnlyBuild &&
+          if (supportFeaturesAvailable &&
               (widget.rescueCaseId != null ||
                   post?.data['rescue_case_id'] != null))
             const Notice(

@@ -53,14 +53,14 @@ class DiscoveryEmpty extends StatelessWidget {
                         : filtered
                         ? 'Prueba otros filtros o limpia la selección para ver más opciones.'
                         : global
-                        ? adoptionOnlyBuild
+                        ? !supportFeaturesAvailable
                               ? 'Por ahora no hay mascotas en adopción. Vuelve pronto para conocer nuevas publicaciones.'
                               : 'Por ahora no hay mascotas en adopción. Vuelve pronto o apoya a quienes ya buscan ayuda.'
                         : 'Por ahora no hay ${species == 'dog' ? 'perros' : 'gatos'} en adopción. Prueba la otra categoría o vuelve pronto.',
                   ),
                 ),
               ),
-              if (!adoptionOnlyBuild ||
+              if (supportFeaturesAvailable ||
                   !global ||
                   filtered ||
                   nearbyRadiusKm != null) ...[
