@@ -704,6 +704,92 @@ void main() {
     );
   }
 
+  const granted = UsageAnalyticsChoice(
+    hasChoice: true,
+    consent: true,
+    revision: 3,
+    noticeVersion: usageAnalyticsNoticeVersion,
+  );
+
+  Future<void> confirmMessageDuring(Future<void> Function() beforeAck) async {
+    respond = (request) async {
+      await beforeAck();
+      return json(request, {
+        'message': _message,
+        'signals': [_manual],
+      });
+    };
+    expect(await act('message'), _message);
+    expect(actions, hasLength(1));
+  }
+
+  test('same-account refresh preserves the confirmed first message', () async {
+    final choices = ChoiceStore()..state = granted;
+    await measure(choices: choices);
+    await confirmMessageDuring(() async {
+      await controller.owner(_actor, refresh: true);
+      await controller.owner(_actor, refresh: true);
+    });
+    expect(analytics.events, [_manual]);
+    expect(analytics.payloads, [null]);
+    expect(choices.writes, isEmpty);
+  });
+
+  for (final change in [
+    'new remote revision',
+    'failed read then recovery',
+    'another account then return',
+    'local OFF then ON',
+  ]) {
+    test('message consent stays invalid after $change and refresh', () async {
+      final choices = ChoiceStore()..state = granted;
+      await measure(choices: choices);
+      await confirmMessageDuring(() async {
+        await controller.owner(_actor, refresh: true);
+        switch (change) {
+          case 'new remote revision':
+            choices.state = const UsageAnalyticsChoice(
+              hasChoice: true,
+              consent: true,
+              revision: 5,
+              noticeVersion: usageAnalyticsNoticeVersion,
+            );
+          case 'failed read then recovery':
+            choices.failRead = true;
+            await controller.owner(_actor, refresh: true);
+            choices.failRead = false;
+          case 'another account then return':
+            await controller.owner(_other);
+          case 'local OFF then ON':
+            await controller.setAnalytics(false);
+            await controller.setAnalytics(true);
+        }
+        await controller.owner(_actor, refresh: true);
+      });
+      expect(controller.analyticsConsentCurrent, isTrue);
+      expect(analytics.events, isEmpty);
+    });
+  }
+
+  test('an unfinished refresh cannot delay or measure a message', () async {
+    final choices = ChoiceStore()..state = granted;
+    await measure(choices: choices);
+    final pendingRead = choices.pendingRead = Completer<UsageAnalyticsChoice>();
+    final started = choices.readStarted = Completer<void>();
+    late Future<void> refresh;
+    try {
+      await confirmMessageDuring(() async {
+        refresh = controller.owner(_actor, refresh: true);
+        await started.future;
+      }).timeout(const Duration(seconds: 5));
+      expect(analytics.events, isEmpty);
+    } finally {
+      pendingRead.complete(granted);
+      await refresh;
+    }
+    expect(analytics.events, isEmpty);
+  });
+
   test(
     'an action dispatched with OFF cannot be backfilled by a later ON',
     () async {

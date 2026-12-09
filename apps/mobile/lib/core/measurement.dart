@@ -168,10 +168,18 @@ class MeasurementController extends ChangeNotifier {
   int _configuredOwnerRevision = 0;
   int _analyticsRevision = 0;
   int _configuredAnalyticsRevision = 0;
+  ({int settings, int consent})? _revalidatedMessageConsent;
   String? get ownerId =>
       !loading && _ownerRevision == _configuredOwnerRevision ? _owner : null;
   bool preferencesReadyFor(String? owner) => owner != null && ownerId == owner;
   int get analyticsRevision => _analyticsRevision;
+  int get messageConsentRevision {
+    final revalidated = _revalidatedMessageConsent;
+    return revalidated != null && revalidated.settings == _analyticsRevision
+        ? revalidated.consent
+        : _analyticsRevision;
+  }
+
   bool get analyticsConsentCurrent =>
       analyticsEnabled && _analyticsRevision == _configuredAnalyticsRevision;
   Future<void> get consentReady => _consentSync;
@@ -299,6 +307,14 @@ class MeasurementController extends ChangeNotifier {
       _confirmedSignupActor = null;
       _confirmedSignupPending = false;
     }
+    // Only a completed refresh of the same confirmed server choice can carry
+    // an in-flight message across an SDK pause. An unfinished refresh, an
+    // account transition or an explicit settings change keeps its own revision.
+    final previousChoice =
+        refresh && ownerId == value && analyticsConsentCurrent
+        ? _analyticsChoice
+        : null;
+    final previousMessageConsent = messageConsentRevision;
     _requestedOwner = value;
     final revision = ++_ownerRevision;
     final analyticsRevision = ++_analyticsRevision;
@@ -388,6 +404,16 @@ class MeasurementController extends ChangeNotifier {
       lastAnalyticsResult = null;
       _configuredOwnerRevision = revision;
       _configuredAnalyticsRevision = analyticsRevision;
+      if (allowed &&
+          previousChoice != null &&
+          previousChoice.hasCurrentExplicitChoice &&
+          previousChoice.consent &&
+          remote?.revision == previousChoice.revision) {
+        _revalidatedMessageConsent = (
+          settings: analyticsRevision,
+          consent: previousMessageConsent,
+        );
+      }
       loading = false;
       // A new device's default is not a revocation of the account's consent.
       if (value != null) {
