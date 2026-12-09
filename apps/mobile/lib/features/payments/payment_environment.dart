@@ -17,7 +17,7 @@ class PaymentEnvironment {
     this.guardianProductionEnabled = false,
     this.nativeWalletsTestEnabled = false,
     this.applePayMerchantId = '',
-    this.adoptionOnly = adoptionOnlyBuild,
+    this._adoptionOnly = adoptionOnlyBuild,
   });
 
   const PaymentEnvironment.compiled()
@@ -48,7 +48,10 @@ class PaymentEnvironment {
   final String applePayMerchantId;
   final bool guardianTestEnabled, guardianProductionEnabled;
   final bool nativeWalletsTestEnabled;
-  final bool adoptionOnly;
+  final bool _adoptionOnly;
+
+  bool get adoptionOnly =>
+      _adoptionOnly && !(isProduction && publicSupportAvailable);
 
   bool get isTest => environment == 'test';
   bool get isProduction => environment == 'production';
@@ -79,6 +82,17 @@ class PaymentEnvironment {
     if (adoptionOnly) {
       throw const FormatException(
         'Esta función no está disponible en esta versión.',
+      );
+    }
+  }
+
+  bool get permitsInAppPayment => !adoptionOnly && !externalSupportAvailable;
+
+  void requireInAppPayment() {
+    requireFinancialActions();
+    if (!permitsInAppPayment) {
+      throw const FormatException(
+        'Continúa en Safari para autorizar tu apoyo.',
       );
     }
   }

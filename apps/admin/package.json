@@ -10,6 +10,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@stripe/stripe-js": "^10.5.0",
     "@supabase/supabase-js": "^2.57.4",
     "hls.js": "1.6.19",
     "react": "^19.2.8",
@@ -22,6 +23,7 @@
     "@types/react": "^19.2.18",
     "@types/react-dom": "^19.2.4",
     "@vitejs/plugin-react": "^6.0.5",
+    "fake-indexeddb": "^6.2.9",
     "jsdom": "^30.0.1",
     "typescript": "^7.0.2",
     "vite": "^8.2.1",

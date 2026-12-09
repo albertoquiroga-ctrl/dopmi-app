@@ -68,10 +68,10 @@ class RescueHomeScreen extends ConsumerWidget {
                         padding: const EdgeInsets.symmetric(horizontal: 2),
                         child: LiveSection<Json>(
                           key: ValueKey('home-$actor'),
-                          tables: const [
+                          tables: [
                             'dopmi_rescue_records',
                             'dopmi_adoptions',
-                            if (!adoptionOnlyBuild) 'dopmi_donations',
+                            if (supportFeaturesAvailable) 'dopmi_donations',
                             'dopmi_notifications',
                             'dopmi_favorites',
                           ],
@@ -285,7 +285,7 @@ class _RescuerHomeDashboardState extends ConsumerState<RescuerHomeDashboard> {
       _homeCountsEmpty(counts('adoption')) &&
       !counts('adoption').values.whereType<num>().any((value) => value > 0) &&
       widget.data['unanswered_conversations'] == 0 &&
-      (adoptionOnlyBuild ||
+      (!supportFeaturesAvailable ||
           (_homeCountsEmpty(counts('support')) &&
               !counts('support').values
                   .whereType<num>()
@@ -307,10 +307,10 @@ class _RescuerHomeDashboardState extends ConsumerState<RescuerHomeDashboard> {
           selected: 'none',
           counts: {
             'adoption': _homePendingCount(counts('adoption')),
-            if (!adoptionOnlyBuild)
+            if (supportFeaturesAvailable)
               'support': _homePendingCount(counts('support')),
             'messages': _homeCount(widget.data['unanswered_conversations']),
-            if (!adoptionOnlyBuild)
+            if (supportFeaturesAvailable)
               'payments': _homeCount(widget.data['payments_unseen_count']),
           },
           onSelected: _select,
@@ -321,12 +321,12 @@ class _RescuerHomeDashboardState extends ConsumerState<RescuerHomeDashboard> {
         const SizedBox(height: 20),
         LiveSection<RescuerFunnelMetrics>(
           key: ValueKey('home-funnel-${widget.actor}-$period'),
-          tables: const [
+          tables: [
             'dopmi_rescue_records',
             'dopmi_adoptions',
             'dopmi_favorites',
             'dopmi_messages',
-            if (!adoptionOnlyBuild) 'dopmi_donations',
+            if (supportFeaturesAvailable) 'dopmi_donations',
           ],
           statusFrame: (content) => Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -348,7 +348,7 @@ class _RescuerHomeDashboardState extends ConsumerState<RescuerHomeDashboard> {
               metrics.favorites,
               metrics.messages,
               metrics.adoptions,
-              if (!adoptionOnlyBuild) ...[
+              if (supportFeaturesAvailable) ...[
                 metrics.donors,
                 metrics.activeCases,
                 metrics.completedCases,
@@ -390,7 +390,7 @@ class _RescuerHomeDashboardState extends ConsumerState<RescuerHomeDashboard> {
                   constraints: BoxConstraints(maxWidth: constraints.maxWidth),
                   child: _programTab('adoption', 'En adopción'),
                 ),
-                if (!adoptionOnlyBuild) ...[
+                if (supportFeaturesAvailable) ...[
                   const SizedBox(width: 20),
                   ConstrainedBox(
                     constraints: BoxConstraints(maxWidth: constraints.maxWidth),
@@ -1131,12 +1131,6 @@ class _HomeQuickAccess extends StatelessWidget {
   final String selected;
   final Map<String, int?> counts;
   final ValueChanged<String> onSelected;
-  static const actions = [
-    ('adoption', 'Adopción', 'rtab-home.svg'),
-    if (!adoptionOnlyBuild) ('support', 'Apoyo', 'tab-donate.svg'),
-    ('messages', 'Mensajes', 'icon-messages.svg'),
-    if (!adoptionOnlyBuild) ('payments', 'Pagos', 'icon-billing.svg'),
-  ];
 
   @override
   Widget build(BuildContext context) => Container(
@@ -1153,6 +1147,14 @@ class _HomeQuickAccess extends StatelessWidget {
         const SizedBox(height: 16),
         LayoutBuilder(
           builder: (context, constraints) {
+            final actions = [
+              ('adoption', 'Adopción', 'rtab-home.svg'),
+              if (supportFeaturesAvailable)
+                ('support', 'Apoyo', 'tab-donate.svg'),
+              ('messages', 'Mensajes', 'icon-messages.svg'),
+              if (supportFeaturesAvailable)
+                ('payments', 'Pagos', 'icon-billing.svg'),
+            ];
             final scale = MediaQuery.textScalerOf(context);
             var columns = actions.length;
             final longestLabel = actions
@@ -1759,12 +1761,12 @@ class _HomeEmpty extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 8),
-        const Text(
-          adoptionOnlyBuild
+        Text(
+          !supportFeaturesAvailable
               ? 'Aún no tienes mascotas en adopción publicadas.'
               : 'Aún no tienes casos de adopción o de apoyo publicados.',
           textAlign: TextAlign.center,
-          style: TextStyle(
+          style: const TextStyle(
             fontSize: 14,
             height: 20 / 14,
             color: Color(0xff5c574f),
@@ -2293,7 +2295,7 @@ class RescuerPendingEmpty extends StatelessWidget {
         const SizedBox(height: 8),
         Text(
           cases
-              ? adoptionOnlyBuild
+              ? !supportFeaturesAvailable
                     ? 'Aquí podrás dar seguimiento a tus publicaciones de adopción.'
                     : 'Cuando publiques una mascota para adopción o donaciones, tus casos aparecerán aquí para que puedas darles seguimiento.'
               : 'Los borradores, correcciones, mensajes y evidencias aparecerán aquí.',

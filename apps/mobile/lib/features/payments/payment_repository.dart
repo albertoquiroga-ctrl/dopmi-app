@@ -23,7 +23,15 @@ class PaymentRepository {
     await client.rpc('dopmi_expense_funding', params: {'record_id': expense}),
   );
   Future<Json> action(String action, [Json fields = const {}]) async {
-    paymentEnvironment.requireFinancialActions();
+    if (const {
+      'connect_session',
+      'connect_onboard',
+      'connect_status',
+    }.contains(action)) {
+      paymentEnvironment.requireFinancialActions();
+    } else {
+      paymentEnvironment.requireInAppPayment();
+    }
     final result = await client.functions.invoke(
       'payments',
       body: {'action': action, ...fields},

@@ -533,7 +533,7 @@ class PublicProfileTabs extends StatelessWidget {
               final labels = [
                 'Resumen',
                 'Adopci\u00f3n',
-                if (!adoptionOnlyBuild) 'Apoyo',
+                if (supportFeaturesAvailable) 'Apoyo',
               ];
               var minimumTabWidth = 0.0;
               for (final label in labels) {

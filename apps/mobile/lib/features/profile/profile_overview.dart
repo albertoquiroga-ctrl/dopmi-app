@@ -722,20 +722,21 @@ class DonorProfileView extends ConsumerWidget {
               ),
             ),
             const SizedBox(height: 12),
-            if (!adoptionOnlyBuild) ...[
+            if (supportFeaturesAvailable) ...[
               if (ref.watch(guardianEnabledProvider))
                 const DonorGuardianFeature(),
               const SizedBox(height: 12),
-              const StorePromotion(),
+              if (!adoptionOnlyBuild) const StorePromotion(),
               DonorAccessGroup(
                 title: 'Pagos y suscripciones',
                 items: [
                   if (ref.watch(guardianEnabledProvider)) ...[
-                    (
-                      'Métodos de pago',
-                      Icons.credit_card,
-                      '/settings/payment-methods',
-                    ),
+                    if (!externalSupportAvailable)
+                      (
+                        'Métodos de pago',
+                        Icons.credit_card,
+                        '/settings/payment-methods',
+                      ),
                     (
                       'Suscripción Guardián',
                       Icons.receipt_long_outlined,
@@ -1750,15 +1751,17 @@ class SettingsScreen extends ConsumerWidget {
           icon: 'icon-user',
           path: '/basic-info',
         ),
-        if (!adoptionOnlyBuild && ref.watch(guardianEnabledProvider)) ...[
-          const SizedBox(height: 12),
-          const RescuerNavigationRow(
-            standardSettings: true,
-            title: 'Métodos de pago',
-            subtitle: 'Administra tus tarjetas y métodos de pago',
-            icon: 'icon-card',
-            path: '/settings/payment-methods',
-          ),
+        if (supportFeaturesAvailable && ref.watch(guardianEnabledProvider)) ...[
+          if (!externalSupportAvailable) ...[
+            const SizedBox(height: 12),
+            const RescuerNavigationRow(
+              standardSettings: true,
+              title: 'Métodos de pago',
+              subtitle: 'Administra tus tarjetas y métodos de pago',
+              icon: 'icon-card',
+              path: '/settings/payment-methods',
+            ),
+          ],
           const SizedBox(height: 12),
           const RescuerNavigationRow(
             standardSettings: true,
@@ -1790,7 +1793,7 @@ class SettingsScreen extends ConsumerWidget {
         const SizedBox(height: 12),
         const DonorSettingsModeSwitch(),
         const SizedBox(height: 12),
-        if (!adoptionOnlyBuild) ...[
+        if (supportFeaturesAvailable) ...[
           const RescuerNavigationRow(
             standardSettings: true,
             title: 'Historial de aportaciones',
@@ -1951,13 +1954,15 @@ class RescuerAccountOptionsScreen extends ConsumerWidget {
             icon: Icons.person_outline,
             path: '/basic-info',
           ),
-          if (!adoptionOnlyBuild && ref.watch(guardianEnabledProvider)) ...[
-            const ProfileRow(
-              title: 'Métodos de pago',
-              subtitle: 'Administra tus tarjetas y métodos de pago',
-              icon: Icons.credit_card,
-              path: '/settings/payment-methods',
-            ),
+          if (supportFeaturesAvailable &&
+              ref.watch(guardianEnabledProvider)) ...[
+            if (!externalSupportAvailable)
+              const ProfileRow(
+                title: 'Métodos de pago',
+                subtitle: 'Administra tus tarjetas y métodos de pago',
+                icon: Icons.credit_card,
+                path: '/settings/payment-methods',
+              ),
             const ProfileRow(
               title: 'Suscripción y pagos',
               subtitle: 'Consulta tu suscripción, pagos y facturación',
@@ -1965,7 +1970,7 @@ class RescuerAccountOptionsScreen extends ConsumerWidget {
               path: '/guardian',
             ),
           ],
-          if (!adoptionOnlyBuild)
+          if (supportFeaturesAvailable)
             const ProfileRow(
               title: 'Historial de aportaciones',
               icon: Icons.history,
@@ -1982,7 +1987,7 @@ class RescuerAccountOptionsScreen extends ConsumerWidget {
             icon: Icons.privacy_tip_outlined,
             path: '/account-privacy',
           ),
-          if (rescuer && !adoptionOnlyBuild)
+          if (rescuer && supportFeaturesAvailable)
             const ProfileRow(
               title: 'Configurar pagos con Stripe',
               icon: Icons.account_balance_outlined,

@@ -29,7 +29,7 @@ class _SavedScreenState extends ConsumerState<SavedScreen> {
   void initState() {
     super.initState();
     // Historical links remain safe without reading or changing private rescuer saves.
-    kind = adoptionOnlyBuild || widget.initialKind == SavedKind.rescuer
+    kind = !supportFeaturesAvailable || widget.initialKind == SavedKind.rescuer
         ? SavedKind.adoption
         : widget.initialKind;
   }
@@ -171,7 +171,7 @@ class _SavedScreenState extends ConsumerState<SavedScreen> {
         child: Divider(height: 1, color: Color(0xffe6e2dd)),
       ),
       actions: [
-        if (!adoptionOnlyBuild)
+        if (supportFeaturesAvailable)
           PopupMenuButton<SavedKind>(
             tooltip: 'Tipos de guardados',
             onSelected: select,
@@ -208,9 +208,9 @@ class _SavedScreenState extends ConsumerState<SavedScreen> {
               if (error != null) Notice(error!, isError: true),
               LiveSection<DataPage<SavedEntry>>(
                 key: ValueKey('$kind:$page:$revision'),
-                tables: const [
+                tables: [
                   'dopmi_favorites',
-                  if (!adoptionOnlyBuild) 'dopmi_saved_cases',
+                  if (supportFeaturesAvailable) 'dopmi_saved_cases',
                 ],
                 load: load,
                 builder: (result, _) => Column(

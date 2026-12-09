@@ -144,7 +144,7 @@ class _MyRescueCasesScreenState extends ConsumerState<MyRescueCasesScreen> {
       : caseFilters.keys.toSet();
 
   String get initialProgram =>
-      !adoptionOnlyBuild && widget.initialProgram == 'support'
+      supportFeaturesAvailable && widget.initialProgram == 'support'
       ? 'support'
       : 'adoption';
 
@@ -344,7 +344,7 @@ class _MyRescueCasesScreenState extends ConsumerState<MyRescueCasesScreen> {
                   ),
                   const SizedBox(height: 20),
                   const _OwnedCasesTitle(),
-                  if (!adoptionOnlyBuild) ...[
+                  if (supportFeaturesAvailable) ...[
                     const SizedBox(height: 12),
                     Container(
                       padding: const EdgeInsets.all(4),
@@ -430,11 +430,11 @@ class _MyRescueCasesScreenState extends ConsumerState<MyRescueCasesScreen> {
                     key: ValueKey(
                       '$actor/$program/$archived/$selected/$page/$revision',
                     ),
-                    tables: const [
+                    tables: [
                       'dopmi_adoptions',
                       'dopmi_rescue_records',
                       'dopmi_threads',
-                      if (!adoptionOnlyBuild) 'dopmi_donations',
+                      if (supportFeaturesAvailable) 'dopmi_donations',
                     ],
                     load: () => repository.ownedCases(
                       page,
@@ -614,12 +614,12 @@ class _OwnedCasesEmpty extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 8),
-        const Text(
-          adoptionOnlyBuild
+        Text(
+          !supportFeaturesAvailable
               ? 'Aquí podrás dar seguimiento a tus publicaciones de adopción.'
               : 'Cuando publiques una mascota para adopción o apoyo, tus casos aparecerán aquí para que puedas darles seguimiento.',
           textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 14, height: 20 / 14, color: muted),
+          style: const TextStyle(fontSize: 14, height: 20 / 14, color: muted),
         ),
         const SizedBox(height: 24),
         FilledButton.icon(

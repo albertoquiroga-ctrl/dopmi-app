@@ -39,7 +39,7 @@ class PublicProfileMetrics extends StatelessWidget {
           const Color(0xffffe8d6),
           DopmiTokens.orange,
         ),
-        if (!adoptionOnlyBuild) ...[
+        if (supportFeaturesAvailable) ...[
           (
             'active_donation_cases',
             'Mascotas están recibiendo apoyo.',

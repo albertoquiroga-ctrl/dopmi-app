@@ -411,10 +411,14 @@ class _DiscoveryScreenState extends ConsumerState<DiscoveryScreen> {
           // A failed alternate-category lookup cannot prove the entire catalog empty.
         }
       }
-      if (reset && !adoptionOnlyBuild) {
-        final opportunities = await source.discoverySupport();
-        if (!current()) return;
-        support.addAll(opportunities);
+      if (reset && supportFeaturesAvailable) {
+        try {
+          final opportunities = await source.discoverySupport();
+          if (!current()) return;
+          support.addAll(opportunities);
+        } catch (_) {
+          // Adoption discovery remains usable when support cases cannot load.
+        }
       }
       if (!current()) return;
       final known = cards.map((item) => item.id).toSet();
@@ -1738,7 +1742,7 @@ class _NearbyLocationRequired extends StatelessWidget {
           onPressed: onActivate,
           child: Text(busy ? 'Obteniendo ubicación…' : 'Activar ubicación'),
         ),
-        if (!adoptionOnlyBuild)
+        if (supportFeaturesAvailable)
           TextButton(
             onPressed: () => context.go('/rescue-cases'),
             child: const Text('Ver casos para apoyar'),

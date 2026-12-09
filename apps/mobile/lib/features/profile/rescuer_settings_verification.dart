@@ -33,7 +33,7 @@ class RescuerSettingsVerification extends ConsumerWidget {
                 if (context.mounted) refresh();
               },
             ),
-            if (!adoptionOnlyBuild)
+            if (supportFeaturesAvailable)
               if (data['verification_status'] == 'approved')
                 const RescuerSettingsDetails()
               else

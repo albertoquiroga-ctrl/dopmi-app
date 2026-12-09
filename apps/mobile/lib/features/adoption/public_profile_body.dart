@@ -156,7 +156,7 @@ class _PublicProfileBodyState extends State<PublicProfileBody> {
               interactive: widget.interactive,
             ),
         ],
-        if (!adoptionOnlyBuild && tab == 2)
+        if (supportFeaturesAvailable && tab == 2)
           PublicProfileCaseGrid(
             cases: (profile['cases'] as List? ?? const [])
                 .map((row) => Json.from(row as Map))

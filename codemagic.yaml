@@ -161,6 +161,14 @@ workflows:
             false) ;;
             *) echo "Unknown Meta lifecycle setting." >&2; exit 1 ;;
           esac
+          case "${DOPMI_PUBLIC_SUPPORT-off}" in
+            off) ;;
+            android)
+              [ "$PROFILE" = "production:true:false:true" ] || { echo "Public support requires the public Store profile." >&2; exit 1; }
+              set -- "$@" --public-support android
+              ;;
+            *) echo "Invalid public support channel for this platform." >&2; exit 1 ;;
+          esac
           case "$PROFILE" in
             test:false:false:false) python3 ../../scripts/write-mobile-config.py --guardian-test --measurement-test "$@" ;;
             production:false:false:false) python3 ../../scripts/write-mobile-config.py --production-beta "$@" ;;
@@ -226,6 +234,7 @@ workflows:
               f"Adoption only: {config['DOPMI_ADOPTION_ONLY']}\n"
               f"Store review: {config['DOPMI_STORE_REVIEW']}\n"
               f"Amazon Store public: {config['DOPMI_STORE_AMAZON_PUBLIC']}\n"
+              f"Public support: {config['DOPMI_PUBLIC_SUPPORT']}\n"
               f"Guardian: {config['ENABLE_GUARDIAN']}\n"
               f"Stripe live client: {str(bool(config['STRIPE_PUBLISHABLE_KEY'])).lower()}\n"
               f"Guardian test: {config['ENABLE_GUARDIAN_TEST']}\n"
@@ -313,6 +322,14 @@ workflows:
             echo "Android production requires pre-login Meta lifecycle off." >&2
             exit 1
           fi
+          case "${DOPMI_PUBLIC_SUPPORT-off}" in
+            off) ;;
+            android)
+              [ "$PROFILE" = "production:true:false:true" ] || { echo "Public support requires the public Store profile." >&2; exit 1; }
+              set -- "$@" --public-support android
+              ;;
+            *) echo "Invalid public support channel for this platform." >&2; exit 1 ;;
+          esac
           python3 ../../scripts/write-mobile-config.py --production-beta --adoption-only --store-amazon-public "$@"
       - name: Create matching Guardian Firebase configuration
         script: *android-signed-firebase
@@ -450,11 +467,20 @@ workflows:
             exit 1
           fi
           PROFILE="${DOPMI_ENVIRONMENT:-test}:${DOPMI_ADOPTION_ONLY-false}:${DOPMI_STORE_REVIEW-false}:${DOPMI_STORE_AMAZON_PUBLIC-false}"
+          set --
+          case "${DOPMI_PUBLIC_SUPPORT-off}" in
+            off) ;;
+            ios-web)
+              [ "$PROFILE" = "production:true:false:true" ] || { echo "Public support requires the public Store profile." >&2; exit 1; }
+              set -- "$@" --public-support ios-web
+              ;;
+            *) echo "Invalid public support channel for this platform." >&2; exit 1 ;;
+          esac
           case "$PROFILE" in
             test:false:false:false) python3 ../../scripts/write-mobile-config.py --guardian-test --measurement-test ;;
             production:false:false:false) python3 ../../scripts/write-mobile-config.py --production-beta ;;
             production:true:false:false) python3 ../../scripts/write-mobile-config.py --production-beta --adoption-only ;;
-            production:true:false:true) python3 ../../scripts/write-mobile-config.py --production-beta --adoption-only --store-amazon-public ;;
+            production:true:false:true) python3 ../../scripts/write-mobile-config.py --production-beta --adoption-only --store-amazon-public "$@" ;;
             *) echo "Unknown Dopmi mobile build profile." >&2; exit 1 ;;
           esac
       - name: Create Firebase configuration
@@ -518,6 +544,7 @@ workflows:
               f"Adoption only: {configuration['DOPMI_ADOPTION_ONLY']}\n"
               f"Store review: {configuration['DOPMI_STORE_REVIEW']}\n"
               f"Amazon Store public: {configuration['DOPMI_STORE_AMAZON_PUBLIC']}\n"
+              f"Public support: {configuration['DOPMI_PUBLIC_SUPPORT']}\n"
               f"Guardian: {configuration['ENABLE_GUARDIAN']}\n"
               f"Stripe live client: {str(bool(configuration['STRIPE_PUBLISHABLE_KEY'])).lower()}\n"
               f"Guardian test: {configuration['ENABLE_GUARDIAN_TEST']}\n"
@@ -560,9 +587,18 @@ workflows:
             exit 1
           fi
           PROFILE="${DOPMI_APP_STORE_SUBMISSION-false}:${DOPMI_ENVIRONMENT:-test}:${DOPMI_ADOPTION_ONLY-false}:${DOPMI_STORE_REVIEW-false}:${DOPMI_STORE_AMAZON_PUBLIC-false}"
+          set --
+          case "${DOPMI_PUBLIC_SUPPORT-off}" in
+            off) ;;
+            ios-web)
+              [ "$PROFILE" = "true:production:true:false:true" ] || { echo "Public support requires the public Store profile." >&2; exit 1; }
+              set -- "$@" --public-support ios-web
+              ;;
+            *) echo "Invalid public support channel for this platform." >&2; exit 1 ;;
+          esac
           case "$PROFILE" in
             true:production:true:false:false) python3 ../../scripts/write-mobile-config.py --production-beta --adoption-only ;;
-            true:production:true:false:true) python3 ../../scripts/write-mobile-config.py --production-beta --adoption-only --store-amazon-public ;;
+            true:production:true:false:true) python3 ../../scripts/write-mobile-config.py --production-beta --adoption-only --store-amazon-public "$@" ;;
             *) echo "The App Store workflow requires the production adoption profile." >&2; exit 1 ;;
           esac
       - name: Create Firebase configuration

@@ -15,7 +15,7 @@ import '../../core/ui.dart';
 
 String safeIntent(String? intent) => switch (intent) {
   'rescue' => 'rescue',
-  'donate' when !adoptionOnlyBuild => 'donate',
+  'donate' when supportFeaturesAvailable => 'donate',
   _ => 'adopt',
 };
 

@@ -824,10 +824,10 @@ class _ConsentScreenState extends ConsumerState<ConsentScreen> {
           if (!loading) ...[
             Notice(
               versions == null
-                  ? adoptionOnlyBuild
+                  ? !supportFeaturesAvailable
                         ? 'No pudimos confirmar el entorno de la cuenta. Puedes consultar el Aviso de Privacidad mientras lo verificamos.'
                         : 'No pudimos confirmar el entorno de la cuenta. La aceptación no está disponible. Puedes consultar privacidad, cancelar Guardián y revisar tus comprobantes.'
-                  : adoptionOnlyBuild
+                  : !supportFeaturesAvailable
                   ? 'Actualización del ${versions.date}. Lee los Términos y Condiciones y el Aviso de Privacidad de esta fecha antes de confirmar.'
                   : 'Actualización del ${versions.date}. Lee los Términos y Condiciones y el Aviso de Privacidad de esta fecha antes de confirmar. Aceptar no te registra en Guardián, no guarda una tarjeta y no realiza ningún cobro. Puedes consultar privacidad, cancelar Guardián y revisar tus comprobantes sin aceptar.',
             ),
@@ -861,7 +861,7 @@ class _ConsentScreenState extends ConsumerState<ConsentScreen> {
                   widget.onPrivacy ?? () => context.push('/account-privacy'),
               child: const Text('Privacidad y eliminación de cuenta'),
             ),
-            if (!adoptionOnlyBuild) ...[
+            if (supportFeaturesAvailable) ...[
               TextButton(
                 onPressed: busy
                     ? null

@@ -135,6 +135,23 @@ jobs:
             flutter test
           fi
         working-directory: apps/mobile
+      - name: Public support channels and existing adoption profile
+        if: ${{ inputs.scope != 'photo' }}
+        working-directory: apps/mobile
+        shell: bash
+        run: |
+          for channel in off android ios-web; do
+            flutter test --no-pub \
+              --dart-define=DOPMI_ENVIRONMENT=production \
+              --dart-define=DOPMI_ADOPTION_ONLY=true \
+              --dart-define=DOPMI_STORE_AMAZON_PUBLIC=true \
+              --dart-define=DOPMI_PUBLIC_SUPPORT="$channel" \
+              --dart-define=ENABLE_GUARDIAN=true \
+              --dart-define=STRIPE_PUBLISHABLE_KEY=pk_live_fixture \
+              test/public_support_profile_test.dart \
+              test/adoption_only_navigation_test.dart test/adoption_only_rescuer_test.dart \
+              test/external_support_screen_test.dart
+          done
       - name: Capture actual Flutter components and access screens
         run: flutter test tool/capture_design_test.dart
         working-directory: apps/mobile

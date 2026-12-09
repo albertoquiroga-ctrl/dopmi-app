@@ -12,7 +12,7 @@ import '../../core/donor_canvas.dart';
 import '../identity/experience_controller.dart';
 
 // Audience controls presentation only. Financial answers describe implemented rules.
-const _topics = <(String, String, List<(String, String)>)>[
+final _topics = <(String, String, List<(String, String)>)>[
   (
     'Cómo funcionan los apoyos',
     'both',
@@ -139,7 +139,7 @@ const _topics = <(String, String, List<(String, String)>)>[
         '¿Cómo reporto un caso o un perfil?',
         'En el caso o perfil público toca Reportar y confirma el motivo. El equipo revisa los reportes.',
       ),
-      if (!adoptionOnlyBuild)
+      if (supportFeaturesAvailable)
         (
           '¿Cómo protegen mis datos de pago?',
           'Los pagos se procesan mediante Stripe. No compartas contraseñas, códigos de acceso ni datos completos de tarjeta con soporte.',
@@ -203,17 +203,17 @@ class _HelpCenterScreenState extends ConsumerState<HelpCenterScreen> {
     final large = MediaQuery.textScalerOf(context).scale(18) > 25;
     final audienceRescuer = selectedRescuer ?? rescuer;
     final visibleTopics = audienceRescuer
-        ? const [
+        ? [
             7,
             4,
             5,
-            if (!adoptionOnlyBuild) ...[6, 0],
+            if (supportFeaturesAvailable) ...[6, 0],
             8,
           ]
-        : const [
+        : [
             7,
             3,
-            if (!adoptionOnlyBuild) ...[2, 1, 0],
+            if (supportFeaturesAvailable) ...[2, 1, 0],
             8,
           ];
     final audienceTabs = DecoratedBox(

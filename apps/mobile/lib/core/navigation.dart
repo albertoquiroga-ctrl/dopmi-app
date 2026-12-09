@@ -128,7 +128,8 @@ class DopmiBottomBar extends StatelessWidget {
             for (final destination in donorDestinations) ...[
               if (destination.path == '/profile' && showStore)
                 storePreview ? storePreviewDestination : storeDestination,
-              if (!adoptionOnlyBuild || destination.path != '/rescue-cases')
+              if (supportFeaturesAvailable ||
+                  destination.path != '/rescue-cases')
                 destination,
             ],
           ];

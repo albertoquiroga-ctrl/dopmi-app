@@ -50,7 +50,7 @@ class _NotificationsState extends ConsumerState<_Notifications> {
     final data = await ref
         .read(notificationActivityRepositoryProvider)
         .page(page);
-    if (!adoptionOnlyBuild) return data;
+    if (supportFeaturesAvailable) return data;
     if (!current) return const DataPage([], 0);
 
     // Rescue activity can refer to identity verification as well as to a
@@ -101,7 +101,8 @@ class _NotificationsState extends ConsumerState<_Notifications> {
       if (!mounted || !current) return;
       refresh();
       final target = result['target_id'];
-      final route = adoptionOnlyBuild && result['target_kind'] == 'rescue'
+      final route =
+          !supportFeaturesAvailable && result['target_kind'] == 'rescue'
           ? (result['available'] == true &&
                     target is String &&
                     target == item['rescue_id']
@@ -141,8 +142,8 @@ class _NotificationsState extends ConsumerState<_Notifications> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             if (data.items.isEmpty)
-              const Notice(
-                adoptionOnlyBuild
+              Notice(
+                !supportFeaturesAvailable
                     ? 'Cuando haya una respuesta o un mensaje, lo encontrarás aquí.'
                     : 'Cuando haya una respuesta, un mensaje o un +Apoyo, lo encontrarás aquí.',
               ),

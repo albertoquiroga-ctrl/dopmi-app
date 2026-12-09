@@ -162,13 +162,13 @@ class AboutScreen extends ConsumerWidget {
       InformationSection(
         'Lo que hacemos',
         children: [
-          for (final item in const [
+          for (final item in [
             (
               'Adoptar',
               'Mascotas reales, publicadas por rescatistas reales. Hablas directo con quien la cuida.',
               'tab-adoption.svg',
             ),
-            if (!adoptionOnlyBuild)
+            if (supportFeaturesAvailable)
               (
                 'Apoyar',
                 'Ayudas a reembolsar una necesidad pagada y aprobada, como comida, medicina o una consulta, y puedes seguir sus avances.',
@@ -242,30 +242,30 @@ class AboutScreen extends ConsumerWidget {
             ),
         ],
       ),
-      const InformationSection(
+      InformationSection(
         'Por qué puedes confiar',
         children: [
-          InformationParagraph(
+          const InformationParagraph(
             'No te pedimos que confíes. Te mostramos por qué puedes hacerlo.',
           ),
           if (adoptionOnlyBuild)
-            InformationParagraph(
+            const InformationParagraph(
               'El sello Dopmi es opcional para refugios establecidos y sólo se muestra si está aprobado.',
             )
           else
-            InformationParagraph(
+            const InformationParagraph(
               'Casos revisados. Cada caso y sus gastos requieren aprobación. Stripe verifica los datos para recibir aportaciones. El sello Dopmi es opcional para refugios establecidos y sólo se muestra si está aprobado.',
             ),
-          InformationParagraph(
+          const InformationParagraph(
             'Mascotas reales. Revisamos cada publicación antes de mostrarla, y también cada cambio.',
           ),
-          if (!adoptionOnlyBuild)
-            InformationParagraph(
+          if (supportFeaturesAvailable)
+            const InformationParagraph(
               'Seguimiento con evidencia. Los avances y fotos públicos pasan por revisión. Tus documentos privados no se muestran en el caso.',
             ),
         ],
       ),
-      if (!adoptionOnlyBuild)
+      if (supportFeaturesAvailable)
         const InformationSection(
           'Guardianes',
           children: [

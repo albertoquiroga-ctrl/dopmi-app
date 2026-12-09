@@ -13,10 +13,13 @@ import '../identity/identity_controller.dart';
 import 'guardian_registration.dart';
 import 'guardian_repository.dart';
 
-/// Access retained while a legal update is awaiting explicit acceptance.
-/// Never mounts enrollment, wallet recovery, or processor setup controls.
+/// Allows existing members to review and cancel without opening a payment flow.
 class GuardianLegalAccessScreen extends ConsumerWidget {
-  const GuardianLegalAccessScreen({super.key});
+  const GuardianLegalAccessScreen({super.key, this.externalManagement = false});
+
+  /// The router enables the website entry only for current legal consent.
+  final bool externalManagement;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final identity = ref.watch(identityControllerProvider);
@@ -39,15 +42,24 @@ class GuardianLegalAccessScreen extends ConsumerWidget {
         final owner = identity.identity?.id;
         return owner == null
             ? const SizedBox.shrink()
-            : _LegalGuardian(key: ValueKey(owner), owner: owner);
+            : _LegalGuardian(
+                key: ValueKey(owner),
+                owner: owner,
+                externalManagement: externalManagement,
+              );
       },
     );
   }
 }
 
 class _LegalGuardian extends ConsumerStatefulWidget {
-  const _LegalGuardian({super.key, required this.owner});
+  const _LegalGuardian({
+    super.key,
+    required this.owner,
+    required this.externalManagement,
+  });
   final String owner;
+  final bool externalManagement;
   @override
   ConsumerState<_LegalGuardian> createState() => _LegalGuardianState();
 }
@@ -217,8 +229,9 @@ class _LegalGuardianState extends ConsumerState<_LegalGuardian> {
               ? '¿Enviar una nueva cancelación?'
               : '¿Cancelar Guardián?',
         ),
-        content: const Text(
-          'Detendremos los ciclos futuros. Un pago ya iniciado puede terminar de procesarse. Los pagos anteriores conservan su historial y no se devuelven automáticamente. Esta acción no acepta los documentos actualizados.',
+        content: Text(
+          'Detendremos los ciclos futuros. Un pago ya iniciado puede terminar de procesarse. Los pagos anteriores conservan su historial y no se devuelven automáticamente.'
+          '${widget.externalManagement ? '' : ' Esta acción no acepta los documentos actualizados.'}',
         ),
         actions: [
           TextButton(
@@ -292,20 +305,26 @@ class _LegalGuardianState extends ConsumerState<_LegalGuardian> {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
-      title: const Text('Consultar o cancelar Guardián'),
+      title: Text(
+        widget.externalManagement
+            ? 'Guardián mensual'
+            : 'Consultar o cancelar Guardián',
+      ),
       leading: IconButton(
         tooltip: 'Volver',
         icon: const Icon(Icons.arrow_back),
-        onPressed: () =>
-            context.canPop() ? context.pop() : context.go('/consent'),
+        onPressed: () => context.canPop()
+            ? context.pop()
+            : context.go(widget.externalManagement ? '/impact' : '/consent'),
       ),
     ),
     body: ListView(
       padding: const EdgeInsets.all(24),
       children: [
-        const Notice(
-          'Puedes consultar tus movimientos y detener ciclos futuros sin aceptar la actualización de términos y privacidad.',
-        ),
+        if (!widget.externalManagement)
+          const Notice(
+            'Puedes consultar tus movimientos y detener ciclos futuros sin aceptar la actualización de términos y privacidad.',
+          ),
         if (busy) const LinearProgressIndicator(),
         if (error != null) Notice(error!, isError: true),
         if (registration != null &&
@@ -359,6 +378,12 @@ class _LegalGuardianState extends ConsumerState<_LegalGuardian> {
               'Un pago iniciado conserva su estado. Cancelar no confirma una devolución.',
             ),
         ],
+        if (widget.externalManagement)
+          OutlinedButton.icon(
+            onPressed: () => context.push('/guardian?enroll=1'),
+            icon: const Icon(Icons.open_in_new),
+            label: const Text('Gestionar Guardián en el sitio de Dopmi'),
+          ),
         if (canCancel)
           FilledButton(
             onPressed: busy || confirming ? null : cancel,

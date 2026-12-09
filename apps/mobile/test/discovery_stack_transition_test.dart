@@ -290,13 +290,18 @@ void main() {
       final showStore = storeEnabled && storeAmazonAvailable;
       expect(
         within(navigation, find.byType(InkWell)),
-        findsNWidgets(showStore ? 4 : 3),
+        findsNWidgets(
+          3 + (showStore ? 1 : 0) + (supportFeaturesAvailable ? 1 : 0),
+        ),
       );
       expect(
         within(navigation, find.bySemanticsLabel('Tienda')),
         showStore ? findsOneWidget : findsNothing,
       );
-      expect(within(navigation, find.bySemanticsLabel('Apoyar')), findsNothing);
+      expect(
+        within(navigation, find.bySemanticsLabel('Apoyar')),
+        supportFeaturesAvailable ? findsOneWidget : findsNothing,
+      );
     }
     expect(tester.takeException(), isNull);
   }

@@ -27,7 +27,7 @@ class PrivacyNoticeScreen extends StatelessWidget {
       title: 'Aviso de Privacidad',
       lead: '${versions.privacy} · ${versions.date}',
       children: [
-        if (adoptionOnlyBuild)
+        if (!supportFeaturesAvailable)
           const Notice(
             'Esta versión está dedicada a adopciones. El uso de Stripe que describe este aviso corresponde a las funciones de pago cuando estén habilitadas.',
           ),

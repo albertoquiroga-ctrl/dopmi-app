@@ -1,0 +1,29 @@
+:root{font:17px/1.55 system-ui,sans-serif;color:#263d37;background:#faf8f2;color-scheme:light}
+*{box-sizing:border-box}
+body{margin:0}
+main{width:min(100%,42rem);margin:auto;padding:1.5rem clamp(1.15rem,5vw,3rem) 3rem}
+header,.actions,.providers{display:flex;gap:.7rem;align-items:center;flex-wrap:wrap}
+header{justify-content:space-between;margin-bottom:clamp(1.5rem,6vw,3rem)}
+header img{width:7rem;height:auto}
+article{background:#fff;border:1px solid #dbe2d9;border-radius:1.35rem;padding:clamp(1.3rem,5vw,2.5rem);box-shadow:0 .25rem 1.4rem #263d3709}
+h1,h2{line-height:1.14;letter-spacing:-.035em;overflow-wrap:anywhere}
+h1{font-size:clamp(1.9rem,6vw,2.75rem);margin:.25rem 0 1.15rem}
+h2{font-size:1.25rem;margin:.8rem 0}
+.identity,small,footer{font-size:.88rem;color:#52645d;overflow-wrap:anywhere}
+.identity{margin:0 0 .75rem}
+label{display:block;font-weight:600;margin:.9rem 0 .4rem}
+input:not([type=checkbox]),.stripeField{width:100%;padding:.85rem;border:1px solid #84978e;border-radius:.65rem;background:#fff;color:#192f29;font:inherit;margin-top:.35rem}
+.stripeField{padding:1.1rem .8rem;margin-bottom:.85rem}
+.choice{display:flex;align-items:flex-start;gap:.7rem;font-weight:400;cursor:pointer}
+.choice input{accent-color:#155a47;flex-shrink:0;width:1.15rem;height:1.15rem;margin:.22rem 0 0}
+button{min-height:44px;border:1px solid transparent;border-radius:.7rem;padding:.68rem 1.05rem;background:#155a47;color:white;font:600 .96rem/1.35 system-ui,sans-serif;cursor:pointer}
+button:disabled{opacity:.58;cursor:default}
+button.secondary{color:#205744;background:white;border-color:#a0b6aa}
+button.textBtn{color:#155a47;background:transparent;text-decoration:underline;padding:.5rem .15rem}
+:focus-visible{outline:3px solid #146756;outline-offset:3px}
+label+button,.choice+button,form button,.actions,.providers,.cardField{margin-top:1.15rem}
+.test{background:#fff0c9;color:#634a17;padding:.38rem .7rem;border-radius:.5rem;width:fit-content}
+.breakdown{display:grid;grid-template-columns:1fr auto;gap:.35rem 1rem;padding:1rem 0;border-block:1px solid #dbe2d9}
+.breakdown dd{margin:0;font-variant-numeric:tabular-nums}
+[role=alert]{color:#873a27}footer{margin-top:1rem;text-align:center}a{color:#155a47}
+@media(max-width:420px){.providers{align-items:stretch;flex-direction:column}}

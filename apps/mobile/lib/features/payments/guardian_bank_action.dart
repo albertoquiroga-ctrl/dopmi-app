@@ -58,6 +58,7 @@ class GuardianBankSdk {
 
   bool get available =>
       enabled &&
+      paymentEnvironment.permitsInAppPayment &&
       !web &&
       [TargetPlatform.android, TargetPlatform.iOS].contains(platform) &&
       paymentEnvironment.acceptsPublishableKey(publishableKey);
