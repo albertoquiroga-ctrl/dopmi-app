@@ -1,7 +1,7 @@
 {
   "headers": [
     {
-      "source": "/apoyar/:path*",
+      "source": "/apoyar(/.*)?",
       "headers": [
         { "key": "Cache-Control", "value": "no-store" },
         { "key": "Referrer-Policy", "value": "no-referrer" },
