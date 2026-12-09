@@ -69,8 +69,16 @@ disponibles; una programación guardada no acredita una ejecución ni acceso fut
    depende de los casos que cumplan las condiciones y del acceso de la página.
 
    **Captación directa.** En Facebook, priorizar perros de Nuevo León,
-   empezando por el oriente del área metropolitana. Buscar ofertas recientes
-   de personas responsables del rescate y comprobar que siguen en adopción.
+   empezando por el oriente del área metropolitana. Buscar avisos recientes
+   de personas responsables que pidan adopción o un hogar temporal.
+   Comprobar que la mascota sigue buscando hogar. Si el aviso también busca
+   adopción, invitar a publicar gratis en DopMi. Si pide temporal y deja
+   abierta la adopción, reconocer la urgencia y plantear la opción con
+   «Si también estás buscando una familia definitiva…». Respetar los avisos
+   que sólo admitan temporal o indiquen que la mascota aún no puede darse en
+   adopción. Ofrecer difusión para encontrar adoptantes cuanto antes y evitar
+   prometer un plazo. Registrar el tipo de solicitud en el recibo y contar la
+   invitación dentro de la meta diaria. Mantener los criterios de cada A/B.
    Usar la página DopMi donde esté habilitada. Basta una vía permitida para
    invitar. Usar comentarios pertinentes donde lo permitan las reglas.
    Usar Messenger cuando la publicación invite a escribir por ese caso o el
@@ -84,7 +92,7 @@ disponibles; una programación guardada no acredita una ejecución ni acceso fut
    envío incierto conserva su reserva. Si el caso permite la invitación pero
    restringe enlaces, explicar cómo publicar y registrar la cobertura disponible.
    Si faltan casos para 16, ampliar la búsqueda dentro de los grupos permitidos
-   de Nuevo León. Alternar frases de ofertas de adopción y usar el filtro de
+   de Nuevo León. Alternar ofertas de adopción con «hogar temporal» y usar el filtro de
    publicaciones recientes cuando esté disponible. En Messenger, comprobar
    el compositor de DopMi antes de enviar o asignar.
 
