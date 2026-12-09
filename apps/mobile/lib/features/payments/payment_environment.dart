@@ -17,8 +17,8 @@ class PaymentEnvironment {
     this.guardianProductionEnabled = false,
     this.nativeWalletsTestEnabled = false,
     this.applePayMerchantId = '',
-    bool adoptionOnly = adoptionOnlyBuild,
-  }) : _adoptionOnly = adoptionOnly;
+    this._adoptionOnly = adoptionOnlyBuild,
+  });
 
   const PaymentEnvironment.compiled()
     : this(

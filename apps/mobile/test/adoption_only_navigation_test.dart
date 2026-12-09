@@ -196,8 +196,9 @@ void main() {
           find.bySemanticsLabel('Apoyar'),
           supportFeaturesAvailable ? findsOneWidget : findsNothing,
         );
-        if (!storeAmazonAvailable)
+        if (!storeAmazonAvailable) {
           expect(find.bySemanticsLabel('Tienda'), findsNothing);
+        }
       } finally {
         semantics.dispose();
       }
