@@ -699,12 +699,24 @@ void main() {
     },
   );
   testWidgets(
-    'storefront keeps its compact paw header visible and opens a centered filter dialog',
+    'storefront keeps the approved wordmark and separate heading visible',
     (tester) async {
       await open(tester, StoreFake());
       final title = tester.widget<Text>(find.text('Tienda Dopmi'));
       expect(title.style?.fontFamily, 'Inter');
-      expect(title.style?.fontSize, 24);
+      expect(title.style?.fontSize, 28);
+      final wordmark = find.byWidgetPredicate(
+        (widget) =>
+            widget is Image &&
+            widget.image is AssetImage &&
+            (widget.image as AssetImage).assetName ==
+                'assets/dopmi-wordmark.png',
+      );
+      expect(wordmark, findsOneWidget);
+      expect(
+        tester.getTopLeft(find.text('Tienda Dopmi')).dy,
+        greaterThan(tester.getBottomLeft(wordmark).dy),
+      );
       expect(find.byTooltip('Regresar'), findsNothing);
       expect(find.text('Perros'), findsOneWidget);
       expect(find.text('Gatos'), findsOneWidget);
