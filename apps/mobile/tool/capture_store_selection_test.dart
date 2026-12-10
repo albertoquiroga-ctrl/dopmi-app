@@ -78,7 +78,7 @@ void main() {
     await tester.runAsync(
       () => Future.wait([
         precacheImage(
-          const AssetImage('assets/store/store-home.png'),
+          const AssetImage('assets/welcome-pets.png'),
           storeContext,
         ),
         for (final id in storeReviewPhotoSources.keys)
