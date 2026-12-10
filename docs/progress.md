@@ -1,3 +1,13 @@
+## 10 de diciembre de 2026 — Visibilidad de adopción tras cinco días sin respuesta
+
+El titular confirmó que la ficha reaparece al cerrarse el último chat en que se podía contestar. Los nueve recorridos de la regla pasaron en PostgreSQL, incluido el cierre de uno o dos chats, el plazo de una consulta que sigue abierta y el caso de un destinatario con cuenta suspendida. El CI del producto `3e21ff89cd2a85911dc3a45c46f7e8d18e1e4c5e` aprobó las cuatro comprobaciones. [Ejecución](https://github.com/albertoquiroga-ctrl/dopmi-app/actions/runs/48653654372)
+
+Regla activa en producción desde el 10 de diciembre. Al aplicar la migración, 14 de 33 fichas cumplían el criterio de suspensión. Catálogo y descubrimiento devolvieron las otras 19, y el detalle público coincidió con el estado esperado de las 33. [Recibo de producción](https://github.com/albertoquiroga-ctrl/dopmi-operaciones/issues/19#issuecomment-7602345226)
+
+La [decisión por mascota](product-decisions.md#10-de-diciembre-de-2026--cinco-días-sin-respuesta-sobre-una-mascota) se evalúa en el servidor al consultar la ficha. Las pruebas con conversaciones sintéticas comprobaron el límite de 120 horas, las preguntas de dos personas, la reaparición tras responder y el aislamiento entre mascotas de la misma rescatista. También recorrieron catálogo, detalle, perfil, guardados, fotos y el chat de participantes. Las fichas afectadas conservan su estado de moderación.
+
+La [ficha de entrega](https://github.com/albertoquiroga-ctrl/dopmi-operaciones/issues/19) contiene el SHA, el resultado de PostgreSQL y el estado de activación. La versión instalada consulta los mismos servicios de catálogo y chat.
+
 ## 5/dic/2026 — Denominador consentido de Tienda
 
 Afiliados pidió medir cuántas personas ven el catálogo para interpretar las salidas hacia Amazon. Se preparó `store_catalog_viewed` sin parámetros con la preferencia de Analítica vigente. Corresponde a la presentación del catálogo comercial cargado, en Adoptante o Rescatista. El banner, la vista previa, los filtros, las fichas de detalle, las recargas y la pestaña en segundo plano quedan fuera. Regresar a la pestaña inicia otra visita. Para la tasa de personas expuestas se comparan usuarios distintos con salida y vista en la misma cohorte, versión, plataforma y ventana completa; se excluye QA. Los pedidos y comisiones se leen de Amazon Afiliados.

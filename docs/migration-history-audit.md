@@ -1,5 +1,9 @@
 # Auditoría del historial de migraciones
 
+## 10 de diciembre de 2026 — Visibilidad por respuesta sobre una mascota
+
+Producción registró `20261210221736 / adoption_response_visibility_20261210`. Corresponde a `20261210201500_adoption_response_visibility.sql` del producto `3e21ff89cd2a85911dc3a45c46f7e8d18e1e4c5e`, con SHA-256 del archivo Git `259e10988c237da77c2c4f13c37047e86335e788c3a27bf57a7676bf6b268330`. El integrador aplicó la migración una vez. La lectura posterior cotejó los cuerpos de las 20 funciones con el archivo publicado y confirmó la presencia del índice. [Recibo de aplicación](https://github.com/albertoquiroga-ctrl/dopmi-operaciones/issues/19#issuecomment-7602341086) · [Comprobación independiente](https://github.com/albertoquiroga-ctrl/dopmi-operaciones/issues/19#issuecomment-7602345226)
+
 ## 1 de diciembre de 2026 — Control de Meta previo al registro
 
 Producción registró **20261201213116 / separate_meta_lifecycle_gate**, que corresponde
