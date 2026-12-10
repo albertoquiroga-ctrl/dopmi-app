@@ -230,36 +230,33 @@ void main() {
     },
   );
 
-  test(
-    'native reader separates fresh installs and enables diagnostics only on request',
-    () async {
-      debugDefaultTargetPlatformOverride = TargetPlatform.android;
-      addTearDown(() => debugDefaultTargetPlatformOverride = null);
-      const channel = MethodChannel('io.dopmi.app/play_install_referrer');
-      final calls = <MethodCall>[];
-      final messenger =
-          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
-      messenger.setMockMethodCallHandler(channel, (call) async {
-        calls.add(call);
-        return {
-          'referrer': referrer,
-          'clickedAtSeconds': install().clickedAtSeconds,
-          'installedAtSeconds': install().installedAtSeconds,
-        };
-      });
-      addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+  test('native reader separates fresh installs and enables diagnostics only on request', () async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    const channel = MethodChannel('io.dopmi.app/play_install_referrer');
+    final calls = <MethodCall>[];
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      calls.add(call);
+      return {
+        'referrer': referrer,
+        'clickedAtSeconds': install().clickedAtSeconds,
+        'installedAtSeconds': install().installedAtSeconds,
+      };
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
 
-      expect(await readAndroidPlayInstall(), install());
-      expect(await readAndroidPlayInstall(diagnosticsEnabled: true), install());
-      expect(await readAndroidPlayInstall(freshOnly: true), install());
-      expect(calls.map((call) => call.method), ['read', 'read', 'readFresh']);
-      expect(calls.map((call) => call.arguments), [
-        {'diagnostics': false},
-        {'diagnostics': true},
-        {'diagnostics': false},
-      ]);
-    },
-  );
+    expect(await readAndroidPlayInstall(), install());
+    expect(await readAndroidPlayInstall(diagnosticsEnabled: true), install());
+    expect(await readAndroidPlayInstall(freshOnly: true), install());
+    expect(calls.map((call) => call.method), ['read', 'read', 'readFresh']);
+    expect(calls.map((call) => call.arguments), [
+      {'diagnostics': false},
+      {'diagnostics': true},
+      {'diagnostics': false},
+    ]);
+  });
 
   test('unknown campaign values and parameter counts stay bounded', () async {
     final diagnostics = <String>[];
