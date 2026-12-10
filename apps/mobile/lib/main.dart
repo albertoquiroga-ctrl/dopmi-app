@@ -22,6 +22,7 @@ import 'core/storage.dart';
 import 'core/signup_pkce_storage.dart';
 import 'core/external_access_review.dart';
 import 'core/measurement.dart';
+import 'core/play_campaign_attribution.dart';
 import 'core/meta_lifecycle_measurement.dart';
 import 'core/meta_lifecycle_provider.dart';
 import 'core/ui.dart';
@@ -159,6 +160,14 @@ class _BootstrapState extends State<Bootstrap> with WidgetsBindingObserver {
           ? (message) => debugPrint('DopmiAcquisition $message')
           : null,
     );
+    final playCampaign = supportsPlayInstallReferrer
+        ? PlayCampaignAttribution(
+            preferences,
+            namespace,
+            readFreshInstall: () => readAndroidPlayInstall(freshOnly: true),
+            send: FirebaseAnalytics.instance.logCampaignDetails,
+          )
+        : null;
     late final MeasurementController measurement;
     final consentTransport = AdoptionMeasurementConsent.deferred(
       () => Supabase.instance.client,
@@ -204,6 +213,21 @@ class _BootstrapState extends State<Bootstrap> with WidgetsBindingObserver {
                 localRevision: analyticsRevision,
                 serverRevision: revision,
               );
+              // The SDK is enabled and the authenticated consent has been
+              // reconciled. Source resolution must not delay login or opt-out.
+              if (playCampaign != null) {
+                unawaited(
+                  playCampaign.record(
+                    owner: owner,
+                    stillEligible: () =>
+                        identical(activeMeasurement, measurement) &&
+                        measurement.hasCurrentAnalyticsGrant(owner, revision) &&
+                        measurement.analyticsRevision == analyticsRevision &&
+                        Supabase.instance.client.auth.currentSession?.user.id ==
+                            owner,
+                  ),
+                );
+              }
             }
           },
           restoreOnly: consent,

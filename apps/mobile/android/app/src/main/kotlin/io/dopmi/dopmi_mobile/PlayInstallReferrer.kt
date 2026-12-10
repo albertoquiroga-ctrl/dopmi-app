@@ -1,6 +1,7 @@
 package com.mycompany.dopmi
 
 import android.content.Context
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
@@ -14,13 +15,63 @@ internal fun registerPlayInstallReferrer(engine: FlutterEngine, context: Context
         engine.dartExecutor.binaryMessenger,
         "io.dopmi.app/play_install_referrer",
     ).setMethodCallHandler { call, result ->
-        if (call.method == "read") {
-            readPlayInstallReferrer(context, result, call.argument<Boolean>("diagnostics") == true)
-        } else {
-            result.notImplemented()
+        when (call.method) {
+            "read" -> readPlayInstallReferrer(
+                context,
+                result,
+                call.argument<Boolean>("diagnostics") == true,
+            )
+            "readFresh" -> {
+                val fresh = try {
+                    isFreshPlayInstall(context)
+                } catch (_: Exception) {
+                    result.error("play_referrer_unavailable", null, null)
+                    return@setMethodCallHandler
+                }
+                if (fresh) {
+                    readPlayInstallReferrer(context, result, diagnostics = false)
+                } else {
+                    result.success(null)
+                }
+            }
+            else -> result.notImplemented()
         }
     }
 }
+
+@Suppress("DEPRECATION")
+private fun isFreshPlayInstall(context: Context): Boolean {
+    val packages = context.packageManager
+    val name = context.packageName
+    val installer = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+        val source = packages.getInstallSourceInfo(name)
+        // ADB can name an installer of record. Exclude a known shell install,
+        // while allowing Play to use a system delegate on a certified device.
+        if (source.initiatingPackageName == "com.android.shell") return false
+        source.installingPackageName
+    } else {
+        packages.getInstallerPackageName(name)
+    }
+    val info = packages.getPackageInfo(name, 0)
+    return isFreshPlayInstall(
+        installer,
+        info.firstInstallTime,
+        info.lastUpdateTime,
+        System.currentTimeMillis(),
+    )
+}
+
+internal fun isFreshPlayInstall(
+    installer: String?,
+    firstInstallTime: Long,
+    lastUpdateTime: Long,
+    now: Long,
+): Boolean =
+    installer == "com.android.vending" &&
+        firstInstallTime > 0 &&
+        lastUpdateTime == firstInstallTime &&
+        now >= firstInstallTime &&
+        now - firstInstallTime < 60 * 60 * 1000L
 
 private enum class PlayReferrerDiagnostic {
     OK, FEATURE_NOT_SUPPORTED, DEVELOPER_ERROR, TRANSIENT, TIMEOUT,

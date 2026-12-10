@@ -182,6 +182,16 @@ class MeasurementController extends ChangeNotifier {
 
   bool get analyticsConsentCurrent =>
       analyticsEnabled && _analyticsRevision == _configuredAnalyticsRevision;
+  bool hasCurrentAnalyticsGrant(String actor, int serverRevision) {
+    final choice = _analyticsChoice;
+    return ownerId == actor &&
+        analyticsConsentCurrent &&
+        choice != null &&
+        choice.hasCurrentExplicitChoice &&
+        choice.consent &&
+        choice.revision == serverRevision;
+  }
+
   Future<void> get consentReady => _consentSync;
 
   Future<void> prepareAttributableAction(String actor) async {

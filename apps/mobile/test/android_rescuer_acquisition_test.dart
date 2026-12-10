@@ -231,7 +231,7 @@ void main() {
   );
 
   test(
-    'native diagnostic request is off by default and explicitly opt-in',
+    'native reader separates fresh installs and enables diagnostics only on request',
     () async {
       debugDefaultTargetPlatformOverride = TargetPlatform.android;
       addTearDown(() => debugDefaultTargetPlatformOverride = null);
@@ -251,10 +251,12 @@ void main() {
 
       expect(await readAndroidPlayInstall(), install());
       expect(await readAndroidPlayInstall(diagnosticsEnabled: true), install());
-      expect(calls.map((call) => call.method), ['read', 'read']);
+      expect(await readAndroidPlayInstall(freshOnly: true), install());
+      expect(calls.map((call) => call.method), ['read', 'read', 'readFresh']);
       expect(calls.map((call) => call.arguments), [
         {'diagnostics': false},
         {'diagnostics': true},
+        {'diagnostics': false},
       ]);
     },
   );
