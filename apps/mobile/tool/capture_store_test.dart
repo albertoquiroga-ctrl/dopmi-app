@@ -213,7 +213,7 @@ Future<void> _captureAmazonStore(WidgetTester tester) async {
     final storeContext = tester.element(find.byType(StoreScreen));
     await tester.runAsync(
       () => precacheImage(
-        const AssetImage('assets/store/store-home.png'),
+        const AssetImage('assets/welcome-pets.png'),
         storeContext,
       ),
     );

@@ -194,10 +194,8 @@ void main() {
         find.text('Elige un producto y compra en Amazon México.'),
         findsOneWidget,
       );
-      expect(find.text('Precio y pago en Amazon México'), findsOneWidget);
-      final affiliateHeading = find.text(_affiliateHeading);
+      expect(find.text('Precio y pago en Amazon México'), findsNothing);
       final affiliateNotice = find.text(_affiliateDisclosure);
-      expect(affiliateHeading, findsOneWidget);
       expect(affiliateNotice, findsOneWidget);
       expect(
         tester.getBottomLeft(affiliateNotice).dy,
@@ -713,6 +711,20 @@ void main() {
                 'assets/dopmi-wordmark.png',
       );
       expect(wordmark, findsOneWidget);
+      final bannerPhoto = find.byWidgetPredicate(
+        (widget) =>
+            widget is Image &&
+            widget.image is AssetImage &&
+            (widget.image as AssetImage).assetName == 'assets/welcome-pets.png',
+      );
+      expect(bannerPhoto, findsOneWidget);
+      expect(
+        find.byWidgetPredicate(
+          (widget) =>
+              widget is ColoredBox && widget.color == const Color(0xfff5f5f5),
+        ),
+        findsWidgets,
+      );
       expect(
         tester.getTopLeft(find.text('Tienda Dopmi')).dy,
         greaterThan(tester.getBottomLeft(wordmark).dy),
@@ -720,6 +732,12 @@ void main() {
       expect(find.byTooltip('Regresar'), findsNothing);
       expect(find.text('Perros'), findsOneWidget);
       expect(find.text('Gatos'), findsOneWidget);
+      expect(
+        tester.getBottomLeft(find.text('Perros')).dy,
+        lessThan(
+          tester.getTopLeft(find.byKey(const ValueKey('store-search'))).dy,
+        ),
+      );
       expect(find.byType(ChoiceChip), findsNothing);
       final titlePosition = tester.getTopLeft(find.text('Tienda Dopmi'));
       final catalogScroll = tester
