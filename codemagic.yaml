@@ -341,10 +341,15 @@ workflows:
             false) set -- ;;
             *) echo "Unknown Android Meta ads measurement setting." >&2; exit 1 ;;
           esac
-          if [ "${DOPMI_META_LIFECYCLE_ENABLED-false}" != "false" ]; then
-            echo "Android production requires pre-login Meta lifecycle off." >&2
+          if [ "${DOPMI_ANDROID_QA_BUNDLE_ONLY-false}:${DOPMI_ANDROID_META_LIFECYCLE_QA-false}" != "false:false" ]; then
+            echo "Android production does not accept private QA profiles." >&2
             exit 1
           fi
+          case "${DOPMI_ANDROID_PUBLIC_META_LIFECYCLE-false}:${DOPMI_META_LIFECYCLE_ENABLED-false}" in
+            false:false) ;;
+            true:true) set -- "$@" --meta-lifecycle ;;
+            *) echo "Android production requires an explicit Meta lifecycle rollout setting." >&2; exit 1 ;;
+          esac
           python3 ../../scripts/write-mobile-config.py --production-beta --adoption-only --store-amazon-public "$@"
       - name: Create matching Guardian Firebase configuration
         script: *android-signed-firebase

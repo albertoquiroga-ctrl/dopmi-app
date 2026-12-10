@@ -568,6 +568,26 @@ class MobileConfigTests(unittest.TestCase):
                     ("production", "true", "false", "true", None, {"GOOGLE_PLAY_TRACK": "internal"}),
                     ("production", "true", "false", "true", None, {"DOPMI_PLAY_PRODUCTION_SUBMISSION": "false"}),
                 ]
+                public_meta_flags = {
+                    "DOPMI_ANDROID_PUBLIC_META_LIFECYCLE": "true",
+                    "DOPMI_META_LIFECYCLE_ENABLED": "true",
+                    "DOPMI_ANDROID_META_ADS_MEASUREMENT": "true",
+                }
+                cases.extend([
+                    ("production", "true", "false", "true",
+                     [public_calls[0] + " --meta-ads-measurement --meta-lifecycle", public_calls[1]],
+                     public_meta_flags),
+                    ("production", "true", "false", "true", None,
+                     {**public_meta_flags, "DOPMI_META_LIFECYCLE_ENABLED": "false"}),
+                    ("production", "true", "false", "true", None,
+                     {**public_meta_flags, "DOPMI_ANDROID_META_LIFECYCLE_QA": "true"}),
+                    ("production", "true", "false", "true", None,
+                     {**public_meta_flags, "DOPMI_ANDROID_QA_BUNDLE_ONLY": "true"}),
+                    ("production", "true", "false", "true", None,
+                     {"DOPMI_ANDROID_PUBLIC_META_LIFECYCLE": "yes"}),
+                    ("production", "true", "false", "true", public_calls,
+                     {"DOPMI_ANDROID_PUBLIC_META_LIFECYCLE": "false"}),
+                ])
             if workflow_id == "android-guardian-internal":
                 for ads, lifecycle, expected in (
                     ("true", "false", [public_calls[0] + " --meta-ads-measurement", public_calls[1]]),
