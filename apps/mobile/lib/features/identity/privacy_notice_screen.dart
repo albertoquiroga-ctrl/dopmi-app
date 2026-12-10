@@ -49,7 +49,7 @@ class PrivacyNoticeScreen extends StatelessWidget {
         ),
         const LegalDocumentSection(
           'Medición y permisos',
-          'La Analítica de uso es opcional. Si tu cuenta aún no tiene una elección guardada, la casilla de analítica empieza desmarcada. Puedes marcarla al crear tu cuenta o iniciar sesión. Aceptar este aviso no activa la analítica. Respetamos tu elección anterior y puedes cambiarla en Cuenta y privacidad. Firebase (Google) mide eventos de uso e identificadores técnicos para mejorar la app y puede estimar una zona aproximada por tu conexión. $adopterMessageAnalyticsNotice Los eventos de Dopmi no adjuntan mensajes, documentos, coordenadas, correo ni datos financieros. Dopmi puede vincular campañas con tu cuenta y primeros hitos para evaluar qué difusión ayuda a que más personas publiquen o contacten; no envía el contenido de mensajes a Firebase. La elección, el aviso y la fecha se registran en el servidor. Crashlytics para errores y la medición de publicaciones se eligen por separado y no se activan con Analítica. Estos servicios no sustituyen a Supabase como autenticación o base del producto. Los permisos de fotos, cámara y ubicación se solicitan para la función que los necesita; puedes negarlos o cambiarlos en los ajustes del dispositivo. Al publicar una mascota puedes colocar su punto manualmente en el mapa. Aceptar este aviso no autoriza un cobro ni activa Guardián.',
+          'La Analítica de uso es opcional. La opción de medición en la bienvenida comienza desmarcada y puede incluir las instalaciones y aperturas con Meta. Puedes entrar sin activarla. Aceptar este aviso no activa la medición. Respetamos las preferencias ya guardadas y puedes cambiar cada permiso en Cuenta y privacidad. Firebase (Google) mide eventos de uso e identificadores técnicos para mejorar la app y puede estimar una zona aproximada por tu conexión. $adopterMessageAnalyticsNotice Los eventos de Dopmi no adjuntan mensajes, documentos, coordenadas, correo ni datos financieros. Dopmi puede vincular campañas con tu cuenta y primeros hitos para evaluar qué difusión ayuda a que más personas publiquen o contacten; no envía el contenido de mensajes a Firebase. La elección, el aviso y la fecha se registran en el servidor. Crashlytics para errores y la medición de publicaciones se eligen por separado y no se activan con Analítica. Estos servicios no sustituyen a Supabase como autenticación o base del producto. Los permisos de fotos, cámara y ubicación se solicitan para la función que los necesita; puedes negarlos o cambiarlos en los ajustes del dispositivo. Al publicar una mascota puedes colocar su punto manualmente en el mapa. Aceptar este aviso no autoriza un cobro ni activa Guardián.',
         ),
         const LegalDocumentSection(
           'Medición de anuncios con Meta en Android',
@@ -83,8 +83,10 @@ class PrivacyNoticeScreen extends StatelessWidget {
               'hora. Meta utiliza estos datos para atribuir instalaciones y medir '
               'y optimizar los anuncios de Dopmi. En iOS también se necesita el '
               'permiso de rastreo del sistema. Este permiso comienza apagado, se '
-              'guarda en este dispositivo y es independiente de Analítica de uso, '
-              'del diagnóstico y de los eventos de adopción con Meta. Continuar sin '
+              'guarda en este dispositivo. Puedes activarlo junto con Analítica de uso '
+              'en la bienvenida cuando todavía no hay una elección de Meta en este '
+              'dispositivo. Puedes cambiar ambos permisos por separado. Esta '
+              'medición no activa el diagnóstico ni los eventos de adopción con Meta. Continuar sin '
               'activarlo permite usar la app. Puedes retirarlo en Cuenta y '
               'privacidad; cerrar sesión no cambia esta elección del dispositivo. '
               'Dopmi no guarda el identificador publicitario para este envío ni '

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -8,6 +9,8 @@ import '../../core/config/adoption_only_build.dart';
 import '../../core/design_tokens.dart';
 import '../../core/donor_canvas.dart';
 import '../../core/heading_layout.dart';
+import '../../core/meta_lifecycle_measurement.dart';
+import 'auth_ui.dart';
 
 export 'onboarding_flow.dart';
 
@@ -20,13 +23,17 @@ String safeIntent(String? intent) => switch (intent) {
 };
 
 class WelcomeScreen extends StatefulWidget {
-  const WelcomeScreen({super.key});
+  const WelcomeScreen({super.key, this.metaLifecycle});
+  final MetaLifecycleController? metaLifecycle;
   @override
   State<WelcomeScreen> createState() => _WelcomeScreenState();
 }
 
 class _WelcomeScreenState extends State<WelcomeScreen> {
   String? intent;
+  bool analytics = false;
+  bool metaOptIn = false;
+  bool continuing = false;
   static const options = [
     (
       'adopt',
@@ -41,8 +48,50 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
           : 'Publica casos, pide apoyo para necesidades y comparte evidencia con tu comunidad.',
     ),
   ];
+  Future<void> continueToOnboarding() async {
+    if (continuing) return;
+    setState(() => continuing = true);
+    final meta = widget.metaLifecycle;
+    final choice = (terms: false, analytics: analytics);
+    if (metaOptIn && meta != null && meta.needsChoice) {
+      try {
+        await meta.setConsent(true);
+        if (mounted &&
+            WidgetsBinding.instance.lifecycleState ==
+                AppLifecycleState.resumed) {
+          unawaited(meta.foreground());
+        }
+      } catch (_) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text(
+                'No se activó la medición de Meta. Puedes cambiarla en Cuenta y privacidad.',
+              ),
+            ),
+          );
+        }
+      }
+    }
+    if (!mounted) return;
+    setState(() => continuing = false);
+    unawaited(context.push<void>('/onboarding?intent=$intent', extra: choice));
+  }
+
   @override
   Widget build(BuildContext context) {
+    final meta = widget.metaLifecycle;
+    return meta == null
+        ? buildWelcome(context)
+        : ListenableBuilder(
+            listenable: meta,
+            builder: (context, _) => buildWelcome(context),
+          );
+  }
+
+  Widget buildWelcome(BuildContext context) {
+    final includesMeta = widget.metaLifecycle?.needsChoice ?? false;
+    final showMeasurement = widget.metaLifecycle?.loading != true;
     final selected = intent == null
         ? null
         : options.firstWhere((option) => option.$1 == intent);
@@ -139,7 +188,30 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                     ) +
                     22,
               );
+              final measurementTitle = includesMeta
+                  ? AuthMeasurementChoice.combinedTitle
+                  : AuthMeasurementChoice.analyticsTitle;
+              final measurementDescription = includesMeta
+                  ? AuthMeasurementChoice.combinedDescription
+                  : AuthMeasurementChoice.analyticsDescription;
+              final measurementHeight = showMeasurement
+                  ? math.max(
+                      48.0,
+                      textHeight(
+                            measurementTitle,
+                            AuthMeasurementChoice.titleStyle,
+                            bodyWidth - 28,
+                          ) +
+                          textHeight(
+                            measurementDescription,
+                            AuthMeasurementChoice.descriptionStyle,
+                            bodyWidth - 28,
+                          ) +
+                          14,
+                    )
+                  : 0.0;
               final footerHeight =
+                  measurementHeight +
                   buttonHeight +
                   14 +
                   textHeight(
@@ -677,6 +749,18 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
+                                if (showMeasurement)
+                                  AuthMeasurementChoice(
+                                    key: const ValueKey('welcome-measurement'),
+                                    value: analytics,
+                                    includesMeta: includesMeta,
+                                    onChanged: continuing
+                                        ? null
+                                        : (value) => setState(() {
+                                            analytics = value;
+                                            metaOptIn = value && includesMeta;
+                                          }),
+                                  ),
                                 FilledButton(
                                   style:
                                       FilledButton.styleFrom(
@@ -710,9 +794,9 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                                                   : null,
                                             ),
                                       ),
-                                  onPressed: () => context.push(
-                                    '/onboarding?intent=$intent',
-                                  ),
+                                  onPressed: continuing
+                                      ? null
+                                      : continueToOnboarding,
                                   child: const Text('Continuar'),
                                 ),
                                 const SizedBox(height: 14),

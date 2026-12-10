@@ -1,9 +1,8 @@
 import 'dart:async';
 
-import 'package:dopmi_mobile/core/ui.dart';
 import 'package:dopmi_mobile/core/meta_lifecycle_measurement.dart';
 import 'package:dopmi_mobile/core/meta_lifecycle_provider.dart';
-import 'package:dopmi_mobile/features/profile/meta_lifecycle_consent_gate.dart';
+import 'package:dopmi_mobile/features/profile/meta_lifecycle_privacy_control.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -53,97 +52,11 @@ class _AvailableNative implements MetaLifecycleNative {
 }
 
 void main() {
-  Future<void> mount(
-    WidgetTester tester,
-    Future<void> Function(bool) choose, {
-    double scale = 1,
-  }) async {
-    tester.view.physicalSize = const Size(390, 844);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-    await tester.pumpWidget(
-      MaterialApp(
-        theme: dopmiTheme(),
-        builder: (context, child) => MediaQuery(
-          data: MediaQuery.of(context)
-              .copyWith(textScaler: TextScaler.linear(scale)),
-          child: child!,
-        ),
-        home: MetaLifecyclePrompt(onConfirm: choose),
-      ),
-    );
-    await tester.pumpAndSettle();
-  }
-
   Future<void> tap(WidgetTester tester, String label) async {
     await tester.ensureVisible(find.text(label));
     await tester.tap(find.text(label));
     await tester.pump();
   }
-
-  testWidgets('opening and reading notice makes no measurement choice', (
-    tester,
-  ) async {
-    final choices = <bool>[];
-    await mount(tester, (value) async => choices.add(value));
-    expect(choices, isEmpty);
-    await tap(tester, 'Leer el aviso de esta medición');
-    expect(find.textContaining('meta-lifecycle-2026-11-24'), findsOneWidget);
-    expect(choices, isEmpty);
-  });
-
-  testWidgets('continuing without activating saves only an explicit OFF', (
-    tester,
-  ) async {
-    final choices = <bool>[];
-    await mount(tester, (value) async => choices.add(value));
-    await tap(tester, 'Continuar sin activar');
-    await tester.pumpAndSettle();
-    expect(choices, [false]);
-  });
-
-  testWidgets(
-    'allow requires a tap and duplicate taps do not repeat the write',
-    (tester) async {
-      final pending = Completer<void>();
-      final choices = <bool>[];
-      await mount(tester, (value) {
-        choices.add(value);
-        return pending.future;
-      });
-      await tap(tester, 'Permitir medición de anuncios');
-      expect(choices, [true]);
-      expect(
-        tester
-            .widget<TextButton>(
-              find.widgetWithText(TextButton, 'Continuar sin activar'),
-            )
-            .onPressed,
-        isNull,
-      );
-      pending.complete();
-      await tester.pumpAndSettle();
-      expect(choices, [true]);
-    },
-  );
-
-  testWidgets('failed ON can still continue OFF and large text stays usable', (
-    tester,
-  ) async {
-    final choices = <bool>[];
-    await mount(tester, (value) async {
-      choices.add(value);
-      if (value) throw StateError('synthetic storage failure');
-    }, scale: 2);
-    await tap(tester, 'Permitir medición de anuncios');
-    await tester.pumpAndSettle();
-    expect(find.textContaining('No pudimos guardar'), findsOneWidget);
-    await tap(tester, 'Continuar sin activar');
-    await tester.pumpAndSettle();
-    expect(choices, [true, false]);
-    expect(tester.takeException(), isNull);
-  });
 
   testWidgets(
     'failed OFF remains visible and can persist OFF without re-enabling',
@@ -229,14 +142,14 @@ void main() {
             metaLifecycleControllerProvider.overrideWithValue(controller),
           ],
           child: const MaterialApp(
-            home: MetaLifecycleConsentGate(
-              child: Scaffold(body: Text('Login disponible')),
+            home: Scaffold(
+              body: SingleChildScrollView(child: MetaLifecyclePrivacyControl()),
             ),
           ),
         ),
       );
       await tester.pumpAndSettle();
-      await tap(tester, 'Permitir medición de anuncios');
+      await tap(tester, 'Instalaciones y aperturas con Meta');
       await storage.onStarted.future;
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
       controller.background();

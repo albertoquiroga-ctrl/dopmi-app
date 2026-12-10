@@ -15,7 +15,7 @@ import '../identity/identity_controller.dart';
 import '../identity/identity_repository.dart';
 import '../identity/experience_controller.dart';
 import '../payments/contribution_layout.dart';
-import 'meta_lifecycle_consent_gate.dart';
+import 'meta_lifecycle_privacy_control.dart';
 
 class AccountPrivacyScreen extends ConsumerStatefulWidget {
   const AccountPrivacyScreen({super.key});

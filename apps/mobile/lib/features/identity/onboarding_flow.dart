@@ -16,6 +16,18 @@ import 'identity_repository.dart';
 import 'experience_controller.dart';
 import 'onboarding_art.dart';
 
+void _openOnboardingAccess(
+  BuildContext context,
+  String path,
+  String? experienceIntent,
+) {
+  final access = GoRouterState.of(context).extra;
+  context.push(
+    '$path?intent=${experienceIntent ?? ''}',
+    extra: access is AuthAccessSelection ? access : null,
+  );
+}
+
 class OnboardingScreen extends StatefulWidget {
   const OnboardingScreen({
     super.key,
@@ -102,7 +114,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           onBack: back,
           onNext: () {
             if (step == slides.length - 1) {
-              context.push('/start?intent=${widget.experienceIntent ?? ''}');
+              _openOnboardingAccess(context, '/start', widget.experienceIntent);
             } else {
               setState(() => step++);
             }
@@ -125,7 +137,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           onBack: back,
           onNext: () {
             if (step == slides.length - 1) {
-              context.push('/start?intent=${widget.experienceIntent ?? ''}');
+              _openOnboardingAccess(context, '/start', widget.experienceIntent);
             } else {
               setState(() => step++);
             }
@@ -142,7 +154,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         onBack: back,
         accountLink: true,
         onAccountLink: () =>
-            context.push('/login?intent=${widget.experienceIntent ?? ''}'),
+            _openOnboardingAccess(context, '/login', widget.experienceIntent),
         footer: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -150,8 +162,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               slide.$3,
               onPressed: () {
                 if (step == slides.length - 1) {
-                  context.push(
-                    '/start?intent=${widget.experienceIntent ?? ''}',
+                  _openOnboardingAccess(
+                    context,
+                    '/start',
+                    widget.experienceIntent,
                   );
                 } else {
                   setState(() => step++);
@@ -240,9 +254,11 @@ class AccountStartScreen extends StatelessWidget {
     super.key,
     required this.intent,
     this.experienceIntent,
+    this.initialAccess,
   });
   final String intent;
   final String? experienceIntent;
+  final AuthAccessSelection? initialAccess;
   @override
   Widget build(BuildContext context) {
     final copy = intent == 'rescue'
@@ -428,6 +444,7 @@ class AccountStartScreen extends StatelessWidget {
                                 child: AccountSocialActions(
                                   intent: intent,
                                   experienceIntent: experienceIntent,
+                                  initialAccess: initialAccess,
                                 ),
                               ),
                             ),
@@ -742,7 +759,7 @@ class _IntroductionHeader extends StatelessWidget {
       ),
       TextButton(
         onPressed: () =>
-            context.push('/login?intent=${experienceIntent ?? ''}'),
+            _openOnboardingAccess(context, '/login', experienceIntent),
         style: TextButton.styleFrom(
           foregroundColor: ink,
           minimumSize: Size(0, headerHeight),
@@ -804,9 +821,11 @@ class AccountSocialActions extends ConsumerStatefulWidget {
     super.key,
     this.intent = 'adopt',
     this.experienceIntent,
+    this.initialAccess,
   });
   final String intent;
   final String? experienceIntent;
+  final AuthAccessSelection? initialAccess;
   @override
   ConsumerState<AccountSocialActions> createState() =>
       _AccountSocialActionsState();
@@ -814,10 +833,16 @@ class AccountSocialActions extends ConsumerStatefulWidget {
 
 class _AccountSocialActionsState extends ConsumerState<AccountSocialActions> {
   bool busy = false;
-  AuthAccessSelection access = emptyAuthAccess;
+  late AuthAccessSelection access;
   String? error;
   ExperienceController? authenticationExperience;
   int? authenticationRequest;
+
+  @override
+  void initState() {
+    super.initState();
+    access = widget.initialAccess ?? emptyAuthAccess;
+  }
 
   @override
   void dispose() {
@@ -857,6 +882,9 @@ class _AccountSocialActionsState extends ConsumerState<AccountSocialActions> {
   Widget build(BuildContext context) {
     final config = ref.watch(configProvider);
     final hasSocial = config.googleEnabled || config.appleNativeAvailable;
+    final accessForForm = hasSocial || widget.initialAccess != null
+        ? access
+        : null;
     final loginLine = MediaQuery.textScalerOf(context).scale(14) * 1.55;
     final loginTouch = math.max(48.0, loginLine);
     final signup = FilledButton(
@@ -883,7 +911,7 @@ class _AccountSocialActionsState extends ConsumerState<AccountSocialActions> {
           ? null
           : () => context.push(
               '/signup?intent=${widget.experienceIntent ?? ''}',
-              extra: access,
+              extra: accessForForm,
             ),
       child: const Text('Crea una cuenta'),
     );
@@ -904,7 +932,7 @@ class _AccountSocialActionsState extends ConsumerState<AccountSocialActions> {
           ? null
           : () => context.push(
               '/login?intent=${widget.experienceIntent ?? ''}',
-              extra: access,
+              extra: accessForForm,
             ),
       child: const Text('Inicia sesión'),
     );
@@ -945,6 +973,7 @@ class _AccountSocialActionsState extends ConsumerState<AccountSocialActions> {
         ),
         AuthAccessFields(
           selection: access,
+          showAnalytics: widget.initialAccess == null,
           onChanged: busy ? null : (value) => setState(() => access = value),
         ),
         const SizedBox(height: 8),

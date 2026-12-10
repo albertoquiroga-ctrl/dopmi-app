@@ -22,6 +22,7 @@ import 'core/config/adoption_only_build.dart';
 import 'core/splash.dart';
 import 'core/navigation.dart';
 import 'core/measurement.dart';
+import 'core/meta_lifecycle_provider.dart';
 import 'core/external_access_review.dart';
 import 'core/ios_cpp_acquisition.dart';
 import 'features/identity/experience_controller.dart';
@@ -36,7 +37,6 @@ import 'features/profile/profile_screen.dart';
 import 'features/profile/profile_overview.dart';
 import 'features/profile/help_center_screen.dart';
 import 'features/profile/account_privacy_screen.dart';
-import 'features/profile/meta_lifecycle_consent_gate.dart';
 import 'features/profile/impact_screen.dart';
 import 'features/profile/information_screens.dart';
 import 'features/profile/rescuer_profile_edit_screen.dart';
@@ -653,7 +653,12 @@ final routerProvider = Provider<GoRouter>((ref) {
             ),
           ),
           GoRoute(path: '/loading', builder: (_, _) => const DopmiSplash()),
-          GoRoute(path: '/welcome', builder: (_, _) => const WelcomeScreen()),
+          GoRoute(
+            path: '/welcome',
+            builder: (_, _) => WelcomeScreen(
+              metaLifecycle: ref.read(metaLifecycleControllerProvider),
+            ),
+          ),
           GoRoute(
             path: '/onboarding',
             builder: (_, state) => OnboardingScreen(
@@ -667,6 +672,9 @@ final routerProvider = Provider<GoRouter>((ref) {
             path: '/start',
             builder: (_, state) => AccountStartScreen(
               intent: safeIntent(state.uri.queryParameters['intent']),
+              initialAccess: state.extra is AuthAccessSelection
+                  ? state.extra! as AuthAccessSelection
+                  : null,
               experienceIntent: authenticationExperienceIntent(
                 state.uri.queryParameters['intent'],
               ),
@@ -868,9 +876,7 @@ class DopmiApp extends ConsumerWidget {
             statusBarIconBrightness: Brightness.dark,
             statusBarBrightness: Brightness.light,
           ),
-          child: MetaLifecycleConsentGate(
-            child: child ?? const SizedBox.shrink(),
-          ),
+          child: child ?? const SizedBox.shrink(),
         ),
       ),
     );

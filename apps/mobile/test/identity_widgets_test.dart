@@ -196,7 +196,7 @@ void main() {
         of: row,
         matching: find.byType(Checkbox),
       );
-      final analyticsTitle = find.text(AuthAccessFields.analyticsTitle);
+      final analyticsTitle = find.text(AuthMeasurementChoice.analyticsTitle);
       final termsLabel = find
           .descendant(of: row, matching: find.byType(Text))
           .first;
