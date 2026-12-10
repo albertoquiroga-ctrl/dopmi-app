@@ -1,3 +1,7 @@
+## 10 de diciembre de 2026 — Suspensión por mascota
+
+El criterio de cinco días quedó [acordado por el titular](product-decisions.md#10-de-diciembre-de-2026--cinco-días-sin-respuesta-sobre-una-mascota). La [ficha de entrega](https://github.com/albertoquiroga-ctrl/dopmi-operaciones/issues/19) reúne las pruebas de la suspensión, la reaparición tras una respuesta y el comprobante de activación en el servidor.
+
 ## 28/11/2026 — Expediente de Moderación publicado
 
 Correctivo pedido por el titular al mostrar Reportes sin detalle. Continuar en

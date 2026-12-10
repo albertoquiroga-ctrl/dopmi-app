@@ -1,3 +1,9 @@
+## 10 de diciembre de 2026 — Cinco días sin respuesta sobre una mascota
+
+El titular decidió que el plazo se cuenta por mascota. Desde la primera consulta de un adoptante, la rescatista tiene cinco días completos para responder a cualquiera de las personas que preguntaron por esa mascota. Las consultas posteriores no alargan el plazo. Al cumplirse las 120 horas sin respuesta, los adoptantes dejan de ver la ficha.
+
+Responder en una conversación sobre esa misma mascota vuelve a hacerla visible si sigue publicada y su cuenta cumple las condiciones habituales. Una nueva consulta después de esa respuesta inicia otro plazo. El saludo que el adoptante confirma al contactar pide información sobre la mascota y cuenta como consulta. Visitar la ficha, guardarla, abrir un chat vacío o leer un mensaje no inicia el plazo. Cada mascota tiene su propio historial. [Seguimiento de la entrega](https://github.com/albertoquiroga-ctrl/dopmi-operaciones/issues/19)
+
 ## 1 de diciembre de 2026 — Elecciones al acceder a Dopmi
 
 El titular decidió que las casillas de Analítica de uso y de aceptación de los Términos y el Aviso de Privacidad empiecen desmarcadas. Aceptar los documentos es obligatorio para iniciar sesión o crear cuenta. La analítica es opcional y se puede cambiar desde Cuenta y privacidad. El formulario inicializa la preferencia únicamente para una cuenta sin elección previa. La decisión abarca el acceso con correo, Google y Apple y conserva la distribución geográfica actual de ambas tiendas.

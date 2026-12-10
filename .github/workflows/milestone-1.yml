@@ -44,6 +44,11 @@ jobs:
         run: tools/verification/node_modules/.bin/supabase db start
       - name: Supabase permissions tests
         run: tools/verification/node_modules/.bin/supabase test db
+      - name: Adoption response visibility against PostgreSQL
+        env:
+          DOPMI_RESPONSE_VISIBILITY_POSTGRES_TEST: 'true'
+          PGPASSWORD: postgres
+        run: node --test tools/verification/adoption-response-visibility-sql.test.mjs
       - name: Concurrent need comments and administrative revocation
         env:
           PGPASSWORD: postgres
