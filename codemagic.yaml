@@ -146,9 +146,14 @@ workflows:
         script: |
           set -euo pipefail
           PROFILE="${DOPMI_ENVIRONMENT:-test}:${DOPMI_ADOPTION_ONLY-false}:${DOPMI_STORE_REVIEW-false}:${DOPMI_STORE_AMAZON_PUBLIC-false}"
+          META_LIFECYCLE_QA="${DOPMI_ANDROID_META_LIFECYCLE_QA-false}"
+          case "$META_LIFECYCLE_QA:${DOPMI_ANDROID_QA_BUNDLE_ONLY-false}" in
+            false:*|true:true) ;;
+            *) echo "Meta lifecycle QA requires a signed bundle without publishing." >&2; exit 1 ;;
+          esac
           if [ "${DOPMI_ANDROID_QA_BUNDLE_ONLY-false}" = "true" ] &&
-             [ "$PROFILE:${DOPMI_ANDROID_META_ADS_MEASUREMENT-false}:${DOPMI_META_LIFECYCLE_ENABLED-false}" != "production:true:false:true:true:false" ]; then
-            echo "The signed QA bundle requires public Amazon adoption, Meta adoption signals on, and pre-login lifecycle off." >&2
+             [ "$PROFILE:${DOPMI_ANDROID_META_ADS_MEASUREMENT-false}:${DOPMI_META_LIFECYCLE_ENABLED-false}" != "production:true:false:true:true:$META_LIFECYCLE_QA" ]; then
+            echo "The signed QA bundle requires public Amazon adoption, Meta adoption signals on, and lifecycle matching the QA profile." >&2
             exit 1
           fi
           case "${DOPMI_ANDROID_META_ADS_MEASUREMENT-false}" in
@@ -269,6 +274,33 @@ workflows:
         DOPMI_ANDROID_QA_BUNDLE_ONLY: 'true'
         DOPMI_ANDROID_META_ADS_MEASUREMENT: 'true'
         DOPMI_META_LIFECYCLE_ENABLED: 'false'
+        DOPMI_ENVIRONMENT: production
+        DOPMI_ADOPTION_ONLY: 'true'
+        DOPMI_STORE_REVIEW: 'false'
+        DOPMI_STORE_AMAZON_PUBLIC: 'true'
+
+    cache: *android-signed-cache
+    scripts: *android-signed-scripts
+    artifacts: *android-signed-artifacts
+
+  android-meta-lifecycle-qa-bundle:
+    name: Dopmi Android - Signed bundle for private Meta lifecycle QA
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    working_directory: apps/mobile
+
+    environment:
+      <<: *android-signed-environment
+      groups:
+        - dopmi_supabase
+        - dopmi_firebase
+        - dopmi_production_maps
+      vars:
+        <<: *android-signed-vars
+        DOPMI_ANDROID_QA_BUNDLE_ONLY: 'true'
+        DOPMI_ANDROID_META_LIFECYCLE_QA: 'true'
+        DOPMI_ANDROID_META_ADS_MEASUREMENT: 'true'
+        DOPMI_META_LIFECYCLE_ENABLED: 'true'
         DOPMI_ENVIRONMENT: production
         DOPMI_ADOPTION_ONLY: 'true'
         DOPMI_STORE_REVIEW: 'false'
