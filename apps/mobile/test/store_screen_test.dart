@@ -870,9 +870,13 @@ void main() {
           return true;
         },
       );
-      await tester.tap(find.byTooltip('Ordenar: Menor a mayor kg'));
+      final sort = find.byTooltip('Ordenar: Menor a mayor kg');
+      await tester.ensureVisible(sort);
+      await tester.tap(sort);
       await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Filtros'));
+      final filters = find.byTooltip('Filtros');
+      await tester.ensureVisible(filters);
+      await tester.tap(filters);
       await tester.pumpAndSettle();
       await tester.tap(find.widgetWithText(OutlinedButton, 'Marca A'));
       await tester.ensureVisible(find.text('Aplicar filtros'));
@@ -964,14 +968,15 @@ void main() {
     repo.switchActor('two');
     await tester.pumpAndSettle();
     expect(find.text('Alimento felino'), findsNothing);
+    final speciesSelection = find.ancestor(
+      of: find.byKey(const ValueKey('store-species-dog')),
+      matching: find.byWidgetPredicate(
+        (widget) => widget is Semantics && widget.properties.selected != null,
+      ),
+    );
     expect(
-      tester
-          .widget<TextButton>(find.byKey(const ValueKey('store-species-dog')))
-          .style
-          ?.textStyle
-          ?.resolve({})
-          ?.fontWeight,
-      FontWeight.w700,
+      tester.widget<Semantics>(speciesSelection).properties.selected,
+      isTrue,
     );
   });
   testWidgets(
