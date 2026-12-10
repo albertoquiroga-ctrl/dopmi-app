@@ -88,6 +88,33 @@ void main() {
     await controller.prepareStartup();
   }
 
+  test('Play campaign requires the same current explicit server grant', () async {
+    await setup();
+    await controller.owner('one');
+    await controller.setAnalytics(true);
+    final firstRevision = store.state.revision;
+    expect(controller.hasCurrentAnalyticsGrant('one', firstRevision), isTrue);
+    expect(controller.hasCurrentAnalyticsGrant('two', firstRevision), isFalse);
+    expect(
+      controller.hasCurrentAnalyticsGrant('one', firstRevision + 1),
+      isFalse,
+    );
+
+    // A legacy ON from another client has a new revision and no current notice.
+    store.state = UsageAnalyticsChoice(
+      hasChoice: true,
+      consent: true,
+      revision: firstRevision + 1,
+    );
+    final refresh = controller.owner('one', refresh: true);
+    expect(controller.hasCurrentAnalyticsGrant('one', firstRevision), isFalse);
+    await refresh;
+    expect(
+      controller.hasCurrentAnalyticsGrant('one', store.state.revision),
+      isFalse,
+    );
+  });
+
   test(
     'only the current notice on a real revision proves an explicit choice',
     () {

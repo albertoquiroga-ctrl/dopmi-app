@@ -126,5 +126,32 @@ de Supabase ni sustituir la comparación por sus diferentes modelos de atribuci�
    geográfica a partir de esta entrega documental. Preparar primero el cambio
    concreto y respetar la autorización operativa/presupuestaria vigente.
 
+## Primera apertura de Android en GA4
+
+El Samsung conservó la fuente, el medio y la campaña del enlace de instalación
+del 4 de diciembre. GA4 clasificó la única primera apertura de esa versión como
+directa. La corrección usa `campaign_details`, el evento que Google documenta
+para indicar una campaña manual poco después de instalar la app.
+[Comprobación física](https://github.com/albertoquiroga-ctrl/dopmi-operaciones/issues/3#issuecomment-7569546179) · [Atribución de instalaciones en GA4](https://support.google.com/analytics/answer/10311900?hl=es).
+
+Android consulta la referencia tras confirmar el permiso de Analítica de la cuenta.
+Para este envío, Dopmi considera nueva una instalación de Play que aún no se ha
+actualizado y tiene menos de una hora. Se comprueban el reloj del paquete y las
+fechas de clic e inicio de instalación que devuelve Play. Esa hora es una decisión
+del cliente.
+Las cuatro variantes históricas de comentarios orgánicos admiten un envío por
+instalación con fuente, medio y campaña. Las colocaciones p60 se comprueban en
+Supabase, que distingue allí entre colocaciones ordinarias y de prueba. La captura
+automática de los clics de Google Ads sigue a cargo de Firebase.
+
+Para comprobar el AAB ordinario, usar otra instalación nueva de Play y el enlace
+reservado al ensayo. Su fuente es `dopmi_qa`, su medio es `qa` y su campaña es
+`dopmi_ga4_play_first_open_v1`. Con la cuenta sintética, conceder Analítica y
+reiniciar la app. En el informe procesado, filtrar por la versión y por la fecha
+de instalación. Verificar una primera apertura atribuida a la terna y una sola
+emisión de campaña tras el reinicio. Excluir esa fuente de los resultados de
+negocio. La ruta se puede comprobar sin enviar mensajes.
+[Ficha de Play con la etiqueta de ensayo](https://play.google.com/store/apps/details?id=com.mycompany.dopmi&referrer=utm_source%3Ddopmi_qa%26utm_medium%3Dqa%26utm_campaign%3Ddopmi_ga4_play_first_open_v1).
+
 Documento compartido en Git: no contiene cuentas QA, cuerpos de chats, autores
 de Facebook, fichas reales, credenciales ni números privados de los recibos.

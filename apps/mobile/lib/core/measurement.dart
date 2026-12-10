@@ -171,12 +171,30 @@ class MeasurementController extends ChangeNotifier {
   int _configuredOwnerRevision = 0;
   int _analyticsRevision = 0;
   int _configuredAnalyticsRevision = 0;
+  int _messageConsentRevision = 0;
   String? get ownerId =>
       !loading && _ownerRevision == _configuredOwnerRevision ? _owner : null;
   bool preferencesReadyFor(String? owner) => owner != null && ownerId == owner;
   int get analyticsRevision => _analyticsRevision;
+  int get messageConsentRevision => _messageConsentRevision;
+
+  int _changeAnalyticsChoiceRevision() {
+    _messageConsentRevision++;
+    return ++_analyticsRevision;
+  }
+
   bool get analyticsConsentCurrent =>
       analyticsEnabled && _analyticsRevision == _configuredAnalyticsRevision;
+  bool hasCurrentAnalyticsGrant(String actor, int serverRevision) {
+    final choice = _analyticsChoice;
+    return ownerId == actor &&
+        analyticsConsentCurrent &&
+        choice != null &&
+        choice.hasCurrentExplicitChoice &&
+        choice.consent &&
+        choice.revision == serverRevision;
+  }
+
   Future<void> get consentReady => _consentSync;
 
   Future<void> prepareAttributableAction(String actor) async {
@@ -302,10 +320,27 @@ class MeasurementController extends ChangeNotifier {
       _confirmedSignupActor = null;
       _confirmedSignupPending = false;
     }
+    // Overlapping refreshes may recheck the same saved choice. The SDK stays
+    // paused until the last one completes, and every observed read can revoke
+    // the initial message's eligibility, even if a newer read supersedes it.
+    final previousChoice =
+        refresh && _requestedOwner == value && _owner == value
+        ? _analyticsChoice
+        : null;
+    if (previousChoice == null ||
+        !previousChoice.hasCurrentExplicitChoice ||
+        !previousChoice.consent) {
+      _messageConsentRevision++;
+    }
+    final messageRevision = _messageConsentRevision;
+    void invalidateMessageConsent() {
+      if (_messageConsentRevision == messageRevision) _messageConsentRevision++;
+    }
+
     _requestedOwner = value;
     final revision = ++_ownerRevision;
     final analyticsRevision = ++_analyticsRevision;
-    final pending = _queueSettings(() async {
+    final settings = _queueSettings(() async {
       if (revision != _ownerRevision) return;
       await analytics.pause();
       await diagnostics.enabled(false);
@@ -326,6 +361,12 @@ class MeasurementController extends ChangeNotifier {
         // a remote OFF/revision0 must survive reinstall and another phone.
         try {
           remote = await analyticsChoices!.read(value);
+          if (savedAnalytics == false ||
+              !remote.hasCurrentExplicitChoice ||
+              !remote.consent ||
+              remote.revision != previousChoice?.revision) {
+            invalidateMessageConsent();
+          }
           if (revision != _ownerRevision) return;
           pendingChoice = !remote.hasCurrentExplicitChoice;
           reviewChoice =
@@ -341,6 +382,7 @@ class MeasurementController extends ChangeNotifier {
           }
         } catch (_) {
           // Uncertain state permits normal product use, with measurement OFF.
+          invalidateMessageConsent();
           allowed = false;
         }
       }
@@ -409,6 +451,10 @@ class MeasurementController extends ChangeNotifier {
       }
       notifyListeners();
     });
+    final pending = settings.onError<Object>((error, stack) {
+      invalidateMessageConsent();
+      Error.throwWithStackTrace(error, stack);
+    });
     _ownerSync = pending;
     loading = true;
     notifyListeners();
@@ -457,7 +503,7 @@ class MeasurementController extends ChangeNotifier {
     if (owner == null) return Future.value();
     final preferenceKey = _preferenceKey(owner, 'analytics');
     final revision = _ownerRevision;
-    final analyticsRevision = ++_analyticsRevision;
+    final analyticsRevision = _changeAnalyticsChoiceRevision();
     if (!value) _syncConsent(owner, false, explicitRevocation: true);
     return _queueSettings(() async {
       if (!value) await analytics.pause();
@@ -491,7 +537,7 @@ class MeasurementController extends ChangeNotifier {
     final actor = refreshingActor ?? ownerId;
     if (actor == null) return Future.value();
     final ownerRevision = _ownerRevision;
-    final revision = ++_analyticsRevision;
+    final revision = _changeAnalyticsChoiceRevision();
     final key = _preferenceKey(actor, 'analytics');
     final signupSession = _signupSession;
     bool current() =>
@@ -609,7 +655,7 @@ class MeasurementController extends ChangeNotifier {
     }
     _discardConfirmedSignup(actor);
     final ownerRevision = _ownerRevision;
-    final revision = ++_analyticsRevision;
+    final revision = _changeAnalyticsChoiceRevision();
     return _queueSettings(() async {
       if (ownerRevision != _ownerRevision || revision != _analyticsRevision) {
         return;

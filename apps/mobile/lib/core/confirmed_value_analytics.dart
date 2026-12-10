@@ -17,6 +17,10 @@ enum ConfirmedValueOperation {
   const ConfirmedValueOperation(this._singleEvents);
   final Set<String> _singleEvents;
 
+  int _consentRevision(MeasurementController controller) => this == reply
+      ? controller.messageConsentRevision
+      : controller.analyticsRevision;
+
   List<String> confirmedEvents(Object? signals) {
     if (signals is! List) return const [];
     if (signals.length == 1) {
@@ -69,7 +73,7 @@ Future<T> confirmedValueAction<T>({
         controller: controller,
         actor: actor,
         namespace: controller.namespace,
-        revision: controller.analyticsRevision,
+        revision: operation._consentRevision(controller),
       );
     }
   } catch (_) {
@@ -87,7 +91,7 @@ Future<T> confirmedValueAction<T>({
           currentActor() != before.actor ||
           controller.ownerId != before.actor ||
           controller.namespace != before.namespace ||
-          controller.analyticsRevision != before.revision ||
+          operation._consentRevision(controller) != before.revision ||
           !controller.analyticsConsentCurrent) {
         break;
       }
