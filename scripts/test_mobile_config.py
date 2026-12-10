@@ -456,6 +456,23 @@ class MobileConfigTests(unittest.TestCase):
         self.assertEqual(result["APPLE_PAY_MERCHANT_ID"], "")
         self.assertEqual(result["ENABLE_NATIVE_WALLETS_TEST"], "false")
 
+    def test_meta_lifecycle_qa_bundle_cannot_auto_publish(self):
+        codemagic = (Path(__file__).resolve().parents[1] / "codemagic.yaml").read_text(encoding="utf-8")
+        qa_id = "android-meta-lifecycle-qa-bundle"
+        self.assertRegex(codemagic, rf"(?m)^  {qa_id}:$")
+        workflow = codemagic_workflow(codemagic, qa_id)
+        for value in (
+            "DOPMI_ANDROID_QA_BUNDLE_ONLY: 'true'",
+            "DOPMI_ANDROID_META_LIFECYCLE_QA: 'true'",
+            "DOPMI_META_LIFECYCLE_ENABLED: 'true'",
+            "DOPMI_ANDROID_META_ADS_MEASUREMENT: 'true'",
+            "DOPMI_ENVIRONMENT: production",
+            "scripts: *android-signed-scripts",
+        ):
+            self.assertIn(value, workflow)
+        self.assertNotRegex(workflow, r"(?m)^ +publishing:")
+        self.assertNotIn("dopmi_google_play", workflow)
+
     def test_beta_workflows_route_both_configs_to_the_selected_environment(self):
         git = shutil.which("git")
         git_bash = Path(git).resolve().parents[1] / "bin/bash.exe" if git else None
@@ -551,6 +568,26 @@ class MobileConfigTests(unittest.TestCase):
                     ("production", "true", "false", "true", None, {"GOOGLE_PLAY_TRACK": "internal"}),
                     ("production", "true", "false", "true", None, {"DOPMI_PLAY_PRODUCTION_SUBMISSION": "false"}),
                 ]
+                public_meta_flags = {
+                    "DOPMI_ANDROID_PUBLIC_META_LIFECYCLE": "true",
+                    "DOPMI_META_LIFECYCLE_ENABLED": "true",
+                    "DOPMI_ANDROID_META_ADS_MEASUREMENT": "true",
+                }
+                cases.extend([
+                    ("production", "true", "false", "true",
+                     [public_calls[0] + " --meta-ads-measurement --meta-lifecycle", public_calls[1]],
+                     public_meta_flags),
+                    ("production", "true", "false", "true", None,
+                     {**public_meta_flags, "DOPMI_META_LIFECYCLE_ENABLED": "false"}),
+                    ("production", "true", "false", "true", None,
+                     {**public_meta_flags, "DOPMI_ANDROID_META_LIFECYCLE_QA": "true"}),
+                    ("production", "true", "false", "true", None,
+                     {**public_meta_flags, "DOPMI_ANDROID_QA_BUNDLE_ONLY": "true"}),
+                    ("production", "true", "false", "true", None,
+                     {"DOPMI_ANDROID_PUBLIC_META_LIFECYCLE": "yes"}),
+                    ("production", "true", "false", "true", public_calls,
+                     {"DOPMI_ANDROID_PUBLIC_META_LIFECYCLE": "false"}),
+                ])
             if workflow_id == "android-guardian-internal":
                 for ads, lifecycle, expected in (
                     ("true", "false", [public_calls[0] + " --meta-ads-measurement", public_calls[1]]),
@@ -562,6 +599,23 @@ class MobileConfigTests(unittest.TestCase):
                         "DOPMI_ANDROID_META_ADS_MEASUREMENT": ads,
                         "DOPMI_META_LIFECYCLE_ENABLED": lifecycle,
                     }))
+                meta_qa_case = ("production", "true", "false", "true")
+                meta_qa_flags = {
+                    "DOPMI_ANDROID_META_LIFECYCLE_QA": "true",
+                    "DOPMI_ANDROID_QA_BUNDLE_ONLY": "true",
+                    "DOPMI_ANDROID_META_ADS_MEASUREMENT": "true",
+                    "DOPMI_META_LIFECYCLE_ENABLED": "true",
+                }
+                cases.extend([
+                    (*meta_qa_case,
+                     [public_calls[0] + " --meta-ads-measurement --meta-lifecycle", public_calls[1]],
+                     meta_qa_flags),
+                    (*meta_qa_case, None, {**meta_qa_flags, "DOPMI_ANDROID_QA_BUNDLE_ONLY": "false"}),
+                    (*meta_qa_case, None, {**meta_qa_flags, "DOPMI_META_LIFECYCLE_ENABLED": "false"}),
+                    (*meta_qa_case, None, {**meta_qa_flags, "DOPMI_ANDROID_META_ADS_MEASUREMENT": "false"}),
+                    (*meta_qa_case, None, {**meta_qa_flags, "DOPMI_ANDROID_META_LIFECYCLE_QA": "yes"}),
+                    ("test", None, None, None, None, meta_qa_flags),
+                ])
             if workflow_id == "ios-app-store":
                 cases += [
                     ("production", "true", "false", "true", None, {"DOPMI_APP_STORE_SUBMISSION": "false"}),

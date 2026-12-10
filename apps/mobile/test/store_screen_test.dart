@@ -194,10 +194,9 @@ void main() {
         find.text('Elige un producto y compra en Amazon México.'),
         findsOneWidget,
       );
-      expect(find.text('Precio y pago en Amazon México'), findsOneWidget);
+      expect(find.text('Precio y pago en Amazon México'), findsNothing);
       final affiliateHeading = find.text(_affiliateHeading);
       final affiliateNotice = find.text(_affiliateDisclosure);
-      expect(affiliateHeading, findsOneWidget);
       expect(affiliateNotice, findsOneWidget);
       expect(
         tester.getBottomLeft(affiliateNotice).dy,
@@ -699,15 +698,47 @@ void main() {
     },
   );
   testWidgets(
-    'storefront keeps its compact paw header visible and opens a centered filter dialog',
+    'storefront keeps the approved wordmark and separate heading visible',
     (tester) async {
       await open(tester, StoreFake());
       final title = tester.widget<Text>(find.text('Tienda Dopmi'));
       expect(title.style?.fontFamily, 'Inter');
-      expect(title.style?.fontSize, 24);
+      expect(title.style?.fontSize, 28);
+      final wordmark = find.byWidgetPredicate(
+        (widget) =>
+            widget is Image &&
+            widget.image is AssetImage &&
+            (widget.image as AssetImage).assetName ==
+                'assets/dopmi-wordmark.png',
+      );
+      expect(wordmark, findsOneWidget);
+      final bannerPhoto = find.byWidgetPredicate(
+        (widget) =>
+            widget is Image &&
+            widget.image is AssetImage &&
+            (widget.image as AssetImage).assetName == 'assets/welcome-pets.png',
+      );
+      expect(bannerPhoto, findsOneWidget);
+      expect(
+        find.byWidgetPredicate(
+          (widget) =>
+              widget is ColoredBox && widget.color == const Color(0xfff5f5f5),
+        ),
+        findsWidgets,
+      );
+      expect(
+        tester.getTopLeft(find.text('Tienda Dopmi')).dy,
+        greaterThan(tester.getBottomLeft(wordmark).dy),
+      );
       expect(find.byTooltip('Regresar'), findsNothing);
       expect(find.text('Perros'), findsOneWidget);
       expect(find.text('Gatos'), findsOneWidget);
+      expect(
+        tester.getBottomLeft(find.text('Perros')).dy,
+        lessThan(
+          tester.getTopLeft(find.byKey(const ValueKey('store-search'))).dy,
+        ),
+      );
       expect(find.byType(ChoiceChip), findsNothing);
       final titlePosition = tester.getTopLeft(find.text('Tienda Dopmi'));
       final catalogScroll = tester
@@ -839,9 +870,13 @@ void main() {
           return true;
         },
       );
-      await tester.tap(find.byTooltip('Ordenar: Menor a mayor kg'));
+      final sort = find.byTooltip('Ordenar: Menor a mayor kg');
+      await tester.ensureVisible(sort);
+      await tester.tap(sort);
       await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Filtros'));
+      final filters = find.byTooltip('Filtros');
+      await tester.ensureVisible(filters);
+      await tester.tap(filters);
       await tester.pumpAndSettle();
       await tester.tap(find.widgetWithText(OutlinedButton, 'Marca A'));
       await tester.ensureVisible(find.text('Aplicar filtros'));
@@ -933,14 +968,15 @@ void main() {
     repo.switchActor('two');
     await tester.pumpAndSettle();
     expect(find.text('Alimento felino'), findsNothing);
+    final speciesSelection = find.ancestor(
+      of: find.byKey(const ValueKey('store-species-dog')),
+      matching: find.byWidgetPredicate(
+        (widget) => widget is Semantics && widget.properties.selected != null,
+      ),
+    );
     expect(
-      tester
-          .widget<TextButton>(find.byKey(const ValueKey('store-species-dog')))
-          .style
-          ?.textStyle
-          ?.resolve({})
-          ?.fontWeight,
-      FontWeight.w700,
+      tester.widget<Semantics>(speciesSelection).properties.selected,
+      isTrue,
     );
   });
   testWidgets(
