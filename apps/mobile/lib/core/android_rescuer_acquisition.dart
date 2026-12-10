@@ -21,13 +21,15 @@ enum AndroidExperimentClaimResult {
 
 Future<PlayInstall?> readAndroidPlayInstall({
   bool diagnosticsEnabled = false,
+  bool freshOnly = false,
 }) async {
   if (!supportsPlayInstallReferrer) return null;
 
   const channel = MethodChannel('io.dopmi.app/play_install_referrer');
-  final details = await channel.invokeMapMethod<String, Object?>('read', {
-    'diagnostics': diagnosticsEnabled,
-  });
+  final details = await channel.invokeMapMethod<String, Object?>(
+    freshOnly ? 'readFresh' : 'read',
+    {'diagnostics': diagnosticsEnabled},
+  );
   final referrer = details?['referrer'];
   final clickedAt = details?['clickedAtSeconds'];
   final installedAt = details?['installedAtSeconds'];
@@ -188,6 +190,14 @@ class AndroidRescuerAcquisition {
 
   static bool _validPlacement(String value) =>
       value.length == 32 && _placementPattern.hasMatch(value);
+
+  /// The placement experiment requires a server check and may represent QA.
+  /// Only the fixed public campaign variants can be classified locally.
+  static String? publicVariantCampaignName(PlayInstall install, DateTime now) {
+    final claim = _claim(install, now);
+    final variant = claim?.variant;
+    return variant == null ? null : 'dopmi_rescatistas_mty_$variant';
+  }
 
   static ({String? variant, String? placementToken})? _claim(
     PlayInstall install,
