@@ -1,5 +1,7 @@
 ## 10 de diciembre de 2026 — Visibilidad de adopción tras cinco días sin respuesta
 
+El titular confirmó que la ficha reaparece al cerrarse el último chat en que se podía contestar. La verificación cubre el cierre de uno o dos chats, el plazo de una consulta que sigue abierta y el caso de un destinatario con cuenta suspendida.
+
 La [decisión por mascota](product-decisions.md#10-de-diciembre-de-2026--cinco-días-sin-respuesta-sobre-una-mascota) se evalúa en el servidor al consultar la ficha. Las pruebas con conversaciones sintéticas comprobaron el límite de 120 horas, las preguntas de dos personas, la reaparición tras responder y el aislamiento entre mascotas de la misma rescatista. También recorrieron catálogo, detalle, perfil, guardados, fotos y el chat de participantes. Las fichas afectadas conservan su estado de moderación.
 
 La [ficha de entrega](https://github.com/albertoquiroga-ctrl/dopmi-operaciones/issues/19) contiene el SHA, el resultado de PostgreSQL y el estado de activación. La versión instalada consulta los mismos servicios de catálogo y chat.

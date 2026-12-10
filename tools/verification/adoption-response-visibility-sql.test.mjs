@@ -38,6 +38,11 @@ async function emptyThread(id, pet) {
   return value('select public.dopmi_start_thread($1) value', [pet.id]);
 }
 
+async function closeThread(id, thread) {
+  await actor(id);
+  await db.query('select public.dopmi_close_thread($1)', [thread]);
+}
+
 async function message(id, thread, body) {
   await actor(id);
   const messageId = randomUUID();
@@ -144,6 +149,73 @@ test('existing conversations without origin labels participate; an attachment ca
   await db.query("insert into storage.objects(bucket_id,name) values('dopmi-chat-photos',$1)", [path]);
   await actor(owner);
   await db.query("select public.dopmi_send_message_v3($1,$2,'',$3)", [thread, id, path]);
+  assert.equal(await isPublic(pet), true);
+});
+
+test('closing the sole overdue inquiry restores the listing and admits a new adopter', async () => {
+  const pet = await listing('Nube');
+  const thread = await emptyThread(first, pet);
+  await emptyThread(second, pet);
+  await ageMessage(await message(first, thread, '¿Dónde conozco a Nube?'), '7 days');
+  assert.equal(await isPublic(pet), false);
+  await closeThread(first, thread);
+  assert.equal(await isPublic(pet), true);
+  const catalog = await value('select public.dopmi_catalog() value');
+  assert.ok(catalog.items.some(row => row.id === pet.id));
+  await actor(viewer);
+  const result = await value('select public.dopmi_start_adoption_contact_v2($1) value', [pet.id]);
+  assert.equal(result.created_new, true);
+  assert.notEqual(result.thread_id, thread);
+  assert.equal(await isPublic(pet), true);
+});
+
+test('only closing the last of two overdue threads restores the pet to discovery', async () => {
+  const pet = await listing('Miel');
+  const older = await emptyThread(first, pet), later = await emptyThread(second, pet);
+  await ageMessage(await message(first, older, '¿Cuántos años tiene Miel?'), '10 days');
+  await ageMessage(await message(second, later, '¿Está vacunada?'), '6 days');
+  assert.equal(await isPublic(pet), false);
+  await closeThread(owner, older);
+  assert.equal(await isPublic(pet), false);
+  assert.ok(!(await value('select public.dopmi_discovery() value')).items.some(row => row.id === pet.id));
+  await closeThread(second, later);
+  assert.equal(await isPublic(pet), true);
+  assert.ok((await value('select public.dopmi_discovery() value')).items.some(row => row.id === pet.id));
+});
+
+test('after an old thread closes, the remaining inquiry uses its own original five-day deadline', async () => {
+  const pet = await listing('Pipa');
+  const older = await emptyThread(first, pet), recent = await emptyThread(second, pet);
+  await ageMessage(await message(first, older, '¿Qué tamaño tiene Pipa?'), '8 days');
+  const remaining = await message(second, recent, '¿Convive con otros perros?');
+  await ageMessage(remaining, '119 hours 59 minutes');
+  assert.equal(await isPublic(pet), false);
+  await closeThread(first, older);
+  assert.equal(await isPublic(pet), true);
+  await ageMessage(remaining, '120 hours');
+  assert.equal(await isPublic(pet), false);
+});
+
+test('a valid answer still counts after its conversation closes', async () => {
+  const pet = await listing('Mora');
+  const answered = await emptyThread(first, pet), open = await emptyThread(second, pet);
+  await ageMessage(await message(first, answered, '¿Qué edad tiene Mora?'), '20 days');
+  await ageMessage(await message(second, open, '¿Cómo es su carácter?'), '18 days');
+  assert.equal(await isPublic(pet), false);
+  await ageMessage(await message(owner, answered, 'Tiene un año.'), '10 days');
+  await closeThread(owner, answered);
+  assert.equal(await isPublic(pet), true);
+  await ageMessage(await message(second, open, '¿Podría visitarla?'), '6 days');
+  assert.equal(await isPublic(pet), false);
+});
+
+test('an overdue question from a suspended adopter does not keep a published pet hidden', async () => {
+  const pet = await listing('Milo');
+  const thread = await emptyThread(first, pet);
+  await ageMessage(await message(first, thread, '¿Sigue Milo en adopción?'), '6 days');
+  assert.equal(await isPublic(pet), false);
+  await db.exec('reset role');
+  await db.query("update public.profiles set account_status='suspended' where id=$1", [first]);
   assert.equal(await isPublic(pet), true);
 });
 

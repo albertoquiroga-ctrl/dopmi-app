@@ -43,7 +43,7 @@ create function private.dopmi_adoption_accepts_inquiries(target_post uuid)
 returns boolean
 language sql stable set search_path = '' as $$
   with interested as materialized (
-    select t.id, t.owner_id, t.adopter_id, first_inquiry.sent_at
+    select t.id, t.owner_id, t.adopter_id, t.status, first_inquiry.sent_at
     from public.dopmi_threads t
     cross join lateral (
       select min(m.created_at) as sent_at
@@ -68,8 +68,12 @@ language sql stable set search_path = '' as $$
   select not exists (
     select 1 from interested t
     join public.dopmi_messages m on m.thread_id = t.id and m.sender_id = t.adopter_id
+    join public.profiles adopter on adopter.id = t.adopter_id
     cross join last_reply
-    where m.created_at <= statement_timestamp() - interval '120 hours'
+    -- Only pending inquiries need a reachable recipient. A prior answer still
+    -- counts for the pet even if its conversation subsequently closed.
+    where t.status = 'active' and adopter.account_status = 'active'
+      and m.created_at <= statement_timestamp() - interval '120 hours'
       and (last_reply.sent_at is null or m.created_at > last_reply.sent_at)
   );
 $$;
