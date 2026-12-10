@@ -1,5 +1,38 @@
 begin;
 
+-- CREATE OR REPLACE must retain the existing owners and grants. Stop if an
+-- environment lacks a prerequisite RPC instead of creating it with default ACLs.
+do $prerequisites$
+declare signature text;
+begin
+  foreach signature in array array[
+    'public.dopmi_adoption_detail(uuid)',
+    'public.dopmi_can_read_photo(text)',
+    'public.dopmi_catalog(jsonb,integer,integer)',
+    'public.dopmi_discovery(jsonb,integer,integer)',
+    'public.dopmi_mark_adoption_seen(uuid)',
+    'public.dopmi_match_favorites(integer,integer)',
+    'public.dopmi_public_profile(uuid)',
+    'public.dopmi_record_adoption_detail_activity(uuid)',
+    'public.dopmi_record_adoption_detail_view(uuid,boolean)',
+    'public.dopmi_record_adoption_view(uuid,boolean)',
+    'public.dopmi_report_content(text,uuid,text,text)',
+    'public.dopmi_rescuer_public_metrics(uuid)',
+    'public.dopmi_rescuer_public(uuid)',
+    'public.dopmi_saved_adoptions(integer,integer)',
+    'public.dopmi_start_thread(uuid)',
+    'public.dopmi_thread_detail(uuid)',
+    'private.dopmi_notification_decorate()',
+    'private.dopmi_notification_projection(public.dopmi_notifications,uuid)',
+    'private.dopmi_start_adoption_contact_result(uuid)'
+  ] loop
+    if to_regprocedure(signature) is null then
+      raise exception 'Missing adoption visibility prerequisite: %', signature;
+    end if;
+  end loop;
+end;
+$prerequisites$;
+
 -- The display hold belongs to a single published post. Derive it from committed
 -- conversation history so old posts and new messages follow the same clock.
 -- This index supports the first inquiry and the most recent qualifying reply.
