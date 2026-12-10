@@ -195,6 +195,7 @@ void main() {
         findsOneWidget,
       );
       expect(find.text('Precio y pago en Amazon México'), findsNothing);
+      final affiliateHeading = find.text(_affiliateHeading);
       final affiliateNotice = find.text(_affiliateDisclosure);
       expect(affiliateNotice, findsOneWidget);
       expect(
