@@ -11045,3 +11045,14 @@ Se recuperó la decisión del 1 de diciembre para correo, Google y Apple sobre `
 ## 5 de diciembre de 2026 — Atribución declarada al cerrar una adopción
 
 Al cerrar un caso por «Ya fue adoptado», la persona elige si Dopmi ayudó antes de confirmar. El formulario vuelve a pedir esa elección si cambia a «Otro motivo» y regresa. La misma operación conserva las respuestas anteriores y registra «Otro motivo» sin una respuesta de atribución. El cambio y su verificación se siguen en [la ficha de cierre de adopción](https://github.com/albertoquiroga-ctrl/dopmi-operaciones/issues/12).
+
+
+## 11 de diciembre de 2026 — Fotos, ícono y aviso de Tienda
+
+Alberto pidió agilizar las fotos del catálogo, conservar el dibujo de la pestaña al seleccionarla y retirar del banner el texto sobre comisiones. El correctivo `cc960b601e5a79d5064711504e67ffa74252cf32` usa el mismo ícono en ambos estados con el realce de Dopmi. El banner conserva el título y la invitación a elegir un producto. El aviso literal de Amazon aparece antes de las tarjetas y cerca de las acciones que abren Amazon. [Solicitud y seguimiento](https://github.com/albertoquiroga-ctrl/dopmi-operaciones/issues/21) · [Acuerdo de Afiliados de Amazon México, sección 5](https://afiliados.amazon.com.mx/help/operating/agreement).
+
+El catálogo prepara las fotos de las filas conforme se acercan a la pantalla. Las tarjetas solicitan imágenes de hasta 480 px para el formato de Amazon que admite ese ajuste. Las fichas usan hasta 768 px y el kit hasta 240 px. En una prueba de descarga directa, las 62 imágenes redimensionadas para las tarjetas entregaron 1,733,314 bytes frente a 7,087,643 bytes en las originales. Las 72 URL únicas de ficha y las 8 del kit entregaron imágenes. Pasaron 65 comprobaciones Flutter dirigidas y 49 de configuración móvil. El recorrido sintético de la portada, la ficha y el aviso de Amazon pasó con letra normal y al 200 %. La captura de Flutter comprueba la interfaz con una red simulada. La descarga directa comprueba las imágenes reales. [Comprobaciones del SHA](https://github.com/albertoquiroga-ctrl/dopmi-app/actions/runs/48885036371).
+
+Pendiente con el integrador de la Dell. Incorporar el correctivo al siguiente candidato compatible, probarlo desde las rutas de Adoptante y Rescatista y verificar la publicación en México. En el teléfono, tocar Tienda para comprobar que el dibujo se conserva, desplazarse para revisar las fotos, abrir una variante y cancelar desde el aviso de Amazon. La latencia de la app instalada queda pendiente de medición. La referencia de Irlanda cotejada al inicio y cierre del correctivo fue `d9f9aa430ffc4b1d9df76e49e7efbe9f0e5cae1c`.
+
+La primera corrida de CI sacó a la luz pruebas que daban por montadas las tarjetas fuera de pantalla. Los recorridos ahora se desplazan hasta las tarjetas antes de probar su interacción.

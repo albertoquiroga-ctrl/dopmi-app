@@ -6,6 +6,7 @@ import 'package:dopmi_mobile/features/store/store_repository.dart';
 import 'package:dopmi_mobile/features/store/store_review_repository.dart';
 import 'package:dopmi_mobile/features/store/store_screen.dart';
 import 'package:dopmi_mobile/app.dart';
+import 'package:dopmi_mobile/core/config.dart';
 import 'package:dopmi_mobile/features/identity/identity_controller.dart';
 import 'package:dopmi_mobile/features/identity/identity_repository.dart';
 
@@ -23,7 +24,11 @@ import 'capture_design_test.dart' show saveCapture;
 
 void main() {
   if (const bool.fromEnvironment('CAPTURE_AMAZON_STORE')) {
-    testWidgets('capture the Amazon Store and handoff', _captureAmazonStore);
+    testWidgets(
+      'capture the Amazon Store and handoff',
+      _captureAmazonStore,
+      variant: TargetPlatformVariant({TargetPlatform.android}),
+    );
     return;
   }
 
@@ -180,9 +185,23 @@ Future<void> _captureAmazonStore(WidgetTester tester) async {
     tester.view.physicalSize = size;
     tester.platformDispatcher.textScaleFactorTestValue = scale;
     SharedPreferences.setMockInitialValues({});
+    final legal = legalVersionsForEnvironment(
+      AppConfig.environment().environment,
+    )!;
     final identity = FakeIdentityRepository()
-      ..user = const Identity('one', 'fixture@example.test', verified: true);
-    await identity.setExperience('donor');
+      ..user = const Identity('one', 'fixture@example.test', verified: true)
+      ..profile = Profile(
+        id: 'one',
+        name: 'Ana',
+        phone: '',
+        city: '',
+        mode: 'donor',
+        intent: 'adopt',
+        status: 'active',
+        termsVersion: legal.terms,
+        privacyVersion: legal.privacy,
+        adultConfirmed: false,
+      );
     addTearDown(identity.changes.close);
     final repo = StoreReviewRepository(
       currentUser: () => identity.user?.id,
@@ -241,7 +260,7 @@ Future<void> _captureAmazonStore(WidgetTester tester) async {
     await tester.enterText(search, 'Pedigree adulto razas pequeñas');
     FocusManager.instance.primaryFocus?.unfocus();
     await tester.pumpAndSettle();
-    final product = find.text('Adulto razas pequeñas').first;
+    final product = find.text('Adulto razas pequeñas');
     await tester.scrollUntilVisible(
       product,
       160,
