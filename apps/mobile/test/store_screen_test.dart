@@ -206,7 +206,12 @@ void main() {
       contains(matches(r'\._AC_SL480_\.jpg$')),
     );
     await revealStoreProduct(tester, farCard);
-    expect(farCard.hitTestable(), findsOneWidget);
+    expect(
+      find
+          .descendant(of: farCard, matching: find.text(groups.last.name))
+          .hitTestable(),
+      findsOneWidget,
+    );
   });
 
   testWidgets(
@@ -942,10 +947,12 @@ void main() {
       );
       final sort = find.byTooltip('Ordenar: Menor a mayor kg');
       await tester.ensureVisible(sort);
+      await tester.pumpAndSettle();
       await tester.tap(sort);
       await tester.pumpAndSettle();
       final filters = find.byTooltip('Filtros');
       await tester.ensureVisible(filters);
+      await tester.pumpAndSettle();
       await tester.tap(filters);
       await tester.pumpAndSettle();
       await tester.tap(find.widgetWithText(OutlinedButton, 'Marca A'));
