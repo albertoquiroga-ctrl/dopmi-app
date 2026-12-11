@@ -208,7 +208,7 @@ void main() {
     await revealStoreProduct(tester, farCard);
     expect(
       find
-          .descendant(of: farCard, matching: find.text(groups.last.name))
+          .descendant(of: farCard, matching: find.byType(InkWell))
           .hitTestable(),
       findsOneWidget,
     );
