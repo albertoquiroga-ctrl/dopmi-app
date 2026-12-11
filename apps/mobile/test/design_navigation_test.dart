@@ -66,7 +66,6 @@ void main() {
     (tester) async {
       if (adoptionOnlyBuild && !storeAmazonAvailable) return;
       final semantics = tester.ensureSemantics();
-      addTearDown(semantics.dispose);
 
       for (final preview in [false, true]) {
         ColorFilter? inactiveColor;
@@ -102,6 +101,7 @@ void main() {
           }
         }
       }
+      semantics.dispose();
     },
   );
 

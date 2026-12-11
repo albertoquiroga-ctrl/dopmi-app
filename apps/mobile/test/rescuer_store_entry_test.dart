@@ -28,7 +28,8 @@ import 'measurement_test.dart' show AnalyticsSpy, DiagnosticsSpy;
 import 'notification_activity_dde1_test.dart' show ActivityNotifications;
 import 'rescue_test.dart' show FakeRescue;
 import 'rescuer_home_screen_test.dart' show HomeRescue;
-import 'store_screen_test.dart' show StoreFake, storeFixtureProducts;
+import 'store_screen_test.dart'
+    show StoreFake, storeFixtureProducts, revealStoreProduct;
 
 const _copy = 'Explora alimento para perros y gatos.';
 
@@ -268,7 +269,7 @@ void main() {
         FocusManager.instance.primaryFocus?.unfocus();
         await tester.pumpAndSettle();
         final item = find.text(name);
-        await tester.ensureVisible(item);
+        await revealStoreProduct(tester, item);
         await tester.tap(item);
         await tester.pumpAndSettle();
         final selectedVariant = find.byKey(

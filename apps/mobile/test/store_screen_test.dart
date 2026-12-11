@@ -87,6 +87,18 @@ const _foodVariants = [
   ),
 ];
 
+Future<void> revealStoreProduct(WidgetTester tester, Finder product) async {
+  final viewport = find.descendant(
+    of: find.byType(StoreScreen),
+    matching: find.byWidgetPredicate(
+      (widget) =>
+          widget is Scrollable && widget.axisDirection == AxisDirection.down,
+    ),
+  );
+  await tester.scrollUntilVisible(product, 160, scrollable: viewport.first);
+  await tester.pumpAndSettle();
+}
+
 class StoreFake implements StoreRepository {
   bool enabled = true, fail = false;
   bool preview = false, externalLinksEnabled = true;
@@ -193,11 +205,7 @@ void main() {
       gridPhotos.map((widget) => (widget.image as NetworkImage).url),
       contains(matches(r'\._AC_SL480_\.jpg$')),
     );
-    await tester.scrollUntilVisible(
-      farCard,
-      270,
-      scrollable: find.byType(Scrollable).first,
-    );
+    await revealStoreProduct(tester, farCard);
     expect(farCard.hitTestable(), findsOneWidget);
   });
 
@@ -396,7 +404,7 @@ void main() {
     FocusManager.instance.primaryFocus?.unfocus();
     await tester.pumpAndSettle();
     final product = find.text('Adulto razas pequeñas').first;
-    await tester.ensureVisible(product);
+    await revealStoreProduct(tester, product);
     await tester.tap(product);
     await tester.pumpAndSettle();
     expect(
@@ -638,7 +646,7 @@ void main() {
         findsOneWidget,
       );
       expect(find.text(_affiliateDisclosure), findsNothing);
-      await tester.ensureVisible(find.text('Alimento dos'));
+      await revealStoreProduct(tester, find.text('Alimento dos'));
       await tester.tap(find.text('Alimento dos'));
       await tester.pumpAndSettle();
       expect(repo.linked, isEmpty);
@@ -658,6 +666,7 @@ void main() {
       await open(tester, repo);
       await tester.tap(find.text('Gatos'));
       await tester.pumpAndSettle();
+      await revealStoreProduct(tester, find.text('Alimento felino'));
       expect(find.text('Alimento felino'), findsOneWidget);
       final before = repo.catalogCalls;
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
@@ -739,7 +748,7 @@ void main() {
         ..expiresAt = DateTime.now().add(const Duration(hours: 1));
       await open(tester, repo);
       final item = find.text('Alimento dos');
-      await tester.ensureVisible(item);
+      await revealStoreProduct(tester, item);
       await tester.tap(item);
       await tester.pumpAndSettle();
       final detail = find.byKey(const ValueKey('store-product-detail'));
@@ -780,13 +789,6 @@ void main() {
       );
       expect(bannerPhoto, findsOneWidget);
       expect(
-        find.byWidgetPredicate(
-          (widget) =>
-              widget is ColoredBox && widget.color == const Color(0xfff5f5f5),
-        ),
-        findsWidgets,
-      );
-      expect(
         tester.getTopLeft(find.text('Tienda Dopmi')).dy,
         greaterThan(tester.getBottomLeft(wordmark).dy),
       );
@@ -809,6 +811,13 @@ void main() {
       await tester.pump();
       expect(tester.getTopLeft(find.text('Tienda Dopmi')), titlePosition);
       expect(find.text('Tienda Dopmi').hitTestable(), findsOneWidget);
+      expect(
+        find.byWidgetPredicate(
+          (widget) =>
+              widget is ColoredBox && widget.color == const Color(0xfff5f5f5),
+        ),
+        findsWidgets,
+      );
       catalogScroll.jumpTo(0);
       await tester.pump();
       await tester.tap(find.byTooltip('Filtros'));
@@ -852,6 +861,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(Dialog), findsNothing);
       expect(find.byTooltip('Filtros'), findsOneWidget);
+      await revealStoreProduct(tester, find.text('Alimento dos'));
       expect(find.text('Alimento dos'), findsOneWidget);
     },
   );
@@ -943,7 +953,7 @@ void main() {
       await tester.tap(find.text('Aplicar filtros'));
       await tester.pumpAndSettle();
       expect(find.text('Alimento dos'), findsNothing);
-      await tester.ensureVisible(find.text('Alimento uno'));
+      await revealStoreProduct(tester, find.text('Alimento uno'));
       final position = tester
           .state<ScrollableState>(find.byType(Scrollable).first)
           .position;
@@ -976,7 +986,7 @@ void main() {
         return true;
       },
     );
-    await tester.ensureVisible(find.text('Alimento dos'));
+    await revealStoreProduct(tester, find.text('Alimento dos'));
     await tester.tap(find.text('Alimento dos'));
     await tester.pumpAndSettle();
     await openMerchant(tester);
@@ -999,7 +1009,7 @@ void main() {
         return true;
       },
     );
-    await tester.ensureVisible(find.text('Alimento adulto'));
+    await revealStoreProduct(tester, find.text('Alimento adulto'));
     await tester.tap(find.text('Alimento adulto'));
     await tester.pumpAndSettle();
     final pollo = find.byKey(const ValueKey('store-flavor-Pollo'));
@@ -1023,6 +1033,7 @@ void main() {
     await open(tester, repo);
     await tester.tap(find.text('Gatos'));
     await tester.pumpAndSettle();
+    await revealStoreProduct(tester, find.text('Alimento felino'));
     expect(find.text('Alimento felino'), findsOneWidget);
     repo.products = const [];
     repo.switchActor('two');
@@ -1052,8 +1063,7 @@ void main() {
       repo.fail = false;
       await tester.tap(find.text('Reintentar'));
       await tester.pumpAndSettle();
-      await tester.ensureVisible(find.text('Alimento dos'));
-      await tester.pumpAndSettle();
+      await revealStoreProduct(tester, find.text('Alimento dos'));
       expect(tester.takeException(), isNull);
     },
   );
