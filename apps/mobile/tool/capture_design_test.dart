@@ -162,6 +162,7 @@ void main() {
     }
     tester.view.physicalSize = const Size(377, 852);
     final welcomeKey = GlobalKey();
+    // ignore: invalid_use_of_visible_for_testing_member
     SharedPreferences.setMockInitialValues({});
     final welcomeMeta = MetaLifecycleController(
       await SharedPreferences.getInstance(),
