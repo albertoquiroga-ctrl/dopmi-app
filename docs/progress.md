@@ -1,3 +1,11 @@
+## 11/dic/2026 — Hill's Prescription Diet i/d para gato en Tienda
+
+El titular pidió un enlace de afiliado directo y el alta en Tienda para probar los dos recorridos. La presentación es alimento seco de pollo, 1.81 kg según Hill's y 1.8 kg en el título de Amazon México. ASIN `B00AN6LTEC`. La consulta directa sin etiqueta mostró la ficha y existencias en ese momento. Con la etiqueta de Dopmi se comprobó el mismo título de producto. [Enlace de afiliado para compartir](https://www.amazon.com.mx/dp/B00AN6LTEC?tag=dopmi0b-20) · [Ficha de Hill's](https://www.hillspet.com.mx/cat-food/prescription-diet-id-digestive-care-dry).
+
+Rama de preparación `codex/tienda-hills-id-20261211` desde `46e183215eecd55fd0e022b8eb8371c4aa1fc7ea`. Identificador de catálogo `hills-prescription-diet-id-0-1810`. La foto principal de la ficha respondió HTTP 200 en ambas resoluciones. [Imagen de Amazon](https://m.media-amazon.com/images/I/71Y+c+xuNOL._AC_SL1500_.jpg). Falta obtener el enlace largo de SiteStripe con la cuenta de Dopmi. La ficha queda fuera del catálogo visible hasta contar con ese enlace. Se conserva la validación de SiteStripe.
+
+Comprobación pendiente tras integrar. En Android e iOS, abrir Tienda → Gato → buscar «Hill's i/d» → abrir la bolsa de 1.81 kg → confirmar el aviso de Amazon. La salida debe mostrar el mismo ASIN. Consultar el evento consentido `store_amazon_outbound` para las salidas desde Dopmi y Amazon Afiliados para la atribución que Amazon confirme. El candidato activo se conserva.
+
 ## 5/dic/2026 — Denominador consentido de Tienda
 
 Afiliados pidió medir cuántas personas ven el catálogo para interpretar las salidas hacia Amazon. Se preparó `store_catalog_viewed` sin parámetros con la preferencia de Analítica vigente. Corresponde a la presentación del catálogo comercial cargado, en Adoptante o Rescatista. El banner, la vista previa, los filtros, las fichas de detalle, las recargas y la pestaña en segundo plano quedan fuera. Regresar a la pestaña inicia otra visita. Para la tasa de personas expuestas se comparan usuarios distintos con salida y vista en la misma cohorte, versión, plataforma y ventana completa; se excluye QA. Los pedidos y comisiones se leen de Amazon Afiliados.

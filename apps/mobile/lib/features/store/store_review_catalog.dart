@@ -272,6 +272,17 @@ final storeReviewProducts = <StoreProduct>[
     ],
   ),
   ..._family(
+    id: 'hills-prescription-diet-id',
+    brand: "Hill's Prescription Diet",
+    name: 'i/d Digestive Care',
+    species: 'cat',
+    age: 'adult',
+    searchAlias: 'hills cuidado digestivo salud gastrointestinal veterinario',
+    recipes: [
+      ('Pollo', [1.81]),
+    ],
+  ),
+  ..._family(
     id: 'cat-chow-sterilised',
     brand: 'Cat Chow',
     name: 'Esterilizados',

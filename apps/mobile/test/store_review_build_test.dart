@@ -94,7 +94,7 @@ void main() {
       for (final product in storeReviewProducts)
         product.id: storeReviewArtworkFor(product.id),
     };
-    expect(artworkById, hasLength(134));
+    expect(artworkById, hasLength(135));
     expect(artworkById.values, everyElement(isNotNull));
 
     Set<String> idsFor(StorePreviewArtworkKind kind) => artworkById.entries
@@ -108,7 +108,7 @@ void main() {
     expect(idsFor(StorePreviewArtworkKind.illustration), {
       'whiskas-adult-3-1500',
     });
-    expect(idsFor(StorePreviewArtworkKind.template), hasLength(114));
+    expect(idsFor(StorePreviewArtworkKind.template), hasLength(115));
     expect(storeReviewArtworkFor('unknown-review-product'), isNull);
   });
 
