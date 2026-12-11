@@ -10957,3 +10957,26 @@ del lector Publishing y estados heredados del candidato antes del único POST.
 Experimento acotado conservado: comprobar contrato entre lector de artefacto y
 lector Publishing y rechazar explícitamente la build anterior; siete guardas PASS
 antes del envío. No se añaden gates globales ni se atribuye ahorro causal a esta muestra.
+
+## 11/12/2026 CDMX — Expediente real listo para turno de teléfono
+
+El titular conectó el teléfono y pidió pruebas por turnos. El inventario remoto
+#9 y el plan local conservan una sola comprobación pertinente: abrir el expediente
+de Moderación en su sesión real. Creada y leída de vuelta la [ficha #20](https://github.com/albertoquiroga-ctrl/dopmi-operaciones/issues/20),
+enlazada en la [cola común](https://github.com/albertoquiroga-ctrl/dopmi-operaciones/issues/1#issuecomment-7630376155).
+Responsable: este chat de Reportes01a214ce; integrador Optimiza la PC para Dopmi.
+Turno solicitado5min, Administración com.dopmi.admin/TWA; verificar versión instalada
+y fuente web vigente antes del recorrido. La fuente94bf86db y CI46181873330 son
+evidencia histórica reutilizable, no lectura del despliegue actual.
+
+**Esperando asignación explícita del integrador; teléfono e interfaz sin usar.**
+No se tomó turno interactivo, consultó ADB, abrió sesión o cargó un motor local.
+Sesión administrativa ausente se coordina con el integrador. Prueba sólo de consulta:
+cola→Abrir expediente→detalle→cerrar/volver, sin chat privado ni resoluciones/sanciones.
+Sin reinstalar, publicar, migrar ni repetir pruebas técnicas cerradas; contador
+confirmado no reabierto. Resultado y evidencia mínima privada se registrarán en
+#20 al ejecutar, seguidos del aviso al integrador y liberación del equipo.
+
+El conector GitHub falló por transporte al crear la ficha; la API con acceso CLI
+existente confirmó que no se había creado antes de la única creación efectiva.
+Ficha y comentario cotejados por lectura; sin duplicados. Sólo documentación.

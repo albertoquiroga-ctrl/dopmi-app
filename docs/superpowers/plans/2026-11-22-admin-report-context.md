@@ -107,7 +107,7 @@ Files: `reportModeration.ts`, `reportModeration.test.ts`, `api.ts`, gates/packag
 - [x] Cotejar historia/defs/ACL remotos reales, incluido push; paquete SQL con preflight/reserva/postflight y recuperación sin replay.
 - [x] Aplicar únicamente el paquete revisado al entorno autorizado, conciliar respuesta incierta antes de otra escritura; preservar servicios.
 - [x] Publicar panel desde fuente exacta, conservar alias/env/identidad APK. Vercel READY dpl_4PSmgEd5he2eYAC3EB5UPkbeudZB/source94bf86db, alias y bundleHTTP200 verificados; UI autenticada distinta y pendiente.
-- [ ] Leer el expediente real con acceso aprobado, sin acciones de sanción/resolución. Bloqueado externamente: navegador sin conexión y Chrome nativo timeout; no asumir acceso por SQL de servicio.
+- [ ] Leer el expediente real con acceso aprobado, sin acciones de sanción/resolución. Teléfono conectado11/dic: [ficha #20](https://github.com/albertoquiroga-ctrl/dopmi-operaciones/issues/20), turno5min solicitado en #1; esperar asignación explícita del integrador antes de usar interfaz/ADB. Verificar sesión, versión y fuente web actuales; no asumir acceso por SQL de servicio. Aún sin prueba física.
 - [x] Comprobar móvil/accesibilidad con datos sintéticos y reportar límites: tres viewports, abrir/chat ficticio/cerrar/foco PASS, capturas revisadas.
 - [x] Actualizar fuentes existentes sólo con estados materiales y recibos; aceptación del titular distinta de implementación/publicación.
 
