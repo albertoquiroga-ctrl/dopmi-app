@@ -64,14 +64,12 @@ const storeDestination = DopmiDestination(
   '/store',
   'icon-shop.svg',
   7,
-  activeAsset: 'nav-shop-solid.svg',
 );
 const storePreviewDestination = DopmiDestination(
   'Tienda TEST',
   '/store',
   'icon-shop.svg',
   7,
-  activeAsset: 'nav-shop-solid.svg',
   semanticLabel: 'Vista previa de Tienda',
 );
 

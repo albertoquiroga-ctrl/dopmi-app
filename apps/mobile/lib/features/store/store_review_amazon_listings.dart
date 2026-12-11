@@ -1,3 +1,25 @@
+final _amazonImageSize = RegExp(r'\._AC_SL([0-9]{1,4})_\.jpg$');
+
+/// Requests a smaller rendition from Amazon's image host.
+Uri storeAmazonImageAtSize(Uri uri, int maxPixels) {
+  if (uri.scheme != 'https' ||
+      uri.authority != 'm.media-amazon.com' ||
+      uri.hasQuery ||
+      uri.hasFragment ||
+      !uri.path.startsWith('/images/I/')) {
+    return uri;
+  }
+  final size = _amazonImageSize.firstMatch(uri.path);
+  if (size == null || int.parse(size[1]!) <= maxPixels) return uri;
+  return uri.replace(
+    path: uri.path.replaceRange(
+      size.start,
+      size.end,
+      '._AC_SL${maxPixels}_.jpg',
+    ),
+  );
+}
+
 /// Amazon México listings used by the bundled adoption app catalog.
 class StoreReviewAmazonListing {
   const StoreReviewAmazonListing(

@@ -152,6 +152,55 @@ void main() {
         (preview: false, consent: null, launchSucceeds: true),
       });
 
+  testWidgets('catalog loads nearby rows with smaller Amazon photos', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(377, 852);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    final repository = StoreReviewRepository(
+      currentUser: () => 'tester',
+      changes: const Stream.empty(),
+      preview: false,
+    );
+    final catalog = await repository.catalog();
+    final groups = groupStoreProducts(
+      filterStoreProducts(catalog.products, species: 'dog', descending: true),
+    );
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          storeRepositoryProvider.overrideWithValue(repository),
+          storePreviewImageProvider.overrideWithValue(
+            storeReviewAmazonArtworkFor,
+          ),
+          communityRepositoryProvider.overrideWithValue(FakeCommunity()),
+        ],
+        child: const MaterialApp(home: Scaffold(body: StoreScreen())),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final farCard = find.byKey(ValueKey('store-family-${groups.last.id}'));
+    expect(farCard, findsNothing);
+    final gridPhotos = tester.widgetList<Image>(
+      find.byWidgetPredicate(
+        (widget) => widget is Image && widget.image is NetworkImage,
+      ),
+    );
+    expect(
+      gridPhotos.map((widget) => (widget.image as NetworkImage).url),
+      contains(matches(r'\._AC_SL480_\.jpg$')),
+    );
+    await tester.scrollUntilVisible(
+      farCard,
+      270,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(farCard.hitTestable(), findsOneWidget);
+  });
+
   testWidgets(
     'cat kit explains the affiliate link and opens only after confirmation',
     (tester) async {
@@ -198,10 +247,15 @@ void main() {
       final affiliateHeading = find.text(_affiliateHeading);
       final affiliateNotice = find.text(_affiliateDisclosure);
       expect(affiliateNotice, findsOneWidget);
+      final hero = find.byKey(const ValueKey('store-hero'));
       expect(
-        tester.getBottomLeft(affiliateNotice).dy,
-        lessThan(
-          tester.getTopLeft(find.byKey(const ValueKey('store-search'))).dy,
+        find.descendant(of: hero, matching: affiliateNotice),
+        findsNothing,
+      );
+      expect(
+        tester.getTopLeft(affiliateNotice).dy,
+        greaterThan(
+          tester.getBottomLeft(find.byKey(const ValueKey('store-search'))).dy,
         ),
       );
       final cats = find.byKey(const ValueKey('store-species-cat'));
@@ -359,7 +413,13 @@ void main() {
     final image = find.byKey(
       const ValueKey('store-product-image-pedigree-mini-0-10000'),
     );
-    expect(tester.widget<Image>(image).image, isA<NetworkImage>());
+    final detailPhoto = tester.widget<Image>(image).image as NetworkImage;
+    final originalPhoto =
+        storeReviewAmazonListings['pedigree-mini-0-10000']!.imageUri!;
+    expect(
+      detailPhoto.url,
+      storeAmazonImageAtSize(originalPhoto, 768).toString(),
+    );
     expect(opened, isEmpty);
     await tester.tap(find.text('Ver producto en Amazon México'));
     await tester.pumpAndSettle();

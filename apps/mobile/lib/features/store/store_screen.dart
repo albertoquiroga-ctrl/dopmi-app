@@ -830,234 +830,266 @@ class _StoreContentState extends ConsumerState<_StoreContent> {
     final kitTitle = species == 'dog'
         ? 'Kit de adopción para perros'
         : 'Kit de adopción para gatos';
-    return SingleChildScrollView(
+    final header = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _StoreHero(
+          key: const ValueKey('store-hero'),
+          amazonProductLinks: widget.catalog.amazonProductLinks,
+        ),
+        const SizedBox(height: 12),
+        if (!widget.catalog.amazonProductLinks) ...[
+          _StoreCatalogNotice(
+            preview: widget.catalog.preview,
+            externalLinksEnabled: widget.catalog.externalLinksEnabled,
+          ),
+          const SizedBox(height: 12),
+        ],
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final choice in const [('dog', 'Perros'), ('cat', 'Gatos')])
+              Semantics(
+                selected: species == choice.$1,
+                button: true,
+                child: TextButton(
+                  key: ValueKey('store-species-${choice.$1}'),
+                  style: TextButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 18,
+                      vertical: 8,
+                    ),
+                    minimumSize: const Size(0, 44),
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    backgroundColor: species == choice.$1
+                        ? DopmiTokens.orangeButton
+                        : Colors.white,
+                    foregroundColor: species == choice.$1
+                        ? Colors.white
+                        : DopmiTokens.ink,
+                    side: const BorderSide(color: Colors.transparent),
+                    textStyle: const TextStyle(
+                      fontFamily: DopmiTokens.bodyFont,
+                      fontSize: 14,
+                      height: 1.1,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  onPressed: () => selectSpecies(choice.$1),
+                  child: Text(choice.$2),
+                ),
+              ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Expanded(
+              child: TextField(
+                key: const ValueKey('store-search'),
+                controller: search,
+                textInputAction: TextInputAction.search,
+                onChanged: (value) =>
+                    setState(() => widget.selection.query = value),
+                style: const TextStyle(fontSize: 15, color: DopmiTokens.ink),
+                decoration: InputDecoration(
+                  labelText: species == 'dog'
+                      ? 'Buscar para perros'
+                      : 'Buscar para gatos',
+                  floatingLabelBehavior: FloatingLabelBehavior.never,
+                  hintText: 'Nombre, marca, sabor o peso',
+                  prefixIcon: const Icon(Icons.search_rounded, size: 21),
+                  suffixIcon: search.text.isEmpty
+                      ? null
+                      : IconButton(
+                          tooltip: 'Limpiar búsqueda',
+                          onPressed: () {
+                            search.clear();
+                            setState(() => widget.selection.query = '');
+                          },
+                          icon: const Icon(Icons.close_rounded, size: 18),
+                        ),
+                  filled: true,
+                  fillColor: Colors.white,
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 14,
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(16),
+                    borderSide: const BorderSide(color: _storeBorder),
+                  ),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 10),
+            IconButton(
+              tooltip: activeFilters ? 'Filtros activos' : 'Filtros',
+              constraints: const BoxConstraints.tightFor(width: 48, height: 48),
+              style: IconButton.styleFrom(
+                backgroundColor: activeFilters
+                    ? const Color(0xffe2e6eb)
+                    : const Color(0xffeceff3),
+                foregroundColor: activeFilters
+                    ? DopmiTokens.orangeButton
+                    : const Color(0xff5c6570),
+                side: const BorderSide(color: Color(0xffd8dde3)),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
+                ),
+              ),
+              onPressed: showFilters,
+              icon: const Icon(Icons.tune_rounded, size: 22),
+            ),
+          ],
+        ),
+        if (kitItems.isNotEmpty) ...[
+          const SizedBox(height: 14),
+          _StoreKitEntry(
+            title: kitTitle,
+            onTap: () => showCatalogPage(
+              _StoreKitScreen(
+                title: kitTitle,
+                items: kitItems,
+                canOpen:
+                    !widget.catalog.preview ||
+                    widget.catalog.externalLinksEnabled,
+                onOpen: openProduct,
+              ),
+            ),
+          ),
+        ],
+        const SizedBox(height: 18),
+        Row(
+          children: [
+            Expanded(
+              child: Semantics(
+                header: true,
+                child: Text(
+                  species == 'dog'
+                      ? 'Alimento para perros'
+                      : 'Alimento para gatos',
+                  style: const TextStyle(
+                    fontFamily: DopmiTokens.bodyFont,
+                    fontSize: 20,
+                    fontWeight: FontWeight.w600,
+                    height: 1.2,
+                    color: DopmiTokens.ink,
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 10),
+            IconButton(
+              key: const ValueKey('store-sort'),
+              tooltip:
+                  'Ordenar: ${descending ? 'Mayor a menor kg' : 'Menor a mayor kg'}',
+              style: IconButton.styleFrom(foregroundColor: DopmiTokens.muted),
+              onPressed: () => setState(() => descending = !descending),
+              icon: const Icon(Icons.unfold_more_rounded, size: 22),
+            ),
+          ],
+        ),
+        Text(
+          showVariantCount
+              ? '$resultLabel · ${products.length == 1 ? '1 variante' : '${products.length} variantes'}'
+              : resultLabel,
+          style: const TextStyle(fontSize: 12, color: DopmiTokens.muted),
+        ),
+        if (widget.catalog.amazonProductLinks) ...[
+          const SizedBox(height: 6),
+          const Text(
+            _amazonAffiliateDisclosure,
+            style: TextStyle(
+              fontSize: 12,
+              height: 1.4,
+              color: DopmiTokens.muted,
+            ),
+          ),
+        ],
+      ],
+    );
+    return CustomScrollView(
       key: PageStorageKey(
         'store-scroll-${widget.actor}-${widget.catalog.preview}',
       ),
       controller: scroll,
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _StoreHero(amazonProductLinks: widget.catalog.amazonProductLinks),
-          const SizedBox(height: 12),
-          if (!widget.catalog.amazonProductLinks) ...[
-            _StoreCatalogNotice(
-              preview: widget.catalog.preview,
-              externalLinksEnabled: widget.catalog.externalLinksEnabled,
-            ),
-            const SizedBox(height: 12),
-          ],
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (final choice in const [('dog', 'Perros'), ('cat', 'Gatos')])
-                Semantics(
-                  selected: species == choice.$1,
-                  button: true,
-                  child: TextButton(
-                    key: ValueKey('store-species-${choice.$1}'),
-                    style: TextButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 18,
-                        vertical: 8,
-                      ),
-                      minimumSize: const Size(0, 44),
-                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      backgroundColor: species == choice.$1
-                          ? DopmiTokens.orangeButton
-                          : Colors.white,
-                      foregroundColor: species == choice.$1
-                          ? Colors.white
-                          : DopmiTokens.ink,
-                      side: const BorderSide(color: Colors.transparent),
-                      textStyle: const TextStyle(
-                        fontFamily: DopmiTokens.bodyFont,
+      slivers: [
+        SliverPadding(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+          sliver: SliverToBoxAdapter(child: header),
+        ),
+        SliverPadding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+          sliver: groups.isEmpty
+              ? const SliverToBoxAdapter(
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(vertical: 24),
+                    child: Text(
+                      'No hay productos con estos filtros. Prueba otra combinación o limpia los filtros.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
                         fontSize: 14,
-                        height: 1.1,
-                        fontWeight: FontWeight.w600,
+                        height: 1.45,
+                        color: DopmiTokens.muted,
                       ),
                     ),
-                    onPressed: () => selectSpecies(choice.$1),
-                    child: Text(choice.$2),
                   ),
-                ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              Expanded(
-                child: TextField(
-                  key: const ValueKey('store-search'),
-                  controller: search,
-                  textInputAction: TextInputAction.search,
-                  onChanged: (value) =>
-                      setState(() => widget.selection.query = value),
-                  style: const TextStyle(fontSize: 15, color: DopmiTokens.ink),
-                  decoration: InputDecoration(
-                    labelText: species == 'dog'
-                        ? 'Buscar para perros'
-                        : 'Buscar para gatos',
-                    floatingLabelBehavior: FloatingLabelBehavior.never,
-                    hintText: 'Nombre, marca, sabor o peso',
-                    prefixIcon: const Icon(Icons.search_rounded, size: 21),
-                    suffixIcon: search.text.isEmpty
-                        ? null
-                        : IconButton(
-                            tooltip: 'Limpiar búsqueda',
-                            onPressed: () {
-                              search.clear();
-                              setState(() => widget.selection.query = '');
-                            },
-                            icon: const Icon(Icons.close_rounded, size: 18),
+                )
+              : SliverLayoutBuilder(
+                  builder: (context, constraints) {
+                    final columns =
+                        MediaQuery.textScalerOf(context).scale(14) > 21 ||
+                            constraints.crossAxisExtent < 280
+                        ? 1
+                        : 2;
+                    final width =
+                        (constraints.crossAxisExtent - (columns - 1) * 14) /
+                        columns;
+                    return SliverList.builder(
+                      itemCount: (groups.length + columns - 1) ~/ columns,
+                      itemBuilder: (context, row) {
+                        final start = row * columns;
+                        final cards = groups.skip(start).take(columns);
+                        return Padding(
+                          padding: EdgeInsets.only(top: row == 0 ? 0 : 14),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              for (final (index, group) in cards.indexed) ...[
+                                if (index > 0) const SizedBox(width: 14),
+                                SizedBox(
+                                  key: ValueKey(group.id),
+                                  width: width,
+                                  child: _StoreCard(
+                                    key: ValueKey('store-family-${group.id}'),
+                                    group: group,
+                                    useCatalogArtwork:
+                                        widget.catalog.preview ||
+                                        widget.catalog.amazonProductLinks,
+                                    busy: group.variants.any(
+                                      (variant) => opening == variant.id,
+                                    ),
+                                    onTap: opening == null
+                                        ? () => showProductOptions(group)
+                                        : null,
+                                  ),
+                                ),
+                              ],
+                            ],
                           ),
-                    filled: true,
-                    fillColor: Colors.white,
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 14,
-                    ),
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(16),
-                      borderSide: const BorderSide(color: _storeBorder),
-                    ),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                  ),
+                        );
+                      },
+                    );
+                  },
                 ),
-              ),
-              const SizedBox(width: 10),
-              IconButton(
-                tooltip: activeFilters ? 'Filtros activos' : 'Filtros',
-                constraints: const BoxConstraints.tightFor(
-                  width: 48,
-                  height: 48,
-                ),
-                style: IconButton.styleFrom(
-                  backgroundColor: activeFilters
-                      ? const Color(0xffe2e6eb)
-                      : const Color(0xffeceff3),
-                  foregroundColor: activeFilters
-                      ? DopmiTokens.orangeButton
-                      : const Color(0xff5c6570),
-                  side: const BorderSide(color: Color(0xffd8dde3)),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                ),
-                onPressed: showFilters,
-                icon: const Icon(Icons.tune_rounded, size: 22),
-              ),
-            ],
-          ),
-          if (kitItems.isNotEmpty) ...[
-            const SizedBox(height: 14),
-            _StoreKitEntry(
-              title: kitTitle,
-              onTap: () => showCatalogPage(
-                _StoreKitScreen(
-                  title: kitTitle,
-                  items: kitItems,
-                  canOpen:
-                      !widget.catalog.preview ||
-                      widget.catalog.externalLinksEnabled,
-                  onOpen: openProduct,
-                ),
-              ),
-            ),
-          ],
-          const SizedBox(height: 18),
-          Row(
-            children: [
-              Expanded(
-                child: Semantics(
-                  header: true,
-                  child: Text(
-                    species == 'dog'
-                        ? 'Alimento para perros'
-                        : 'Alimento para gatos',
-                    style: const TextStyle(
-                      fontFamily: DopmiTokens.bodyFont,
-                      fontSize: 20,
-                      fontWeight: FontWeight.w600,
-                      height: 1.2,
-                      color: DopmiTokens.ink,
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 10),
-              IconButton(
-                key: const ValueKey('store-sort'),
-                tooltip:
-                    'Ordenar: ${descending ? 'Mayor a menor kg' : 'Menor a mayor kg'}',
-                style: IconButton.styleFrom(foregroundColor: DopmiTokens.muted),
-                onPressed: () => setState(() => descending = !descending),
-                icon: const Icon(Icons.unfold_more_rounded, size: 22),
-              ),
-            ],
-          ),
-          Text(
-            showVariantCount
-                ? '$resultLabel · ${products.length == 1 ? '1 variante' : '${products.length} variantes'}'
-                : resultLabel,
-            style: const TextStyle(fontSize: 12, color: DopmiTokens.muted),
-          ),
-          const SizedBox(height: 12),
-          if (products.isEmpty)
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 24),
-              child: Text(
-                'No hay productos con estos filtros. Prueba otra combinación o limpia los filtros.',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 14,
-                  height: 1.45,
-                  color: DopmiTokens.muted,
-                ),
-              ),
-            ),
-          LayoutBuilder(
-            builder: (context, constraints) {
-              final columns =
-                  MediaQuery.textScalerOf(context).scale(14) > 21 ||
-                      constraints.maxWidth < 280
-                  ? 1
-                  : 2;
-              final width =
-                  (constraints.maxWidth - (columns - 1) * 14) / columns;
-              return Wrap(
-                spacing: 14,
-                runSpacing: 14,
-                children: groups
-                    .map(
-                      (group) => SizedBox(
-                        width: width,
-                        child: _StoreCard(
-                          key: ValueKey('store-family-${group.id}'),
-                          group: group,
-                          useCatalogArtwork:
-                              widget.catalog.preview ||
-                              widget.catalog.amazonProductLinks,
-                          busy: group.variants.any(
-                            (variant) => opening == variant.id,
-                          ),
-                          onTap: opening == null
-                              ? () => showProductOptions(group)
-                              : null,
-                        ),
-                      ),
-                    )
-                    .toList(),
-              );
-            },
-          ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
@@ -1254,7 +1286,7 @@ class _StoreKitCard extends StatelessWidget {
                   child: image == null
                       ? missingImage
                       : Image.network(
-                          image.toString(),
+                          storeAmazonImageAtSize(image, 240).toString(),
                           fit: BoxFit.contain,
                           excludeFromSemantics: true,
                           errorBuilder: (_, _, _) => missingImage,
@@ -1316,7 +1348,7 @@ class _StoreKitCard extends StatelessWidget {
 }
 
 class _StoreHero extends StatelessWidget {
-  const _StoreHero({required this.amazonProductLinks});
+  const _StoreHero({super.key, required this.amazonProductLinks});
   final bool amazonProductLinks;
 
   @override
@@ -1380,17 +1412,6 @@ class _StoreHero extends StatelessWidget {
                               color: DopmiTokens.ink,
                             ),
                           ),
-                          if (amazonProductLinks) ...[
-                            const SizedBox(height: 8),
-                            const Text(
-                              _amazonAffiliateDisclosure,
-                              style: TextStyle(
-                                fontSize: 12,
-                                height: 1.45,
-                                color: Color(0xff6b5748),
-                              ),
-                            ),
-                          ],
                         ],
                       ),
                     ),
@@ -2256,8 +2277,16 @@ class _StoreProductArtwork extends ConsumerWidget {
           )
         : (product: product, artwork: null);
     final uri = Uri.tryParse(product.imageUrl);
+    final catalogImage = previewArtwork?.image;
     final ImageProvider<Object>? image = useCatalogArtwork
-        ? previewArtwork?.image
+        ? catalogImage is NetworkImage
+              ? NetworkImage(
+                  storeAmazonImageAtSize(
+                    Uri.parse(catalogImage.url),
+                    detail ? 768 : 480,
+                  ).toString(),
+                )
+              : catalogImage
         : uri != null &&
               uri.scheme == 'https' &&
               uri.host.isNotEmpty &&
@@ -2302,6 +2331,18 @@ class _StoreProductArtwork extends ConsumerWidget {
                               ? 'Empaque de ${artworkProduct.name}'
                               : null,
                           excludeFromSemantics: !detail,
+                          frameBuilder:
+                              useCatalogArtwork && image is NetworkImage
+                              ? (_, child, frame, synchronous) =>
+                                    synchronous || frame != null
+                                    ? child
+                                    : const Center(
+                                        child: Icon(
+                                          Icons.image_outlined,
+                                          color: DopmiTokens.muted,
+                                        ),
+                                      )
+                              : null,
                           errorBuilder: (_, _, _) =>
                               useCatalogArtwork && image is NetworkImage
                               ? const Center(

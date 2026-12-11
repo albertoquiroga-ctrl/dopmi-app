@@ -227,9 +227,13 @@ Future<void> _captureAmazonStore(WidgetTester tester) async {
     }
 
     final affiliateNotice = find.textContaining('Como Afiliado de Amazon');
+    expect(affiliateNotice, findsOneWidget);
     expect(
-      tester.getBottomLeft(affiliateNotice).dy,
-      lessThan(size.height - 72),
+      find.descendant(
+        of: find.byKey(const ValueKey('store-hero')),
+        matching: affiliateNotice,
+      ),
+      findsNothing,
     );
     await capture('hero');
     final search = find.byKey(const ValueKey('store-search'));
@@ -238,7 +242,11 @@ Future<void> _captureAmazonStore(WidgetTester tester) async {
     FocusManager.instance.primaryFocus?.unfocus();
     await tester.pumpAndSettle();
     final product = find.text('Adulto razas pequeñas').first;
-    await tester.ensureVisible(product);
+    await tester.scrollUntilVisible(
+      product,
+      160,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.pumpAndSettle();
     await tester.tap(product.hitTestable());
     await tester.pumpAndSettle();

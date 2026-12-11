@@ -11,6 +11,7 @@ import 'package:dopmi_mobile/features/identity/identity_repository.dart';
 import 'package:dopmi_mobile/features/rescue/rescue_repository.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'community_test.dart' show FakeCommunity;
@@ -59,6 +60,50 @@ void main() {
     }
     semantics.dispose();
   }, variant: TargetPlatformVariant({TargetPlatform.android}));
+
+  testWidgets(
+    'storefront icon keeps the same artwork and highlights selection',
+    (tester) async {
+      if (adoptionOnlyBuild && !storeAmazonAvailable) return;
+      final semantics = tester.ensureSemantics();
+      addTearDown(semantics.dispose);
+
+      for (final preview in [false, true]) {
+        ColorFilter? inactiveColor;
+        for (final selected in [false, true]) {
+          await tester.pumpWidget(
+            MaterialApp(
+              home: Scaffold(
+                bottomNavigationBar: DopmiBottomBar(
+                  rescuer: false,
+                  selectedPath: selected ? '/store' : '/adoptions',
+                  storeEnabled: true,
+                  storePreview: preview,
+                  onSelected: (_) {},
+                ),
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+          final store = find.bySemanticsLabel(
+            preview ? 'Vista previa de Tienda' : 'Tienda',
+          );
+          final icon = tester.widget<SvgPicture>(
+            find.descendant(of: store, matching: find.byType(SvgPicture)),
+          );
+          expect(
+            (icon.bytesLoader as SvgAssetLoader).assetName,
+            'assets/navigation/icon-shop.svg',
+          );
+          if (selected) {
+            expect(icon.colorFilter, isNot(inactiveColor));
+          } else {
+            inactiveColor = icon.colorFilter;
+          }
+        }
+      }
+    },
+  );
 
   testWidgets(
     'restoring a rescuer opens their home without changing permissions',
