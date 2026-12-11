@@ -423,6 +423,7 @@ class _AuthFormScreenState extends ConsumerState<AuthFormScreen> {
                   if (login || signup)
                     AuthAccessFields(
                       selection: access,
+                      showAnalytics: widget.initialAccess == null,
                       onChanged: busy
                           ? null
                           : (value) => setState(() => access = value),
@@ -827,7 +828,7 @@ class TermsScreen extends StatelessWidget {
         ),
         const LegalDocumentSection(
           'Medición de uso opcional',
-          'La analítica ayuda a mejorar Dopmi y a evaluar qué difusión ayuda a que más personas publiquen o contacten. En el acceso, la casilla de analítica es opcional y empieza desmarcada. Si aún no tienes una elección registrada, puedes marcarla para activar Google Analytics después de identificarte o dejarla vacía para entrar sin activarlo. Aceptar estos términos no activa la analítica. Si ya elegiste, respetamos tu preferencia. Puedes cambiarla en Cuenta y privacidad sin perder las funciones principales. El diagnóstico de errores y la medición de publicaciones se eligen por separado. Los reportes automáticos de adopciones se explican en el Aviso de Privacidad y funcionan independientemente de esta elección.',
+          'La bienvenida ofrece una opción desmarcada para medir el uso de Dopmi con Google Analytics y, en dispositivos compatibles, las instalaciones y aperturas con Meta. Puedes crear una cuenta o iniciar sesión sin activarla. Aceptar estos términos no activa la analítica ni la medición de anuncios. Respetamos las preferencias ya guardadas. En Cuenta y privacidad puedes cambiar Analítica de uso e Instalaciones y aperturas con Meta por separado sin perder las funciones principales. El Aviso de Privacidad explica qué datos recibe cada proveedor, los permisos del sistema y los reportes automáticos de adopciones.',
         ),
         const LegalDocumentSection(
           'Adopciones, casos y moderación',

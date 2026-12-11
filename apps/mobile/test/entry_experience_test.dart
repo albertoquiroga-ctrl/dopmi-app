@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:dopmi_mobile/app.dart';
 import 'package:dopmi_mobile/core/config.dart';
+import 'package:dopmi_mobile/core/meta_lifecycle_measurement.dart';
+import 'package:dopmi_mobile/core/meta_lifecycle_provider.dart';
 import 'package:dopmi_mobile/features/adoption/community_repository.dart';
 import 'package:dopmi_mobile/features/identity/auth_screens.dart';
 import 'package:dopmi_mobile/features/identity/auth_ui.dart';
@@ -15,6 +17,7 @@ import 'package:dopmi_mobile/features/rescue/rescue_repository.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'auth_test_actions.dart';
 import 'community_test.dart' show FakeCommunity;
@@ -65,12 +68,29 @@ class _SocialIdentity extends FakeIdentityRepository {
 
 Future<void> _tasks() => Future<void>.delayed(Duration.zero);
 
+class _WelcomeMetaNative implements MetaLifecycleNative {
+  int reads = 0;
+
+  @override
+  bool get available => true;
+
+  @override
+  void cancel() {}
+
+  @override
+  Future<MetaLifecycleContext?> readContext() async {
+    reads++;
+    return null;
+  }
+}
+
 void main() {
   Future<ProviderContainer> start(
     WidgetTester tester,
     FakeIdentityRepository repo,
-    String location,
-  ) async {
+    String location, {
+    MetaLifecycleController? meta,
+  }) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -85,6 +105,7 @@ void main() {
         communityRepositoryProvider.overrideWithValue(FakeCommunity()),
         rescueRepositoryProvider.overrideWithValue(FakeRescue()),
         routerInitialLocationProvider.overrideWithValue(location),
+        metaLifecycleControllerProvider.overrideWithValue(meta),
       ],
     );
     addTearDown(() async {
@@ -96,6 +117,86 @@ void main() {
     );
     await tester.pumpAndSettle();
     return container;
+  }
+
+  for (final (allow, savedMeta) in [
+    (false, null),
+    (true, null),
+    (true, false),
+    (false, true),
+  ]) {
+    testWidgets(
+      'welcome measurement $allow preserves previous Meta choice $savedMeta',
+      (tester) async {
+        tester.binding.handleAppLifecycleStateChanged(
+          AppLifecycleState.resumed,
+        );
+        SharedPreferences.setMockInitialValues({});
+        final native = _WelcomeMetaNative();
+        final meta = MetaLifecycleController(
+          await SharedPreferences.getInstance(),
+          'production.welcome.fixture',
+          configured: true,
+          appId: '1156849688851390',
+          clientToken: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+          readGate: () async => true,
+          native: native,
+        );
+        addTearDown(meta.dispose);
+        await meta.initialize();
+        if (savedMeta != null) await meta.setConsent(savedMeta);
+        final repo = _SocialIdentity();
+        final container = await start(tester, repo, '/welcome', meta: meta);
+
+        Future<void> tap(Finder target) async {
+          await tester.ensureVisible(target);
+          await tester.tap(target);
+          await tester.pumpAndSettle();
+        }
+
+        expect(find.text('Ayúdanos a medir los anuncios'), findsNothing);
+        await tap(find.byKey(const ValueKey('welcome-orb-adopt')));
+        final measurement = find.byKey(const ValueKey('welcome-measurement'));
+        expect(measurement, findsOneWidget);
+        final check = find.descendant(
+          of: measurement,
+          matching: find.byType(Checkbox),
+        );
+        expect(tester.widget<Checkbox>(check).value, isFalse);
+        expect(
+          find.textContaining('instalaciones y aperturas con Meta'),
+          savedMeta == null ? findsOneWidget : findsNothing,
+        );
+        if (allow) await tap(measurement);
+        expect(
+          native.reads,
+          0,
+          reason: 'the welcome choice has not been saved',
+        );
+        await tap(find.text('Continuar'));
+        expect(meta.consent, savedMeta ?? allow);
+        expect(native.reads, allow && savedMeta == null ? 1 : 0);
+
+        await tap(find.text('Continuar'));
+        await tap(find.text('Quiero adoptar'));
+        expect(container.read(routerProvider).state.uri.path, '/start');
+        expect(
+          find.byKey(const ValueKey('access-usage-analytics')),
+          findsNothing,
+        );
+        expect(find.byType(AuthConsentRow), findsOneWidget);
+        final googleAction = find.byWidgetPredicate(
+          (widget) =>
+              widget is IconButton && widget.tooltip == 'Continuar con Google',
+        );
+        expect(tester.widget<IconButton>(googleAction).onPressed, isNull);
+        await acceptAccessTerms(tester);
+        await tap(find.byTooltip('Continuar con Google'));
+        expect(repo.providers, ['google']);
+        expect(repo.analyticsChoices, [allow]);
+        expect(tester.takeException(), isNull);
+      },
+    );
   }
 
   Future<void> login(WidgetTester tester, {bool settle = true}) async {
