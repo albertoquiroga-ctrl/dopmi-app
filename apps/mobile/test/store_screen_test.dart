@@ -166,7 +166,7 @@ void main() {
     );
     final catalog = await repository.catalog();
     final groups = groupStoreProducts(
-      filterStoreProducts(catalog.products, species: 'dog', descending: true),
+      filterStoreProducts(catalog.products, species: 'dog'),
     );
     await tester.pumpWidget(
       ProviderScope(
