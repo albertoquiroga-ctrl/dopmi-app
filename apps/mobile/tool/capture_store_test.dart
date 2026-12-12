@@ -108,9 +108,17 @@ void main() {
         );
         await tester.tap(sort);
         await tester.pumpAndSettle();
-        final ascending = find.text('Menor a mayor peso');
+        final ascending = find.widgetWithText(
+          CheckedPopupMenuItem<bool>,
+          'Menor a mayor peso',
+        );
         expect(ascending.hitTestable(), findsOneWidget);
-        expect(find.text('Mayor a menor peso').hitTestable(), findsOneWidget);
+        expect(
+          find
+              .widgetWithText(CheckedPopupMenuItem<bool>, 'Mayor a menor peso')
+              .hitTestable(),
+          findsOneWidget,
+        );
         await tester.runAsync(
           () => saveCapture(
             key,

@@ -1001,7 +1001,9 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(sort);
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Mayor a menor peso'));
+      await tester.tap(
+        find.widgetWithText(CheckedPopupMenuItem<bool>, 'Mayor a menor peso'),
+      );
       await tester.pumpAndSettle();
       await revealStoreProduct(tester, heavier);
       expect(
