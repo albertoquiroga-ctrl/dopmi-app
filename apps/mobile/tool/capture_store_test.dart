@@ -98,6 +98,28 @@ void main() {
       await tester.runAsync(
         () => saveCapture(key, '${out.path}/store-${variant.$1}-fixture.png'),
       );
+      if (variant.$1 == 'normal' || variant.$1 == 'large') {
+        final sort = find.byKey(const ValueKey('store-sort'));
+        await tester.ensureVisible(sort);
+        await tester.pumpAndSettle();
+        expect(
+          find.text('Peso de menor a mayor').hitTestable(),
+          findsOneWidget,
+        );
+        await tester.tap(sort);
+        await tester.pumpAndSettle();
+        final ascending = find.text('Menor a mayor peso');
+        expect(ascending.hitTestable(), findsOneWidget);
+        expect(find.text('Mayor a menor peso').hitTestable(), findsOneWidget);
+        await tester.runAsync(
+          () => saveCapture(
+            key,
+            '${out.path}/store-sort-${variant.$1}-fixture.png',
+          ),
+        );
+        Navigator.of(tester.element(ascending)).pop();
+        await tester.pumpAndSettle();
+      }
       await tester.ensureVisible(find.byTooltip('Filtros'));
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Filtros').hitTestable());

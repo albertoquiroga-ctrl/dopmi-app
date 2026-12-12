@@ -933,6 +933,50 @@ void main() {
     },
   );
   testWidgets(
+    'weight sort exposes both choices on a narrow screen with large text',
+    (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(320, 640);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPhysicalSize);
+      await open(tester, StoreFake(), scale: 2);
+
+      final sort = find.byKey(const ValueKey('store-sort'));
+      await tester.ensureVisible(sort);
+      await tester.pumpAndSettle();
+      expect(find.text('Peso de menor a mayor').hitTestable(), findsOneWidget);
+      await tester.tap(sort);
+      await tester.pumpAndSettle();
+      final ascending = find.widgetWithText(
+        CheckedPopupMenuItem<bool>,
+        'Menor a mayor peso',
+      );
+      final descending = find.widgetWithText(
+        CheckedPopupMenuItem<bool>,
+        'Mayor a menor peso',
+      );
+      expect(ascending.hitTestable(), findsOneWidget);
+      expect(descending.hitTestable(), findsOneWidget);
+      expect(
+        tester.widget<CheckedPopupMenuItem<bool>>(ascending).checked,
+        true,
+      );
+      expect(
+        tester.widget<CheckedPopupMenuItem<bool>>(descending).checked,
+        false,
+      );
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.text('Peso de menor a mayor'), findsOneWidget);
+      await tester.tap(sort);
+      await tester.pumpAndSettle();
+      await tester.tap(descending);
+      await tester.pumpAndSettle();
+      expect(find.text('Peso de mayor a menor').hitTestable(), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+  testWidgets(
     'brand filters and sort survive external merchant return without claiming a purchase',
     (tester) async {
       final repo = StoreFake();
@@ -945,11 +989,25 @@ void main() {
           return true;
         },
       );
-      final sort = find.byTooltip('Ordenar: Menor a mayor kg');
+      final lighter = find.text('Alimento dos');
+      final heavier = find.text('Alimento uno');
+      await revealStoreProduct(tester, lighter);
+      expect(
+        tester.getTopLeft(lighter).dx,
+        lessThan(tester.getTopLeft(heavier).dx),
+      );
+      final sort = find.byKey(const ValueKey('store-sort'));
       await tester.ensureVisible(sort);
       await tester.pumpAndSettle();
       await tester.tap(sort);
       await tester.pumpAndSettle();
+      await tester.tap(find.text('Mayor a menor peso'));
+      await tester.pumpAndSettle();
+      await revealStoreProduct(tester, heavier);
+      expect(
+        tester.getTopLeft(heavier).dx,
+        lessThan(tester.getTopLeft(lighter).dx),
+      );
       final filters = find.byTooltip('Filtros');
       await tester.ensureVisible(filters);
       await tester.pumpAndSettle();
@@ -974,7 +1032,7 @@ void main() {
       await tester.tap(find.byTooltip('Cerrar opciones'));
       await tester.pumpAndSettle();
       expect(find.byTooltip('Filtros activos'), findsOneWidget);
-      expect(find.byTooltip('Ordenar: Mayor a menor kg'), findsOneWidget);
+      expect(find.text('Peso de mayor a menor'), findsOneWidget);
       expect(position.pixels, beforeOpening);
       expect(find.textContaining('Compra confirmada'), findsNothing);
       expect(find.textContaining('5%'), findsNothing);

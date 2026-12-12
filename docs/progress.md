@@ -1,3 +1,9 @@
+## 11/dic/2026 CDMX — Control de orden por peso en Tienda
+
+El titular señaló que las dos flechas no explicaban qué se ordenaba ni cómo cambiarlo. Ahora el control muestra la dirección activa junto al conteo y abre un menú con las dos opciones de peso. El catálogo empieza de menor a mayor. El menú marca el orden actual y cerrar el menú conserva la selección. [Ficha de entrega](https://github.com/albertoquiroga-ctrl/dopmi-operaciones/issues/23).
+
+Rama `codex/tienda-orden-peso-20261212`, base `73367ac32b904e0c3d5a534b32d7d4c80bed1129`. Recorrido de verificación: Tienda → abrir el menú de peso → elegir «Mayor a menor peso» → comprobar que las presentaciones pesadas aparezcan primero y que el botón indique el nuevo orden → regresar desde una ficha y comprobar que la selección se conserva. Incluye el menú con pantalla de 320 px y texto al 200 %.
+
 ## 5/dic/2026 — Denominador consentido de Tienda
 
 Afiliados pidió medir cuántas personas ven el catálogo para interpretar las salidas hacia Amazon. Se preparó `store_catalog_viewed` sin parámetros con la preferencia de Analítica vigente. Corresponde a la presentación del catálogo comercial cargado, en Adoptante o Rescatista. El banner, la vista previa, los filtros, las fichas de detalle, las recargas y la pestaña en segundo plano quedan fuera. Regresar a la pestaña inicia otra visita. Para la tasa de personas expuestas se comparan usuarios distintos con salida y vista en la misma cohorte, versión, plataforma y ventana completa; se excluye QA. Los pedidos y comisiones se leen de Amazon Afiliados.

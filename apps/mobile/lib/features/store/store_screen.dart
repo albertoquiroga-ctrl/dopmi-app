@@ -965,41 +965,37 @@ class _StoreContentState extends ConsumerState<_StoreContent> {
           ),
         ],
         const SizedBox(height: 18),
-        Row(
-          children: [
-            Expanded(
-              child: Semantics(
-                header: true,
-                child: Text(
-                  species == 'dog'
-                      ? 'Alimento para perros'
-                      : 'Alimento para gatos',
-                  style: const TextStyle(
-                    fontFamily: DopmiTokens.bodyFont,
-                    fontSize: 20,
-                    fontWeight: FontWeight.w600,
-                    height: 1.2,
-                    color: DopmiTokens.ink,
-                  ),
-                ),
-              ),
+        Semantics(
+          header: true,
+          child: Text(
+            species == 'dog' ? 'Alimento para perros' : 'Alimento para gatos',
+            style: const TextStyle(
+              fontFamily: DopmiTokens.bodyFont,
+              fontSize: 20,
+              fontWeight: FontWeight.w600,
+              height: 1.2,
+              color: DopmiTokens.ink,
             ),
-            const SizedBox(width: 10),
-            IconButton(
-              key: const ValueKey('store-sort'),
-              tooltip:
-                  'Ordenar: ${descending ? 'Mayor a menor kg' : 'Menor a mayor kg'}',
-              style: IconButton.styleFrom(foregroundColor: DopmiTokens.muted),
-              onPressed: () => setState(() => descending = !descending),
-              icon: const Icon(Icons.unfold_more_rounded, size: 22),
+          ),
+        ),
+        const SizedBox(height: 4),
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 12,
+          runSpacing: 4,
+          children: [
+            Text(
+              showVariantCount
+                  ? '$resultLabel · ${products.length == 1 ? '1 variante' : '${products.length} variantes'}'
+                  : resultLabel,
+              style: const TextStyle(fontSize: 12, color: DopmiTokens.muted),
+            ),
+            _StoreWeightSortMenu(
+              descending: descending,
+              onSelected: (value) => setState(() => descending = value),
             ),
           ],
-        ),
-        Text(
-          showVariantCount
-              ? '$resultLabel · ${products.length == 1 ? '1 variante' : '${products.length} variantes'}'
-              : resultLabel,
-          style: const TextStyle(fontSize: 12, color: DopmiTokens.muted),
         ),
         if (widget.catalog.amazonProductLinks) ...[
           const SizedBox(height: 6),
@@ -1090,6 +1086,76 @@ class _StoreContentState extends ConsumerState<_StoreContent> {
                 ),
         ),
       ],
+    );
+  }
+}
+
+class _StoreWeightSortMenu extends StatelessWidget {
+  const _StoreWeightSortMenu({
+    required this.descending,
+    required this.onSelected,
+  });
+
+  final bool descending;
+  final ValueChanged<bool> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    const radius = BorderRadius.all(Radius.circular(12));
+    return PopupMenuButton<bool>(
+      key: const ValueKey('store-sort'),
+      tooltip: 'Ordenar por peso',
+      position: PopupMenuPosition.under,
+      borderRadius: radius,
+      initialValue: descending,
+      onSelected: onSelected,
+      itemBuilder: (_) => [
+        CheckedPopupMenuItem(
+          value: false,
+          checked: !descending,
+          child: const Text('Menor a mayor peso'),
+        ),
+        CheckedPopupMenuItem(
+          value: true,
+          checked: descending,
+          child: const Text('Mayor a menor peso'),
+        ),
+      ],
+      child: Ink(
+        decoration: BoxDecoration(
+          border: Border.all(color: _storeBorder),
+          borderRadius: radius,
+        ),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 48),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Flexible(
+                  child: Text(
+                    descending
+                        ? 'Peso de mayor a menor'
+                        : 'Peso de menor a mayor',
+                    style: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: DopmiTokens.ink,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 4),
+                const Icon(
+                  Icons.keyboard_arrow_down_rounded,
+                  size: 20,
+                  color: DopmiTokens.ink,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
