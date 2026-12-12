@@ -1,3 +1,9 @@
+## 11/dic/2026 CDMX — Control de orden por peso en Tienda
+
+El titular señaló que las dos flechas no explicaban qué se ordenaba ni cómo cambiarlo. Ahora el control muestra la dirección activa junto al conteo y abre un menú con las dos opciones de peso. El catálogo empieza de menor a mayor. El menú marca el orden actual y cerrar el menú conserva la selección. [Ficha de entrega](https://github.com/albertoquiroga-ctrl/dopmi-operaciones/issues/23).
+
+Rama `codex/tienda-orden-peso-20261212`, base `73367ac32b904e0c3d5a534b32d7d4c80bed1129`. Recorrido de verificación: Tienda → abrir el menú de peso → elegir «Mayor a menor peso» → comprobar que las presentaciones pesadas aparezcan primero y que el botón indique el nuevo orden → regresar desde una ficha y comprobar que la selección se conserva. Incluye el menú con pantalla de 320 px y texto al 200 %.
+
 ## 11/dic/2026 — Hill's Prescription Diet i/d para gato en Tienda
 
 El titular pidió un enlace de afiliado directo y el alta en Tienda para probar los dos recorridos. La presentación es alimento seco de pollo, 1.81 kg según Hill's y 1.8 kg en el título de Amazon México. ASIN `B00AN6LTEC`. La consulta directa sin etiqueta mostró la ficha y existencias en ese momento. Con la etiqueta de Dopmi se comprobó el mismo título de producto. [Enlace de afiliado para compartir](https://www.amazon.com.mx/dp/B00AN6LTEC?tag=dopmi0b-20) · [Ficha de Hill's](https://www.hillspet.com.mx/cat-food/prescription-diet-id-digestive-care-dry).
