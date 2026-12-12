@@ -143,6 +143,28 @@ void main() {
   );
 
   test(
+    "Hill's i/d finds the 1.81 kg dry cat food and opens its exact ASIN",
+    () async {
+      final repository = StoreReviewRepository(
+        currentUser: () => 'customer',
+        changes: const Stream.empty(),
+        preview: false,
+      );
+      final products = (await repository.catalog()).products;
+      final product = filterStoreProducts(
+        products,
+        species: 'cat',
+        query: "Hill's i/d 1.81 kg",
+      ).single;
+      expect(product.brand, "Hill's Prescription Diet");
+      expect(product.flavor, 'Pollo');
+      expect(product.weightKg, 1.81);
+      final link = await repository.productLink(product.id);
+      expect(StoreReviewAmazonListing.asinForProductUri(link!), 'B00AN6LTEC');
+    },
+  );
+
+  test(
     'Costco and Kirkland find both presentations under the correct brand',
     () async {
       final repository = StoreReviewRepository(
