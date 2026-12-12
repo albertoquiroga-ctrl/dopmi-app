@@ -94,7 +94,7 @@ void main() {
       for (final product in storeReviewProducts)
         product.id: storeReviewArtworkFor(product.id),
     };
-    expect(artworkById, hasLength(134));
+    expect(artworkById, hasLength(135));
     expect(artworkById.values, everyElement(isNotNull));
 
     Set<String> idsFor(StorePreviewArtworkKind kind) => artworkById.entries
@@ -108,7 +108,7 @@ void main() {
     expect(idsFor(StorePreviewArtworkKind.illustration), {
       'whiskas-adult-3-1500',
     });
-    expect(idsFor(StorePreviewArtworkKind.template), hasLength(114));
+    expect(idsFor(StorePreviewArtworkKind.template), hasLength(115));
     expect(storeReviewArtworkFor('unknown-review-product'), isNull);
   });
 
@@ -139,6 +139,28 @@ void main() {
         expect(StoreReviewAmazonListing.asinForProductUri(link!), asin);
         expect(link.queryParameters['tag'], 'dopmi0b-20');
       }
+    },
+  );
+
+  test(
+    "Hill's i/d finds the 1.81 kg dry cat food and opens its exact ASIN",
+    () async {
+      final repository = StoreReviewRepository(
+        currentUser: () => 'customer',
+        changes: const Stream.empty(),
+        preview: false,
+      );
+      final products = (await repository.catalog()).products;
+      final product = filterStoreProducts(
+        products,
+        species: 'cat',
+        query: "Hill's i/d 1.81 kg",
+      ).single;
+      expect(product.brand, "Hill's Prescription Diet");
+      expect(product.flavor, 'Pollo');
+      expect(product.weightKg, 1.81);
+      final link = await repository.productLink(product.id);
+      expect(StoreReviewAmazonListing.asinForProductUri(link!), 'B00AN6LTEC');
     },
   );
 

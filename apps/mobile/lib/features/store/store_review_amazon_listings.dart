@@ -271,6 +271,11 @@ const storeReviewAmazonListings = <String, StoreReviewAmazonListing>{
     'https://m.media-amazon.com/images/I/71SvkbQq+lL._AC_SY300_SX300_QL70_ML2_.jpg',
     productUrl: 'https://www.amazon.com.mx/dp/B087F5L54Q?&linkCode=ll2&tag=dopmi0b-20&linkId=634effd06319f8a670599088ad4a595a&ref_=as_li_ss_tl',
   ),
+  'hills-prescription-diet-id-0-1810': StoreReviewAmazonListing(
+    'B00AN6LTEC',
+    'https://m.media-amazon.com/images/I/71Y+c+xuNOL._AC_SL1500_.jpg',
+    productUrl: 'https://www.amazon.com.mx/dp/B00AN6LTEC?&linkCode=ll2&tag=dopmi0b-20&linkId=95ca940339cea6edeb78cdf178cdd3f5&ref_=as_li_ss_tl',
+  ),
   'kirkland-mature-dog-0-18100': StoreReviewAmazonListing(
     'B077M4LJ8Z',
     'https://m.media-amazon.com/images/I/61Q05Je3OxL._AC_SL1000_.jpg',
