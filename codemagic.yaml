@@ -623,3 +623,24 @@ workflows:
         submit_to_app_store: true
         cancel_previous_submissions: false
         release_type: AFTER_APPROVAL
+
+
+  asc-existing-482:
+    name: Submit the approved Dopmi iOS 482 to App Review
+    instance_type: mac_mini_m2
+    max_build_duration: 15
+    integrations:
+      app_store_connect: dopmi_app_store
+    scripts:
+      - name: Reconcile App Review and submit the existing build
+        script: |
+          set -eu
+          if ! command -v app-store-connect >/dev/null 2>&1; then
+            tool_dir="$(mktemp -d)"
+            python3 -m venv "$tool_dir"
+            env -i HOME="$HOME" PATH="$PATH" "$tool_dir/bin/pip" install --quiet --only-binary=:all: codemagic-cli-tools==0.73.2
+            export PATH="$tool_dir/bin:$PATH"
+          fi
+          python3 scripts/submit_existing_482.py
+    artifacts:
+      - asc-review-482.json
