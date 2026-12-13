@@ -181,6 +181,30 @@ final storeReviewProducts = <StoreProduct>[
     ],
   ),
   ..._family(
+    id: 'ganador-adult',
+    brand: 'Ganador',
+    name: 'Adulto razas medianas y grandes',
+    species: 'dog',
+    age: 'adult',
+    searchAlias: 'original costal',
+    sizes: ['medium', 'large'],
+    recipes: [
+      (null, [20]),
+    ],
+  ),
+  ..._family(
+    id: 'nucan-adult',
+    brand: 'Nucan',
+    name: 'Adulto',
+    species: 'dog',
+    age: 'adult',
+    searchAlias: 'nupec costal',
+    sizes: ['small', 'medium', 'large'],
+    recipes: [
+      (null, [25]),
+    ],
+  ),
+  ..._family(
     id: 'pedigree-adult',
     brand: 'Pedigree',
     name: 'Adulto',
@@ -189,6 +213,18 @@ final storeReviewProducts = <StoreProduct>[
     sizes: ['small', 'medium', 'large'],
     recipes: [
       ('Res y vegetales', [0.5, 2, 4, 11, 12, 20, 21]),
+    ],
+  ),
+  ..._family(
+    id: 'pedigree-adult-bundle',
+    brand: 'Pedigree',
+    name: 'Adulto 20 + 12 kg',
+    species: 'dog',
+    age: 'adult',
+    searchAlias: 'paquete combo dos costales',
+    sizes: ['small', 'medium', 'large'],
+    recipes: [
+      (null, [32]),
     ],
   ),
   ..._family(
