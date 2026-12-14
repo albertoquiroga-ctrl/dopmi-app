@@ -15,7 +15,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'community_test.dart' show FakeCommunity;
 import 'measurement_test.dart' show AnalyticsSpy, DiagnosticsSpy;
 
-const _affiliateHeading = 'Enlaces de afiliado';
+const _affiliateLinkLabel = 'Enlace de afiliado';
 const _affiliateDisclosure =
     'Como Afiliado de Amazon, percibo dinero con las compras elegibles.';
 
@@ -97,6 +97,17 @@ Future<void> revealStoreProduct(WidgetTester tester, Finder product) async {
   );
   await tester.scrollUntilVisible(product, 160, scrollable: viewport.first);
   await tester.pumpAndSettle();
+}
+
+class _DeferredAmazonStore extends StoreReviewRepository {
+  _DeferredAmazonStore({required super.currentUser, required super.changes})
+    : super(preview: false);
+
+  Completer<Uri?>? nextLink;
+
+  @override
+  Future<Uri?> productLink(String productId) =>
+      nextLink?.future ?? super.productLink(productId);
 }
 
 class StoreFake implements StoreRepository {
@@ -215,7 +226,7 @@ void main() {
   });
 
   testWidgets(
-    'cat kit explains the affiliate link and opens only after confirmation',
+    'cat kit labels and opens the exact affiliate link and blocks a revoked request',
     (tester) async {
       tester.view.devicePixelRatio = 1;
       tester.view.physicalSize = const Size(377, 852);
@@ -226,6 +237,10 @@ void main() {
       final changes = StreamController<String?>.broadcast();
       addTearDown(() => unawaited(changes.close()));
       String? actor = 'play-tester';
+      final repository = _DeferredAmazonStore(
+        currentUser: () => actor,
+        changes: changes.stream,
+      );
       final analytics = AnalyticsSpy();
       final measurement = await tester.runAsync(
         () => _storeMeasurement(analytics, consent: true),
@@ -233,13 +248,7 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
-            storeRepositoryProvider.overrideWithValue(
-              StoreReviewRepository(
-                currentUser: () => actor,
-                changes: changes.stream,
-                preview: false,
-              ),
-            ),
+            storeRepositoryProvider.overrideWithValue(repository),
             measurementControllerProvider.overrideWith((_) => measurement),
             communityRepositoryProvider.overrideWithValue(FakeCommunity()),
             storeLinkOpenerProvider.overrideWithValue((uri) async {
@@ -257,7 +266,6 @@ void main() {
         findsOneWidget,
       );
       expect(find.text('Precio y pago en Amazon México'), findsNothing);
-      final affiliateHeading = find.text(_affiliateHeading);
       final affiliateNotice = find.text(_affiliateDisclosure);
       expect(affiliateNotice, findsOneWidget);
       final hero = find.byKey(const ValueKey('store-hero'));
@@ -281,7 +289,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('store-kit-screen')), findsOneWidget);
       expect(find.text('Kit de adopción para gatos'), findsOneWidget);
-      expect(find.textContaining(_affiliateDisclosure), findsOneWidget);
+      expect(find.textContaining(_affiliateDisclosure), findsNothing);
       expect(opened, isEmpty);
       expect(
         find.byKey(const ValueKey('store-kit-amazon-kit-dog-leash')),
@@ -291,40 +299,22 @@ void main() {
         const ValueKey('store-kit-amazon-kit-cat-collar'),
       );
       await tester.ensureVisible(collar);
-      await tester.tap(collar);
       await tester.pumpAndSettle();
-      final handoff = find.byKey(const ValueKey('store-amazon-handoff'));
-      expect(handoff, findsOneWidget);
-      final journey = find.byKey(const ValueKey('store-amazon-journey'));
-      expect(journey, findsOneWidget);
+      final collarCard = find
+          .ancestor(of: collar, matching: find.byType(DecoratedBox))
+          .first;
       expect(
-        find.descendant(of: journey, matching: find.text('DopMi')),
+        find.descendant(
+          of: collarCard,
+          matching: find.text(_affiliateLinkLabel),
+        ),
         findsOneWidget,
       );
-      expect(
-        find.descendant(of: journey, matching: find.text('Amazon México')),
-        findsOneWidget,
-      );
-      expect(find.text('Precio y pago'), findsOneWidget);
-      expect(find.text('Código de afiliado incluido'), findsOneWidget);
-      expect(find.text('Tu compra continúa en Amazon'), findsOneWidget);
-      expect(affiliateHeading, findsOneWidget);
-      expect(affiliateNotice, findsOneWidget);
       expect(opened, isEmpty);
-      expect(analytics.events, [FirebaseProductAnalytics.storeCatalogViewed]);
-      await tester.tap(find.text('Seguir en DopMi'));
-      await tester.pumpAndSettle();
-      expect(handoff, findsNothing);
-      expect(collar, findsOneWidget);
-      expect(opened, isEmpty);
-      expect(analytics.events, [FirebaseProductAnalytics.storeCatalogViewed]);
       await tester.tap(collar);
       await tester.pumpAndSettle();
-      final openAmazon = find.text('Ir a Amazon México');
-      await tester.ensureVisible(openAmazon);
-      await tester.pumpAndSettle();
-      await tester.tap(openAmazon);
-      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('store-kit-screen')), findsOneWidget);
+      expect(find.text('Tu compra continúa en Amazon'), findsNothing);
       final collarListing = storeReviewKitItems
           .singleWhere((item) => item.id == 'kit-cat-collar')
           .listing;
@@ -338,13 +328,16 @@ void main() {
         null,
         {'asin': collarListing.asin},
       ]);
+      final nextLink = Completer<Uri?>();
+      repository.nextLink = nextLink;
       await tester.tap(collar);
       await tester.pumpAndSettle();
-      expect(handoff, findsOneWidget);
+      expect(find.text('Abriendo Amazon México…'), findsOneWidget);
       actor = null;
       changes.add(null);
       await tester.pumpAndSettle();
-      expect(handoff, findsNothing);
+      nextLink.complete(collarListing.productUri);
+      await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('store-kit-screen')), findsNothing);
       expect(opened, hasLength(1));
       expect(analytics.events, hasLength(2));
@@ -372,6 +365,7 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     final opened = <Uri>[];
+    final launchResult = Completer<bool>();
     final repository = StoreReviewRepository(
       currentUser: () => 'play-tester',
       changes: const Stream.empty(),
@@ -391,7 +385,7 @@ void main() {
           communityRepositoryProvider.overrideWithValue(FakeCommunity()),
           storeLinkOpenerProvider.overrideWithValue((uri) async {
             opened.add(uri);
-            return mode.launchSucceeds;
+            return launchResult.future;
           }),
         ],
         child: const MaterialApp(home: Scaffold(body: StoreScreen())),
@@ -416,7 +410,8 @@ void main() {
       find.text('Vista previa TEST'),
       preview ? findsOneWidget : findsNothing,
     );
-    expect(find.text(_affiliateDisclosure), findsOneWidget);
+    expect(find.text(_affiliateDisclosure), findsNothing);
+    expect(find.text(_affiliateLinkLabel), findsOneWidget);
     final size = find.byKey(
       const ValueKey('store-variant-pedigree-mini-0-10000'),
     );
@@ -434,42 +429,39 @@ void main() {
       storeAmazonImageAtSize(originalPhoto, 768).toString(),
     );
     expect(opened, isEmpty);
-    await tester.tap(find.text('Ver producto en Amazon México'));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('store-amazon-handoff')), findsOneWidget);
-    expect(opened, isEmpty);
     tester.view.physicalSize = const Size(320, 640);
     tester.platformDispatcher.textScaleFactorTestValue = 2;
     await tester.pumpAndSettle();
-    final handoffScroll = find.descendant(
-      of: find.byKey(const ValueKey('store-amazon-handoff')),
-      matching: find.byType(Scrollable),
+    final openAmazon = find.text('Ver producto en Amazon México');
+    expect(openAmazon.hitTestable(), findsOneWidget);
+    expect(find.text(_affiliateLinkLabel).hitTestable(), findsOneWidget);
+    await tester.tap(openAmazon);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('store-product-detail')), findsOneWidget);
+    expect(find.text('Tu compra continúa en Amazon'), findsNothing);
+    expect(
+      tester
+          .widget<FilledButton>(
+            find.widgetWithText(FilledButton, 'Abriendo comercio…'),
+          )
+          .onPressed,
+      isNull,
     );
-    final affiliateNotice = find.text(_affiliateDisclosure);
-    await tester.scrollUntilVisible(
-      affiliateNotice,
-      120,
-      scrollable: handoffScroll,
+    expect(opened, hasLength(1));
+    expect(
+      analytics.events,
+      isNot(contains(FirebaseProductAnalytics.amazonStoreOutbound)),
     );
-    expect(affiliateNotice, findsOneWidget);
-    final continueToAmazon = find.text('Ir a Amazon México');
-    await tester.scrollUntilVisible(
-      continueToAmazon,
-      120,
-      scrollable: handoffScroll,
-    );
+    launchResult.complete(mode.launchSucceeds);
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
-    await tester.tap(continueToAmazon);
-    tester.view.physicalSize = const Size(377, 852);
-    tester.platformDispatcher.clearTextScaleFactorTestValue();
-    await tester.pumpAndSettle();
     final listing = storeReviewAmazonListings['pedigree-mini-0-10000']!;
     expect(opened.single.path, '/dp/B00DUAMJDS');
     expect(opened.single.toString(), listing.productUrl);
-    if (mode.launchSucceeds) {
-      expect(find.textContaining('No pudimos abrir el comercio'), findsNothing);
-    }
+    expect(
+      find.textContaining('No pudimos abrir el comercio'),
+      mode.launchSucceeds ? findsNothing : findsOneWidget,
+    );
     final measured = !preview && consent == true;
     expect(analytics.events, [
       if (measured) FirebaseProductAnalytics.storeCatalogViewed,
@@ -645,7 +637,7 @@ void main() {
       );
       expect(find.text('Vista previa de Tienda'), findsOneWidget);
       expect(find.text('Alimento para perros y gatos'), findsNothing);
-      expect(find.text(_affiliateHeading), findsNothing);
+      expect(find.text(_affiliateLinkLabel), findsNothing);
       expect(
         find.textContaining('Catálogo TEST. No permite compras reales.'),
         findsOneWidget,

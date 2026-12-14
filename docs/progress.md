@@ -11070,3 +11070,10 @@ El catálogo prepara las fotos de las filas conforme se acercan a la pantalla. L
 Pendiente con el integrador de la Dell. Incorporar el correctivo al siguiente candidato compatible, probarlo desde las rutas de Adoptante y Rescatista y verificar la publicación en México. En el teléfono, tocar Tienda para comprobar que el dibujo se conserva, desplazarse para revisar las fotos, abrir una variante y cancelar desde el aviso de Amazon. La latencia de la app instalada queda pendiente de medición. La referencia de Irlanda cotejada al inicio y cierre del correctivo fue `d9f9aa430ffc4b1d9df76e49e7efbe9f0e5cae1c`.
 
 La primera corrida de CI sacó a la luz pruebas que daban por montadas las tarjetas fuera de pantalla. Los recorridos ahora se desplazan hasta las tarjetas antes de probar su interacción.
+
+
+## 13 de diciembre de 2026 · Apertura directa de Amazon desde Tienda
+
+Alberto pidió eliminar la pantalla previa a Amazon y las repeticiones del texto sobre compras elegibles. El botón «Ver producto en Amazon México» y los botones del kit abren el enlace externo de la opción elegida. El catálogo conserva una sola declaración del acuerdo de Amazon México. Junto a los botones se lee «Enlace de afiliado». [Entrega #25](https://github.com/albertoquiroga-ctrl/dopmi-operaciones/issues/25) · [Acuerdo de Amazon México, sección 5](https://afiliados.amazon.com.mx/help/operating/agreement) · [Guía de divulgación](https://afiliados.amazon.com.mx/help/node/topic/GHQNZAU6669EZS98).
+
+La salida conserva el enlace SiteStripe completo y la medición consentida tras abrir el destino. Al probar el binario instalado, elegir una presentación, pulsar el botón de Amazon México y comprobar que abre directamente ese producto. Volver a Dopmi y repetir desde el kit. La verificación del binario y su disponibilidad pública corresponden al siguiente candidato conciliado de cada plataforma.

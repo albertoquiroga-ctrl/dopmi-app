@@ -170,7 +170,7 @@ void main() {
         ),
       ]) {
     testWidgets(
-      'catalog purchase requires confirmation for $name',
+      'catalog opens the selected Amazon presentation directly for $name',
       (tester) async {
         final opened = <Uri>[];
         final analytics = AnalyticsSpy();
@@ -278,31 +278,18 @@ void main() {
         expect(tester.widget<Text>(selectedVariant).data, expectedVariant);
 
         final offer = find.text('Ver producto en Amazon México');
-        await tester.ensureVisible(offer);
-        await tester.tap(offer);
-        await tester.pumpAndSettle();
-        expect(
-          find.text(
-            'Como Afiliado de Amazon, percibo dinero con las compras elegibles.',
-          ),
-          findsOneWidget,
-        );
+        expect(find.text('Enlace de afiliado'), findsOneWidget);
         expect(opened, isEmpty);
-        await tester.tap(find.text('Seguir en DopMi'));
-        await tester.pumpAndSettle();
-        expect(opened, isEmpty);
-        expect(tester.widget<Text>(selectedVariant).data, expectedVariant);
         expect(
           analytics.events,
           isNot(contains(FirebaseProductAnalytics.approvalAmazonOutbound)),
         );
-
+        await tester.ensureVisible(offer);
+        await tester.pumpAndSettle();
         await tester.tap(offer);
         await tester.pumpAndSettle();
-        final continueToAmazon = find.text('Ir a Amazon México');
-        await tester.ensureVisible(continueToAmazon);
-        await tester.tap(continueToAmazon);
-        await tester.pumpAndSettle();
+        expect(find.text('Tu compra continúa en Amazon'), findsNothing);
+        expect(tester.widget<Text>(selectedVariant).data, expectedVariant);
         expect(views(), 2);
         if (fromApproval) {
           expect(
