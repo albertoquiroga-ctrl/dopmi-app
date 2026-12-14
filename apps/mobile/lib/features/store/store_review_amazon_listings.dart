@@ -256,6 +256,11 @@ const storeReviewAmazonListings = <String, StoreReviewAmazonListing>{
     'https://m.media-amazon.com/images/I/61MsbGv5FNL._AC_SL1000_.jpg',
     productUrl: 'https://www.amazon.com.mx/dp/B0153V4E8Y?th=1&linkCode=ll2&tag=dopmi0b-20&linkId=e9221ea1c825bc985443f7a4eb555eec&ref_=as_li_ss_tl',
   ),
+  'ganador-adult-0-20000': StoreReviewAmazonListing(
+    'B0CXYTC8WM',
+    'https://m.media-amazon.com/images/I/61IkerBql0L._AC_SL1000_.jpg',
+    productUrl: 'https://www.amazon.com.mx/dp/B0CXYTC8WM?&linkCode=ll2&tag=dopmi0b-20&linkId=368c7a2c2724a7e055840a5dec5de134&ref_=as_li_ss_tl',
+  ),
   'gatina-adult-0-15000': StoreReviewAmazonListing(
     'B0D363LYFK',
     'https://m.media-amazon.com/images/I/71BwrM7qYHL._AC_SY300_SX300_QL70_ML2_.jpg',
@@ -286,6 +291,11 @@ const storeReviewAmazonListings = <String, StoreReviewAmazonListing>{
     'https://m.media-amazon.com/images/I/31EhZFcptML.jpg',
     productUrl: 'https://www.amazon.com.mx/dp/B07BCQNR3N?&linkCode=ll2&tag=dopmi0b-20&linkId=0e72843c1b16b2172da4a3f2028457ed&ref_=as_li_ss_tl',
   ),
+  'nucan-adult-0-25000': StoreReviewAmazonListing(
+    'B07NLKSWRD',
+    'https://m.media-amazon.com/images/I/41Pv9rfcxtL._AC_SL750_.jpg',
+    productUrl: 'https://www.amazon.com.mx/dp/B07NLKSWRD?&linkCode=ll2&tag=dopmi0b-20&linkId=fb4634b85d0ff8aaced9025998518a65&ref_=as_li_ss_tl',
+  ),
   'nupec-adult-small-0-2000': StoreReviewAmazonListing(
     'B0153V49XO',
     'https://m.media-amazon.com/images/I/51GzI9iM+FL._AC_SL1000_.jpg',
@@ -315,6 +325,11 @@ const storeReviewAmazonListings = <String, StoreReviewAmazonListing>{
     'B0BVP3889G',
     'https://m.media-amazon.com/images/I/71L0F8lD3KL._AC_SL1500_.jpg',
     productUrl: 'https://www.amazon.com.mx/dp/B0BVP3889G?&linkCode=ll2&tag=dopmi0b-20&linkId=c2db6efefe32fcca4af9604e2ab0cd21&ref_=as_li_ss_tl',
+  ),
+  'pedigree-adult-bundle-0-32000': StoreReviewAmazonListing(
+    'B0G7LC9T95',
+    'https://m.media-amazon.com/images/I/51t8lBvPtDL._AC_SL1001_.jpg',
+    productUrl: 'https://www.amazon.com.mx/dp/B0G7LC9T95?&linkCode=ll2&tag=dopmi0b-20&linkId=75c4a9dc1eb21835109f4db176a0e99c&ref_=as_li_ss_tl',
   ),
   'pedigree-high-protein-0-10000': StoreReviewAmazonListing(
     'B0CYV545ZP',

@@ -94,7 +94,7 @@ void main() {
       for (final product in storeReviewProducts)
         product.id: storeReviewArtworkFor(product.id),
     };
-    expect(artworkById, hasLength(135));
+    expect(artworkById, hasLength(138));
     expect(artworkById.values, everyElement(isNotNull));
 
     Set<String> idsFor(StorePreviewArtworkKind kind) => artworkById.entries
@@ -108,7 +108,7 @@ void main() {
     expect(idsFor(StorePreviewArtworkKind.illustration), {
       'whiskas-adult-3-1500',
     });
-    expect(idsFor(StorePreviewArtworkKind.template), hasLength(115));
+    expect(idsFor(StorePreviewArtworkKind.template), hasLength(118));
     expect(storeReviewArtworkFor('unknown-review-product'), isNull);
   });
 
@@ -126,6 +126,9 @@ void main() {
         'Mainstay': (15.0, 'B01N0AFP1R'),
         'Apawpacho': (15.0, 'B0F83WG68D'),
         'Pedigree High Protein': (18.0, 'B09V3K7SKQ'),
+        'Ganador': (20.0, 'B0CXYTC8WM'),
+        'Nucan': (25.0, 'B07NLKSWRD'),
+        'Pedigree paquete': (32.0, 'B0G7LC9T95'),
       };
       for (final entry in presentations.entries) {
         final (weight, asin) = entry.value;
