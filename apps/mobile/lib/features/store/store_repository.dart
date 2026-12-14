@@ -334,6 +334,19 @@ final storePreviewImageProvider =
       (ref) => storeAmazonAvailable ? storeReviewAmazonArtworkFor : (_) => null,
     );
 
+// Parse the pack before punctuation is stripped and "12 kg" becomes a
+// single-bag weight. Match the composition printed on the product, not its sum.
+final _packPattern = RegExp(
+  r'\b(\d+(?:[.,]\d+)?)\s*(?:kg)?\s*\+\s*(\d+(?:[.,]\d+)?)\s*(?:kg)?\b',
+  caseSensitive: false,
+);
+
+(String, String)? _packWeights(String value) {
+  final match = _packPattern.firstMatch(value);
+  if (match == null) return null;
+  return (match[1]!.replaceAll(',', '.'), match[2]!.replaceAll(',', '.'));
+}
+
 List<StoreProduct> filterStoreProducts(
   List<StoreProduct> source, {
   required String species,
@@ -345,7 +358,8 @@ List<StoreProduct> filterStoreProducts(
   String? flavor,
   double? weightKg,
 }) {
-  final search = _storeSearchText(query);
+  final pack = _packWeights(query);
+  final search = _storeSearchText(query.replaceFirst(_packPattern, ' '));
   final weightPattern = RegExp(r'\b(\d+(?:\.\d+)?) *(kg|g)\b');
   final searchWeights = weightPattern
       .allMatches(search)
@@ -367,6 +381,7 @@ List<StoreProduct> filterStoreProducts(
             (brands.isEmpty || brands.contains(item.brand)) &&
             (flavor == null || item.flavor == flavor) &&
             (weightKg == null || item.weightKg == weightKg) &&
+            (pack == null || _packWeights(item.name) == pack) &&
             searchWeights.every((weight) => weight == item.weightKg) &&
             (terms.isEmpty || _matchesStoreQuery(item, terms)),
       )

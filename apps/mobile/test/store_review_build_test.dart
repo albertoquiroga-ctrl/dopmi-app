@@ -145,6 +145,55 @@ void main() {
     },
   );
 
+  test('a two-bag search matches the exact pack, not single bags', () async {
+    final repository = StoreReviewRepository(
+      currentUser: () => 'customer',
+      changes: const Stream.empty(),
+      preview: false,
+    );
+    final products = (await repository.catalog()).products;
+    List<StoreProduct> findPack(
+      String query, {
+      double? weight,
+      String species = 'dog',
+    }) => filterStoreProducts(
+      products,
+      species: species,
+      query: query,
+      weightKg: weight,
+    );
+
+    for (final query in [
+      'Pedigree Adulto 20 + 12 kg',
+      'PEDIGREE 20kg+12KG',
+      'Pedigree 20 + 12',
+      'Pedigree 32 kg',
+      'Pedigree paquete',
+    ]) {
+      final result = findPack(query);
+      expect(result, hasLength(1), reason: query);
+      final product = result.single;
+      expect(product.weightKg, 32);
+      final link = (await repository.productLink(product.id))!;
+      expect(StoreReviewAmazonListing.asinForProductUri(link), 'B0G7LC9T95');
+      expect(link.queryParameters['tag'], 'dopmi0b-20');
+    }
+    expect(findPack('Pedigree 20 + 12 kg', weight: 20), isEmpty);
+    expect(findPack('Pedigree 20 + 12 kg', species: 'cat'), isEmpty);
+    expect(findPack('Pedigree 16 + 16 kg'), isEmpty);
+    expect(findPack('Ganador 20 + 12 kg'), isEmpty);
+    expect(findPack('Pedigree 12 kg').any((p) => p.weightKg == 32), isFalse);
+    final bags = findPack('Pedigree 20 kg');
+    expect(bags.map((p) => p.weightKg), everyElement(20));
+    final single = bags.singleWhere((p) => p.familyId == 'pedigree-adult');
+    expect(
+      StoreReviewAmazonListing.asinForProductUri(
+        (await repository.productLink(single.id))!,
+      ),
+      'B0BVP3889G',
+    );
+  });
+
   test(
     "Hill's i/d finds the 1.81 kg dry cat food and opens its exact ASIN",
     () async {

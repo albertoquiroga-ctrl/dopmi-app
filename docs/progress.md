@@ -1,3 +1,9 @@
+## 14/dic/2026 CDMX — Búsqueda de la presentación de dos costales
+
+R07 reprodujo en la base `32b0d668` de [#24](https://github.com/albertoquiroga-ctrl/dopmi-operaciones/issues/24) que «Pedigree Adulto 20 + 12 kg» devolvía una lista vacía. El buscador eliminaba el signo y exigía 12 kg de peso total. La rama `codex/r07-busqueda-paquete-20261214` coteja la composición de dos costales con el nombre de catálogo antes de aplicar los demás filtros. Conserva las presentaciones individuales y los enlaces.
+
+Flutter local mediante la cola de la Dell aprobó los cuatro archivos de Tienda (48 pruebas) y el análisis sin incidencias. Para QA remota en el siguiente candidato compatible, buscar «Pedigree 20kg+12kg» en Perros, comprobar 32 kg y destino interceptado B0G7LC9T95, volver y buscar «Pedigree 20 kg». La bolsa de res y vegetales conserva B0BVP3889G y el paquete debe quedar fuera. Confirmar exclusión en Gatos y con filtro de 20 kg. R04 conserva integración, QA y publicación. La 486 firmada sigue intacta. Falta observar el cambio expuesto y medir con la cobertura de #26.
+
 ## 11/dic/2026 CDMX — Control de orden por peso en Tienda
 
 El titular señaló que las dos flechas no explicaban qué se ordenaba ni cómo cambiarlo. Ahora el control muestra la dirección activa junto al conteo y abre un menú con las dos opciones de peso. El catálogo empieza de menor a mayor. El menú marca el orden actual y cerrar el menú conserva la selección. [Ficha de entrega](https://github.com/albertoquiroga-ctrl/dopmi-operaciones/issues/23).
