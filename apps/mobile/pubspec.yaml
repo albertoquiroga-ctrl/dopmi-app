@@ -37,6 +37,7 @@ dependencies:
   firebase_core: ^4.15.0
   firebase_analytics: ^12.6.0
   firebase_crashlytics: ^5.4.0
+  firebase_messaging: ^16.7.0
   flutter_stripe_connect: 0.5.0
   google_maps_flutter: 2.19.0
   google_maps_flutter_ios_sdk9: 2.19.0

@@ -177,12 +177,14 @@ class SupabaseIdentityRepository implements IdentityRepository {
     this.onInitialAnalyticsChoice,
     this.onConfirmedSignup,
     this.onExternalAccess,
+    this.beforeLogout,
   }) : nativeIdentity = nativeIdentity ?? PlatformNativeIdentity(config);
   final NativeIdentity nativeIdentity;
   final Future<void> Function(String actor, bool enabled)?
   onInitialAnalyticsChoice;
   final Future<void> Function(String actor)? onConfirmedSignup;
   final Future<void> Function(String provider)? onExternalAccess;
+  final Future<void> Function()? beforeLogout;
   late final _accessChoices = AccessAnalyticsChoice(
     preferences,
     Uri.parse(config.url).host,
@@ -504,7 +506,11 @@ class SupabaseIdentityRepository implements IdentityRepository {
   }
 
   @override
-  Future<void> logout() => client.auth.signOut(scope: SignOutScope.local);
+  Future<void> logout() async {
+    await beforeLogout?.call();
+    await client.auth.signOut(scope: SignOutScope.local);
+  }
+
   @override
   Future<void> oauth(String provider, {bool? accessAnalytics}) async {
     if (!['google', 'apple'].contains(provider) ||
