@@ -48,6 +48,7 @@ before(async () => {
       unique(user_id,kind,source_id));
   `);
   await db.exec(await readFile(new URL('../../supabase/migrations/20261213220000_chat_push.sql', import.meta.url), 'utf8'));
+  await db.exec(await readFile(new URL('../../supabase/migrations/20261213221500_chat_push_serialize_installations.sql', import.meta.url), 'utf8'));
   for (const actor of [adopter, rescuer, other]) {
     await query('insert into public.profiles(id) values ($1)', [actor]);
     await query('insert into auth.sessions(id, user_id) values ($1,$2)', [sessions[actor], actor]);
@@ -122,4 +123,31 @@ test('admits only designated QA participants in QA mode', async () => {
   await message(adopter, rescuer);
   await useRole('service_role');
   assert.deepEqual((await claims()).map(job => job.notification_id), [toAdopter]);
+});
+
+test('a renewed installation in the same Auth session replaces the previous token and queued notices', async () => {
+  await enroll();
+  await message(rescuer, adopter);
+  await useRole('authenticated', adopter);
+  const renewed = randomUUID();
+  assert.equal(await register(renewed, 'renewed-token'), true);
+  await db.exec('reset role');
+  const newNotice = await message(rescuer, adopter);
+  await useRole('service_role');
+  const jobs = await claims();
+  assert.deepEqual(jobs.map(job => job.notification_id), [newNotice]);
+  assert.equal(await resolve(jobs[0]), 'renewed-token');
+});
+
+test('an unrelated account cannot transfer an installation with only its ID or only its token', async () => {
+  await enroll();
+  await useRole('authenticated', other);
+  assert.equal(await register(adopterDevice, 'other-token'), false);
+  assert.equal(await register(randomUUID(), 'adopter-token'), false);
+  await db.exec('reset role');
+  await message(rescuer, adopter);
+  await useRole('service_role');
+  const jobs = await claims();
+  assert.equal(jobs.length, 1);
+  assert.equal(await resolve(jobs[0]), 'adopter-token');
 });

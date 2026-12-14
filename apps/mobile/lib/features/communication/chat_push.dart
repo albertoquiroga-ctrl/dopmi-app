@@ -52,7 +52,8 @@ class ChatPushController extends ChangeNotifier with WidgetsBindingObserver {
   String? _registeredOwner;
   String? _signingOut;
   String? _message;
-  ({String owner, String id})? _pendingTap;
+  ({String owner, String id, bool canRetry})? _pendingTap;
+  Timer? _retryTap;
 
   String get _installationKey => 'dopmi.$namespace.chatPush.installation';
   String get _lastOwnerKey => 'dopmi.$namespace.chatPush.lastOwner';
@@ -105,7 +106,8 @@ class ChatPushController extends ChangeNotifier with WidgetsBindingObserver {
     if (_disposed || id == null || owner == null || _signingOut == owner) {
       return;
     }
-    _pendingTap = (owner: owner, id: id);
+    _retryTap?.cancel();
+    _pendingTap = (owner: owner, id: id, canRetry: true);
     notifyListeners();
   }
 
@@ -113,25 +115,48 @@ class ChatPushController extends ChangeNotifier with WidgetsBindingObserver {
     final tap = _pendingTap;
     _pendingTap = null;
     if (tap == null || tap.owner != owner || owner != _owner) return null;
-    final notice = await client
-        .from('dopmi_notifications')
-        .select('thread_id')
-        .eq('id', tap.id)
-        .eq('user_id', owner)
-        .eq('kind', 'message')
-        .maybeSingle();
-    final thread = notice?['thread_id'];
-    if (_owner != owner || thread is! String || !_uuid.hasMatch(thread)) {
+    try {
+      final notice = await client
+          .from('dopmi_notifications')
+          .select('thread_id')
+          .eq('id', tap.id)
+          .eq('user_id', owner)
+          .eq('kind', 'message')
+          .maybeSingle()
+          .timeout(const Duration(seconds: 5));
+      final thread = notice?['thread_id'];
+      if (_owner != owner || thread is! String || !_uuid.hasMatch(thread)) {
+        return null;
+      }
+      final permitted = await client
+          .from('dopmi_threads')
+          .select('id')
+          .eq('id', thread)
+          .maybeSingle()
+          .timeout(const Duration(seconds: 5));
+      return _owner == owner && _signingOut != owner && permitted != null
+          ? thread
+          : null;
+    } catch (_) {
+      if (!tap.canRetry ||
+          _disposed ||
+          _owner != owner ||
+          _signingOut == owner ||
+          _pendingTap != null) {
+        return null;
+      }
+      _retryTap?.cancel();
+      _retryTap = Timer(const Duration(seconds: 3), () {
+        if (_disposed ||
+            _owner != owner ||
+            _signingOut == owner ||
+            _pendingTap != null)
+          return;
+        _pendingTap = (owner: owner, id: tap.id, canRetry: false);
+        _notify();
+      });
       return null;
     }
-    final permitted = await client
-        .from('dopmi_threads')
-        .select('id')
-        .eq('id', thread)
-        .maybeSingle();
-    return _owner == owner && _signingOut != owner && permitted != null
-        ? thread
-        : null;
   }
 
   Future<void> _serialized(Future<void> Function() action) {
@@ -243,6 +268,7 @@ class ChatPushController extends ChangeNotifier with WidgetsBindingObserver {
     await messaging.setAutoInitEnabled(false);
     // When APNs is unavailable, server revocation still takes effect.
     await messaging.deleteToken().timeout(const Duration(seconds: 5));
+    await SecureSessionStorage.storage.delete(key: _installationKey);
     await preferences.remove(_lastOwnerKey);
   }
 
@@ -285,6 +311,7 @@ class ChatPushController extends ChangeNotifier with WidgetsBindingObserver {
     final owner = _owner;
     if (owner == null) return;
     _signingOut = owner;
+    _retryTap?.cancel();
     _pendingTap = null;
     try {
       await _serialized(() async {
@@ -293,7 +320,8 @@ class ChatPushController extends ChangeNotifier with WidgetsBindingObserver {
         }
       });
     } catch (_) {
-      // If the device is offline, the server also checks the live Auth session.
+      // An offline logout can leave a valid server session. Retry token
+      // retirement at startup or on resume, before enrolling another owner.
     }
   }
 
@@ -304,6 +332,7 @@ class ChatPushController extends ChangeNotifier with WidgetsBindingObserver {
   @override
   void dispose() {
     _disposed = true;
+    _retryTap?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     unawaited(_auth?.cancel());
     unawaited(_tokens?.cancel());
