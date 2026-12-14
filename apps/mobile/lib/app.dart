@@ -344,8 +344,11 @@ final routerProvider = Provider<GoRouter>((ref) {
                 routes: [
                   GoRoute(
                     path: '/store',
-                    builder: (_, _) => StoreScreen(
+                    builder: (_, state) => StoreScreen(
                       key: ValueKey(identity.identity?.id),
+                      entrySource: state.extra is StoreEntrySource
+                          ? state.extra! as StoreEntrySource
+                          : null,
                       navigation: const CommunityNav(3, selectedPath: '/store'),
                     ),
                   ),

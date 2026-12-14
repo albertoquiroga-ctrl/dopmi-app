@@ -67,6 +67,41 @@ class FirebaseProductAnalytics implements ProductAnalytics {
     'contribution_started',
     'contribution_confirmed',
   };
+  static const storeModes = {'adopter', 'rescuer', 'unknown'};
+  static const storeSurfaces = {
+    'adopter_tab',
+    'profile',
+    'rescuer_home',
+    'approval',
+    'unknown',
+  };
+
+  static void validatePayload(String name, Map<String, Object>? parameters) {
+    final params = parameters ?? const <String, Object>{};
+    final outbound =
+        name == amazonStoreOutbound || name == approvalAmazonOutbound;
+    final catalog = name == storeCatalogViewed || name == approvalCatalogViewed;
+    if (!outbound && !allowed.contains(name)) {
+      throw ArgumentError.value(name, 'name');
+    }
+    if (!catalog && !outbound) {
+      if (params.isNotEmpty) {
+        throw ArgumentError('El evento no admite parámetros');
+      }
+      return;
+    }
+    final asin = params['asin'];
+    if (outbound && (asin is! String || !_catalogAsin.hasMatch(asin))) {
+      throw ArgumentError('La salida requiere un ASIN del catálogo');
+    }
+    if (params.length == (outbound ? 1 : 0)) return;
+    if (params.length != (outbound ? 3 : 2) ||
+        !storeModes.contains(params['store_mode']) ||
+        !storeSurfaces.contains(params['store_surface'])) {
+      throw ArgumentError('Contexto de Tienda inválido');
+    }
+  }
+
   @override
   Future<void> pause() {
     _collectionRevision++;
@@ -95,25 +130,7 @@ class FirebaseProductAnalytics implements ProductAnalytics {
 
   @override
   Future<void> event(String name, {Map<String, Object>? parameters}) async {
-    if (name == amazonStoreOutbound || name == approvalAmazonOutbound) {
-      final asin = parameters?['asin'];
-      if (parameters?.length != 1 ||
-          asin is! String ||
-          !_catalogAsin.hasMatch(asin)) {
-        throw ArgumentError(
-          'Amazon Store outbound requires only a catalog ASIN',
-        );
-      }
-    } else {
-      if (!allowed.contains(name)) throw ArgumentError.value(name, 'name');
-      if (parameters != null && parameters.isNotEmpty) {
-        throw ArgumentError.value(
-          parameters,
-          'parameters',
-          'Dopmi measurement events do not accept payloads',
-        );
-      }
-    }
+    validatePayload(name, parameters);
     await analytics.logEvent(name: name, parameters: parameters);
   }
 }
@@ -185,6 +202,13 @@ class MeasurementController extends ChangeNotifier {
 
   bool get analyticsConsentCurrent =>
       analyticsEnabled && _analyticsRevision == _configuredAnalyticsRevision;
+  int? currentAnalyticsGrant(String actor) {
+    final revision = _analyticsChoice?.revision;
+    return revision != null && hasCurrentAnalyticsGrant(actor, revision)
+        ? revision
+        : null;
+  }
+
   bool hasCurrentAnalyticsGrant(String actor, int serverRevision) {
     final choice = _analyticsChoice;
     return ownerId == actor &&
@@ -763,14 +787,8 @@ class MeasurementController extends ChangeNotifier {
     if (!FirebaseProductAnalytics.allowed.contains(name)) {
       throw ArgumentError.value(name, 'name');
     }
-    if (parameters != null && parameters.isNotEmpty) {
-      throw ArgumentError.value(
-        parameters,
-        'parameters',
-        'Dopmi measurement events do not accept payloads',
-      );
-    }
-    await _sendAnalyticsEvent(name);
+    FirebaseProductAnalytics.validatePayload(name, parameters);
+    await _sendAnalyticsEvent(name, parameters: parameters);
   }
 
   /// Capture consent at confirmation. Call only after the external launch
@@ -778,6 +796,7 @@ class MeasurementController extends ChangeNotifier {
   void Function(String asin)? prepareAmazonStoreOutbound(
     String? actor, {
     bool fromApproval = false,
+    Map<String, Object> storeContext = const {},
   }) {
     if (actor == null || ownerId != actor || !analyticsConsentCurrent) {
       return null;
@@ -792,14 +811,14 @@ class MeasurementController extends ChangeNotifier {
       unawaited(
         _sendAnalyticsEvent(
           FirebaseProductAnalytics.amazonStoreOutbound,
-          parameters: {'asin': asin},
+          parameters: {'asin': asin, ...storeContext},
         ),
       );
       if (fromApproval) {
         unawaited(
           _sendAnalyticsEvent(
             FirebaseProductAnalytics.approvalAmazonOutbound,
-            parameters: {'asin': asin},
+            parameters: {'asin': asin, ...storeContext},
           ),
         );
       }

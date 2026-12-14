@@ -23,6 +23,8 @@ with variants(variant) as (
       where e.actor_id=source.actor_id and e.event_type='first_rescuer_reply') as rescuer_reply
   from private.dopmi_android_rescuer_acquisition source
   join auth.users account on account.id = source.actor_id
+  where not exists(select 1 from private.dopmi_campaign_placements p
+    where p.token=source.placement_token and p.experiment_id='social_v1')
 )
 select variants.variant,
   count(eligible.variant)::integer as attributed_accounts,

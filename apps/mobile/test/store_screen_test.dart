@@ -862,6 +862,27 @@ void main() {
       expect(find.text('Alimento dos'), findsOneWidget);
     },
   );
+  testWidgets(
+    'empty search can be cleared in one tap without changing species',
+    (tester) async {
+      await open(tester, StoreFake());
+      await tester.tap(find.text('Gatos'));
+      await tester.pumpAndSettle();
+      final search = find.byKey(const ValueKey('store-search'));
+      await tester.enterText(search, 'producto que no existe');
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pumpAndSettle();
+      final clear = find.text('Limpiar búsqueda y filtros');
+      await revealStoreProduct(tester, clear);
+      await tester.tap(clear);
+      await tester.pumpAndSettle();
+      expect(clear, findsNothing);
+      await revealStoreProduct(tester, find.text('Alimento felino'));
+      expect(find.text('Alimento felino'), findsOneWidget);
+      expect(find.text('Alimento dos'), findsNothing);
+    },
+  );
+
   test(
     'filters use real brands and numeric kg, independent from display names',
     () {
