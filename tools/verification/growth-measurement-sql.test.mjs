@@ -106,6 +106,10 @@ test('membresía real, reserva idempotente, contacto posterior con fuente reteni
   assert.equal(JSON.stringify(after).includes(donor), false);
 
   await db.exec('reset role');
+  const oldReport = await readFile(new URL('./android-rescuer-acquisition.sql',import.meta.url),'utf8');
+  const oldVariants = (await db.query(oldReport)).rows;
+  assert.equal(oldVariants.length,4);
+  assert.ok(oldVariants.every(variant => variant.attributed_accounts===0));
   const post = randomUUID(), thread = randomUUID();
   await db.query("insert into public.dopmi_adoptions(id,owner_id,pet_name,status) values($1,$2,'Mascota sintética','published')",[post,admin]);
   await db.query("insert into public.dopmi_threads(id,post_id,owner_id,adopter_id,pet_name) values($1,$2,$3,$4,'Mascota sintética')",[thread,post,admin,donor]);

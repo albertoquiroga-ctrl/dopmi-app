@@ -1,6 +1,14 @@
 
 begin;
 
+-- The original four variants remain valid and keep their historical meanings.
+-- New social placements use a distinct source variant in legacy aggregates.
+alter table private.dopmi_android_rescuer_acquisition
+  drop constraint dopmi_android_rescuer_acquisition_variant_check,
+  add constraint dopmi_android_rescuer_acquisition_variant_check
+    check (variant in ('personal-a','personal-b','pagina-a','pagina-b')
+      or (variant='social-v1' and placement_token is not null));
+
 create or replace function public.dopmi_record_android_experiment_acquisition(
   p_placement_token text, p_clicked_at timestamptz, p_expected_consent_revision bigint
 ) returns jsonb
@@ -64,7 +72,8 @@ begin
   end if;
   insert into private.dopmi_android_rescuer_acquisition(
     actor_id, variant, clicked_at, attributed_at, placement_token
-  ) values (actor, placement.variant, p_clicked_at, received_at, placement.token)
+  ) values (actor, case when social_audience is null then placement.variant else 'social-v1' end,
+    p_clicked_at, received_at, placement.token)
     on conflict(actor_id) do nothing;
   return jsonb_build_object('status', case when found then 'recorded' else 'already_recorded' end);
 end;
