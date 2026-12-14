@@ -25,6 +25,8 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - name: Validate mobile build configuration
         run: python3 scripts/test_mobile_config.py
+      - name: Check redacted iOS ODM diagnostics
+        run: python3 scripts/test_ios_odm.py
       - name: Validate isolated Firebase client configuration
         run: python3 scripts/test_firebase_config.py
       - uses: actions/setup-node@v4
@@ -80,6 +82,11 @@ jobs:
           DOPMI_VALUE_SIGNALS_POSTGRES_TEST: 'true'
           PGPASSWORD: postgres
         run: node --test tools/verification/adoption-value-signals-sql.test.mjs
+      - name: Meta consent and message races with the integrated growth schema
+        env:
+          DOPMI_META_ADS_POSTGRES_TEST: 'true'
+          PGPASSWORD: postgres
+        run: node --test tools/verification/meta-production-app-events-sql.test.mjs
       - name: Adoption reports, unique details and consent withdrawal against PostgreSQL
         env:
           DOPMI_REPORT_POSTGRES_TEST: 'true'
