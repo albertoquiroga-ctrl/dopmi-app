@@ -25,7 +25,7 @@ import 'capture_design_test.dart' show saveCapture;
 void main() {
   if (const bool.fromEnvironment('CAPTURE_AMAZON_STORE')) {
     testWidgets(
-      'capture the Amazon Store and handoff',
+      'capture the Amazon Store and direct link',
       _captureAmazonStore,
       variant: TargetPlatformVariant({TargetPlatform.android}),
     );
@@ -302,29 +302,14 @@ Future<void> _captureAmazonStore(WidgetTester tester) async {
     final detailAction = find.text('Ver producto en Amazon México');
     await tester.ensureVisible(detailAction);
     await tester.pumpAndSettle();
+    expect(affiliateNotice, findsNothing);
+    expect(find.text('Enlace de afiliado').hitTestable(), findsOneWidget);
+    await capture('detail');
     await tester.tap(detailAction.hitTestable());
     await tester.pumpAndSettle();
-    final handoff = find.byKey(const ValueKey('store-amazon-handoff'));
-    expect(handoff, findsOneWidget);
-    expect(tester.getBottomLeft(affiliateNotice).dy, lessThan(size.height));
-    await capture('handoff');
-
-    final handoffScroll = find.descendant(
-      of: handoff,
-      matching: find.byType(Scrollable),
-    );
-    final amazon = find.text('Ir a Amazon México');
-    await tester.scrollUntilVisible(amazon, 120, scrollable: handoffScroll);
-    await tester.pumpAndSettle();
-    expect(amazon.hitTestable(), findsOneWidget);
-    if (scale > 1) await capture('handoff-actions');
-    final stay = find.text('Seguir en DopMi');
-    await tester.scrollUntilVisible(stay, 120, scrollable: handoffScroll);
-    await tester.pumpAndSettle();
-    await tester.tap(stay.hitTestable());
-    await tester.pumpAndSettle();
-    expect(handoff, findsNothing);
-    expect(opened, isEmpty);
+    expect(opened.single.host, 'www.amazon.com.mx');
+    expect(find.byKey(const ValueKey('store-product-detail')), findsOneWidget);
+    expect(find.text('Tu compra continúa en Amazon'), findsNothing);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pumpAndSettle();

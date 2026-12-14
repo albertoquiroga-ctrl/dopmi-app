@@ -16,10 +16,10 @@ import 'store_kit_item.dart';
 import 'store_repository.dart';
 import 'store_review_amazon_listings.dart';
 
-const _storeCream = Color(0xfffaf1e7);
 const _storeBorder = Color(0xffeaded3);
 const _amazonAffiliateDisclosure =
     'Como Afiliado de Amazon, percibo dinero con las compras elegibles.';
+const _amazonAffiliateLinkLabel = 'Enlace de afiliado';
 
 /// Gate for every navigation entry/banner. This does not authorize the route:
 /// StoreScreen and the link RPC independently enforce current availability.
@@ -322,7 +322,6 @@ class _StoreContentState extends ConsumerState<_StoreContent> {
   late final ScrollController scroll;
   late final TextEditingController search;
   ModalRoute<Object?>? catalogOverlay;
-  MaterialPageRoute<bool>? amazonHandoff;
   String get species => widget.selection.species;
   set species(String value) => widget.selection.species = value;
   String? get age => widget.selection.age;
@@ -351,20 +350,17 @@ class _StoreContentState extends ConsumerState<_StoreContent> {
 
   @override
   void dispose() {
-    removeCatalogRoutes(catalogOverlay);
+    removeCatalogRoute(catalogOverlay);
     search.dispose();
     scroll.dispose();
     super.dispose();
   }
 
-  void removeCatalogRoutes(ModalRoute<Object?>? catalogRoute) {
-    final routes = [amazonHandoff, catalogRoute];
-    // Remove only routes owned by this catalog after the navigator frame.
+  void removeCatalogRoute(ModalRoute<Object?>? route) {
+    // Remove only the route owned by this catalog after the navigator frame.
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      for (final route in routes) {
-        if (route != null && route.isActive) {
-          route.navigator?.removeRoute(route);
-        }
+      if (route != null && route.isActive) {
+        route.navigator?.removeRoute(route);
       }
     });
   }
@@ -402,14 +398,6 @@ class _StoreContentState extends ConsumerState<_StoreContent> {
     }
     setState(() => opening = productId);
     try {
-      if (catalog.amazonProductLinks) {
-        final confirmed = await confirmAmazonHandoff(feedbackContext);
-        if (!confirmed ||
-            !feedbackContext.mounted ||
-            !canOpenProduct(productId, catalog, feedbackContext)) {
-          return;
-        }
-      }
       final measurement = catalog.amazonProductLinks && !catalog.preview
           ? _readStoreMeasurement(ref)
           : null;
@@ -451,20 +439,6 @@ class _StoreContentState extends ConsumerState<_StoreContent> {
     }
   }
 
-  Future<bool> confirmAmazonHandoff(BuildContext sourceContext) async {
-    final route = catalogPage<bool>(const _StoreAmazonHandoff());
-    amazonHandoff = route;
-    try {
-      return await Navigator.of(
-            sourceContext,
-            rootNavigator: true,
-          ).push(route) ??
-          false;
-    } finally {
-      if (identical(amazonHandoff, route)) amazonHandoff = null;
-    }
-  }
-
   Future<T?> showCatalogOverlay<T>(ModalRoute<T> route) async {
     if (catalogOverlay != null || !widget.catalog.enabled) return null;
     FocusScope.of(context).unfocus();
@@ -476,10 +450,10 @@ class _StoreContentState extends ConsumerState<_StoreContent> {
     }
   }
 
-  MaterialPageRoute<T> catalogPage<T>(Widget page) {
+  MaterialPageRoute<void> catalogPage(Widget page) {
     final catalog = widget.catalog;
     final actor = widget.actor;
-    return MaterialPageRoute<T>(
+    return MaterialPageRoute<void>(
       builder: (context) => Consumer(
         builder: (context, ref, child) {
           // Observe access in the visible route, even if the catalog is offstage.
@@ -490,7 +464,7 @@ class _StoreContentState extends ConsumerState<_StoreContent> {
               ref.watch(storeRepositoryProvider).userId != actor ||
               !identical(currentCatalog, catalog) ||
               !catalog.enabled) {
-            removeCatalogRoutes(catalogOverlay);
+            removeCatalogRoute(catalogOverlay);
             return Scaffold(
               appBar: AppBar(),
               body: const Center(
@@ -506,7 +480,7 @@ class _StoreContentState extends ConsumerState<_StoreContent> {
   }
 
   Future<void> showCatalogPage(Widget page) async {
-    await showCatalogOverlay(catalogPage<void>(page));
+    await showCatalogOverlay(catalogPage(page));
   }
 
   Future<void> showProductOptions(StoreProductGroup group) {
@@ -1291,8 +1265,7 @@ class _StoreKitScreenState extends State<_StoreKitScreen> {
                   ),
                   const SizedBox(height: 8),
                   const Text(
-                    'Cada artículo se compra por separado en Amazon México. '
-                    '$_amazonAffiliateDisclosure',
+                    'Cada artículo se compra por separado en Amazon México.',
                     style: TextStyle(height: 1.4, color: DopmiTokens.muted),
                   ),
                   for (final item in widget.items)
@@ -1402,7 +1375,7 @@ class _StoreKitCard extends StatelessWidget {
               ),
             ),
             const Text(
-              'Enlace de afiliado',
+              _amazonAffiliateLinkLabel,
               textAlign: TextAlign.center,
               style: TextStyle(fontSize: 12, color: DopmiTokens.muted),
             ),
@@ -1499,59 +1472,6 @@ class _StoreHero extends StatelessWidget {
         ),
       );
     },
-  );
-}
-
-class _StoreAffiliateNotice extends StatelessWidget {
-  const _StoreAffiliateNotice();
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.all(16),
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        if (MediaQuery.textScalerOf(context).scale(16) <= 26) ...[
-          const ExcludeSemantics(
-            child: CircleAvatar(
-              radius: 19,
-              backgroundColor: DopmiTokens.saffronSoft,
-              foregroundColor: DopmiTokens.cafeStrong,
-              child: Icon(Icons.info_outline, size: 23),
-            ),
-          ),
-          const SizedBox(width: 12),
-        ],
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Semantics(
-                header: true,
-                child: const Text(
-                  'Enlaces de afiliado',
-                  style: TextStyle(
-                    color: DopmiTokens.ink,
-                    fontSize: 16,
-                    fontWeight: FontWeight.w700,
-                    height: 1.2,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 5),
-              const Text(
-                _amazonAffiliateDisclosure,
-                style: TextStyle(
-                  color: DopmiTokens.muted,
-                  fontSize: 13,
-                  height: 1.35,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
-    ),
   );
 }
 
@@ -1842,7 +1762,7 @@ class _StoreProductDetailState extends State<_StoreProductDetail> {
                   const SizedBox(height: 5),
                   Text(
                     widget.amazonProductLinks
-                        ? _amazonAffiliateDisclosure
+                        ? _amazonAffiliateLinkLabel
                         : widget.preview
                         ? 'Catálogo TEST. No permite compras reales.'
                         : 'Consulta el precio y compra en ${selected.merchantName}.',
@@ -1858,236 +1778,6 @@ class _StoreProductDetailState extends State<_StoreProductDetail> {
           ),
         ),
       ),
-    );
-  }
-}
-
-class _StoreAmazonHandoff extends StatelessWidget {
-  const _StoreAmazonHandoff();
-
-  @override
-  Widget build(BuildContext context) {
-    final largeText = MediaQuery.textScalerOf(context).scale(16) > 26;
-    final affiliateNotice = DecoratedBox(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        border: Border.all(color: _storeBorder),
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: const _StoreAffiliateNotice(),
-    );
-    return Scaffold(
-      key: const ValueKey('store-amazon-handoff'),
-      backgroundColor: Colors.white,
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        surfaceTintColor: Colors.transparent,
-        foregroundColor: DopmiTokens.ink,
-        leading: const BackButton(),
-      ),
-      body: DonorCanvas(
-        child: SafeArea(
-          top: false,
-          child: Align(
-            alignment: Alignment.topCenter,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 460),
-              child: ListView(
-                padding: const EdgeInsets.fromLTRB(24, 20, 24, 24),
-                children: [
-                  Semantics(
-                    header: true,
-                    child: Text(
-                      'Tu compra continúa en Amazon',
-                      style: TextStyle(
-                        fontFamily: DopmiTokens.legacyDisplayFont,
-                        fontSize: largeText ? 24 : 30,
-                        height: 1.12,
-                        fontWeight: FontWeight.w600,
-                        color: DopmiTokens.ink,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  if (largeText) ...[
-                    affiliateNotice,
-                    const SizedBox(height: 14),
-                  ],
-                  const _StoreAmazonJourney(),
-                  if (!largeText) ...[
-                    const SizedBox(height: 14),
-                    affiliateNotice,
-                  ],
-                  const SizedBox(height: 12),
-                  const ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    dense: true,
-                    leading: ExcludeSemantics(
-                      child: Icon(
-                        Icons.link_rounded,
-                        color: DopmiTokens.cafeStrong,
-                      ),
-                    ),
-                    title: Text(
-                      'Código de afiliado incluido',
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                        color: DopmiTokens.ink,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  FilledButton(
-                    style: FilledButton.styleFrom(
-                      backgroundColor: DopmiTokens.cafeStrong,
-                      foregroundColor: Colors.white,
-                      minimumSize: const Size(0, 48),
-                    ),
-                    onPressed: () => Navigator.pop(context, true),
-                    child: const Row(
-                      mainAxisSize: MainAxisSize.min,
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Flexible(
-                          child: Text(
-                            'Ir a Amazon México',
-                            textAlign: TextAlign.center,
-                          ),
-                        ),
-                        SizedBox(width: 8),
-                        Icon(Icons.open_in_new_rounded, size: 18),
-                      ],
-                    ),
-                  ),
-                  TextButton(
-                    style: TextButton.styleFrom(
-                      foregroundColor: DopmiTokens.cafeStrong,
-                      minimumSize: const Size(0, 48),
-                    ),
-                    onPressed: () => Navigator.pop(context),
-                    child: const Text('Seguir en DopMi'),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _StoreAmazonJourney extends StatelessWidget {
-  const _StoreAmazonJourney();
-
-  @override
-  Widget build(BuildContext context) {
-    final stacked = MediaQuery.textScalerOf(context).scale(16) > 26;
-    final dopmi = _StoreJourneyStep(
-      name: 'DopMi',
-      icon: SvgPicture.asset(
-        'assets/profile/logo-paw-naranja.svg',
-        width: 23,
-        height: 23,
-        excludeFromSemantics: true,
-      ),
-    );
-    const amazon = _StoreJourneyStep(
-      name: 'Amazon México',
-      detail: 'Precio y pago',
-      icon: Icon(Icons.shopping_bag_outlined, size: 24),
-    );
-    return Semantics(
-      key: const ValueKey('store-amazon-journey'),
-      label: 'De DopMi a Amazon México. Ahí ves el precio y haces el pago.',
-      excludeSemantics: true,
-      child: Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: _storeCream,
-          border: Border.all(color: _storeBorder),
-          borderRadius: BorderRadius.circular(20),
-        ),
-        child: stacked
-            ? Column(
-                children: [
-                  dopmi,
-                  const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 8),
-                    child: Icon(
-                      Icons.arrow_downward_rounded,
-                      color: DopmiTokens.cafeStrong,
-                    ),
-                  ),
-                  amazon,
-                ],
-              )
-            : Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(child: dopmi),
-                  const Padding(
-                    padding: EdgeInsets.fromLTRB(8, 11, 8, 0),
-                    child: Icon(
-                      Icons.arrow_forward_rounded,
-                      color: DopmiTokens.cafeStrong,
-                    ),
-                  ),
-                  const Expanded(child: amazon),
-                ],
-              ),
-      ),
-    );
-  }
-}
-
-class _StoreJourneyStep extends StatelessWidget {
-  const _StoreJourneyStep({
-    required this.name,
-    required this.icon,
-    this.detail,
-  });
-
-  final String name;
-  final Widget icon;
-  final String? detail;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      children: [
-        CircleAvatar(
-          radius: 23,
-          backgroundColor: Colors.white,
-          foregroundColor: DopmiTokens.cafeStrong,
-          child: icon,
-        ),
-        const SizedBox(height: 8),
-        Text(
-          name,
-          textAlign: TextAlign.center,
-          style: const TextStyle(
-            fontSize: 16,
-            height: 1.2,
-            color: DopmiTokens.ink,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-        if (detail != null)
-          Padding(
-            padding: const EdgeInsets.only(top: 3),
-            child: Text(
-              detail!,
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                fontSize: 13,
-                height: 1.25,
-                color: DopmiTokens.muted,
-              ),
-            ),
-          ),
-      ],
     );
   }
 }
