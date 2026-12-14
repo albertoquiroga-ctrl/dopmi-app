@@ -127,6 +127,40 @@ test('membresía real, reserva idempotente, contacto posterior con fuente reteni
   assert.equal(messaging.first_messages, 1);
   assert.equal(messaging.bilateral_conversations, 1);
   assert.equal(messaging.adopter_replies, 1);
+  assert.equal(messaging.first_messages_mature_72h, 0);
+  assert.equal(messaging.received_replies_72h, 0);
+  for (const actor of [admin, donor]) {
+    await db.exec('reset role');
+    await db.query('insert into private.dopmi_growth_qa_actors(actor_id) values($1)',[actor]);
+    await as(admin);
+    const filtered = (await report()).placements.find(item => item.token===token).outcomes;
+    assert.equal(filtered?.first_messages ?? 0, 0);
+    assert.equal(filtered?.bilateral_conversations ?? 0, 0);
+    await db.exec('reset role');
+    await db.query('delete from private.dopmi_growth_qa_actors where actor_id=$1',[actor]);
+  }
+});
+
+test('ingestión anónima exige secreto de TEST, descarta duplicados y separa colocaciones QA', async () => {
+  await as(admin);
+  const token = await save(null, randomUUID(), {...placementFields,is_qa:true});
+  const receipt = randomUUID(), secret = randomUUID();
+  const ingest = (key, id = receipt) => db.query(
+    "select public.dopmi_record_growth_traffic($1,$2,'android','activation',$3)",[token,id,key]);
+  await as(null,'anon');
+  await ingest(secret, randomUUID());
+  await assert.rejects(db.query('select * from private.dopmi_growth_traffic'), {code:'42501'});
+  await db.exec('reset role');
+  await db.query("insert into vault.decrypted_secrets values('dopmi_growth_ingest_secret',$1)",[secret]);
+  await as(null,'anon');
+  await ingest(null, randomUUID());
+  await ingest(randomUUID(), randomUUID());
+  await ingest(secret);
+  await ingest(secret);
+  await db.exec('reset role');
+  assert.equal(await value('select count(*)::int value from private.dopmi_growth_traffic where token=$1',[token]),1);
+  await as(admin);
+  assert.equal((await report()).placements.some(row => row.token===token), false);
 });
 
 test('Tienda deduplica el catálogo, exige un intento y elimina el recorrido al revocar', async () => {

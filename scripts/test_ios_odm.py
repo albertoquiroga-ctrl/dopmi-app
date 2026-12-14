@@ -9,6 +9,9 @@ class TestOdm(unittest.TestCase):
         self.assertFalse(check(start)["generated"])
         self.assertFalse(check([signal, *start])["generated"])
         self.assertFalse(check([*start, signal.replace("synthetic", "")])["generated"])
+        for placeholder in ["null", "(null)", '""', "<private>", "XXXXXXXXXXXXXXXX", "redacted"]:
+            masked = signal.replace("synthetic", placeholder)
+            self.assertFalse(check([*start, masked])["generated"])
         result = check([*start, signal])
         self.assertTrue(result["generated"])
         self.assertNotIn("synthetic", repr(result))

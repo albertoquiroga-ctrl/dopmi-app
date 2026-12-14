@@ -1,3 +1,7 @@
+## 14/dic/2026 · Atribución de conversaciones #26
+
+[Relevo y pruebas](growth-measurement-handoff.md). Google Android permite seleccionar el primer mensaje. Meta Android sigue sin Contact en ambos borradores. GA4 iOS tiene el esquema SKAN vacío. El CI 49306902776 del producto 780dab35 ejecutó la carrera de Meta y revocación con PostgreSQL, antes omitida. Admin 99211758 distingue los dos contratos. La revisión detectó que un marcador oculto de ODM podía aceptarse. La corrección se prueba con entradas negativas y no registra valores. Pendientes externos de TEST, integración, publicación y tráfico en las fichas #26, #3, #6 y #10. No hay cambio de autorización publicitaria.
+
 ## 11/dic/2026 CDMX — Control de orden por peso en Tienda
 
 El titular señaló que las dos flechas no explicaban qué se ordenaba ni cómo cambiarlo. Ahora el control muestra la dirección activa junto al conteo y abre un menú con las dos opciones de peso. El catálogo empieza de menor a mayor. El menú marca el orden actual y cerrar el menú conserva la selección. [Ficha de entrega](https://github.com/albertoquiroga-ctrl/dopmi-operaciones/issues/23).

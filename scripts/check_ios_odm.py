@@ -11,7 +11,12 @@ def check(lines):
         linked |= "I-ACS023278" in line
         disabled |= "I-ACS023279" in line
         if debug and linked and "I-ACS023087" in line:
-            generated |= bool(re.search(r"_psmvalue_gads,\s*[^\s,]+", line))
+            match = re.search(r"_psmvalue_gads,\s*([A-Za-z0-9_+/=-]+)\s*$", line)
+            if match:
+                token = match[1]
+                generated |= len(set(token)) > 1 and token.lower() not in {
+                    "null", "nil", "undefined", "redacted", "private", "none"
+                }
     return dict(debug=debug, linked=linked, generated=generated, disabled=disabled)
 
 
