@@ -150,8 +150,9 @@ class ChatPushController extends ChangeNotifier with WidgetsBindingObserver {
         if (_disposed ||
             _owner != owner ||
             _signingOut == owner ||
-            _pendingTap != null)
+            _pendingTap != null) {
           return;
+        }
         _pendingTap = (owner: owner, id: tap.id, canRetry: false);
         _notify();
       });

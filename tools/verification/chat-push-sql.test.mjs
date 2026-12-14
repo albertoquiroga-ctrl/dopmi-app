@@ -49,6 +49,7 @@ before(async () => {
   `);
   await db.exec(await readFile(new URL('../../supabase/migrations/20261213220000_chat_push.sql', import.meta.url), 'utf8'));
   await db.exec(await readFile(new URL('../../supabase/migrations/20261213221500_chat_push_serialize_installations.sql', import.meta.url), 'utf8'));
+  await db.exec(await readFile(new URL('../../supabase/migrations/20261213223000_chat_push_worker_revocation_order.sql', import.meta.url), 'utf8'));
   for (const actor of [adopter, rescuer, other]) {
     await query('insert into public.profiles(id) values ($1)', [actor]);
     await query('insert into auth.sessions(id, user_id) values ($1,$2)', [sessions[actor], actor]);
@@ -150,4 +151,23 @@ test('an unrelated account cannot transfer an installation with only its ID or o
   const jobs = await claims();
   assert.equal(jobs.length, 1);
   assert.equal(await resolve(jobs[0]), 'adopter-token');
+});
+
+test('an invalid response for a previous token retries the delivery without revoking the new token', async () => {
+  await enroll();
+  const notice = await message(rescuer, adopter);
+  await useRole('service_role');
+  const [first] = await claims();
+  assert.equal(await resolve(first), 'adopter-token');
+  await useRole('authenticated', adopter);
+  assert.equal(await register(adopterDevice, 'new-adopter-token'), true);
+  await useRole('service_role');
+  await query("select public.dopmi_finish_chat_push($1,$2,$3,'unregistered','adopter-token')",
+    [first.notification_id, first.installation_id, first.lease]);
+  await db.exec('reset role');
+  await query("update private.dopmi_chat_push_deliveries set next_attempt=now() where notification_id=$1", [notice]);
+  await useRole('service_role');
+  const [second] = await claims();
+  assert.notEqual(second.lease, first.lease);
+  assert.equal(await resolve(second), 'new-adopter-token');
 });
