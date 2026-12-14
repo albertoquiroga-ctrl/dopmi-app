@@ -1,6 +1,9 @@
 package com.mycompany.dopmi
 
 import android.app.Application
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.os.Build
 import android.content.Context
 import android.system.ErrnoException
 import android.system.Os
@@ -10,6 +13,15 @@ import java.io.File
 
 /** Keeps optional collection off until Dart restores the current owner's consent. */
 class DopmiApplication : Application() {
+    override fun onCreate() {
+        super.onCreate()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            getSystemService(NotificationManager::class.java).createNotificationChannel(
+                NotificationChannel("dopmi_chat", "Mensajes de chat", NotificationManager.IMPORTANCE_HIGH)
+            )
+        }
+    }
+
     override fun attachBaseContext(base: Context) {
         super.attachBaseContext(base)
         NativeMeasurementStartup.prepare(base)

@@ -31,6 +31,7 @@ import 'core/media/photo_runtime.dart';
 import 'core/media/video_repository.dart';
 import 'features/rescue/rescue_videos.dart';
 import 'core/media/photo_store_factory.dart';
+import 'features/communication/chat_push.dart';
 import 'features/identity/identity_controller.dart';
 import 'features/identity/identity_repository.dart';
 
@@ -54,6 +55,7 @@ class _BootstrapState extends State<Bootstrap> with WidgetsBindingObserver {
   MeasurementController? activeMeasurement;
   MetaLifecycleController? activeMetaLifecycle;
   ExternalAccessReview? externalAccess;
+  ChatPushController? chatPush;
   bool cppReceived = false;
   late Future<
     ({
@@ -98,6 +100,7 @@ class _BootstrapState extends State<Bootstrap> with WidgetsBindingObserver {
     activeMetaLifecycle?.dispose();
     activeMetaLifecycle = null;
     externalAccess?.dispose();
+    chatPush?.dispose();
     unawaited(cppCapture?.dispose());
     super.dispose();
   }
@@ -281,6 +284,14 @@ class _BootstrapState extends State<Bootstrap> with WidgetsBindingObserver {
         ),
       );
     }
+    if (supportsChatPush) {
+      chatPush?.dispose();
+      chatPush = ChatPushController(
+        Supabase.instance.client,
+        preferences,
+        namespace,
+      )..start();
+    }
     if (ios != null) {
       iosEnrollment = IosCppEnrollment(
         client: Supabase.instance.client,
@@ -339,6 +350,7 @@ class _BootstrapState extends State<Bootstrap> with WidgetsBindingObserver {
       config,
       preferences,
       onExternalAccess: externalReview.begin,
+      beforeLogout: chatPush?.beforeLogout,
       onInitialAnalyticsChoice: (actor, enabled) async {
         bool eligible() =>
             Supabase.instance.client.auth.currentSession?.user.id == actor &&
@@ -379,6 +391,7 @@ class _BootstrapState extends State<Bootstrap> with WidgetsBindingObserver {
             return ProviderScope(
               overrides: [
                 configProvider.overrideWithValue(config),
+                chatPushProvider.overrideWithValue(chatPush),
                 contentLinkSourceProvider.overrideWithValue(contentLinks),
                 iosCppAcquisitionProvider.overrideWithValue(snapshot.data!.ios),
                 if (cppReceived)

@@ -52,6 +52,10 @@ jobs:
         env:
           PGPASSWORD: postgres
         run: node tools/verification/initial-case-need-packets-concurrency.mjs
+      - name: Chat push and logout race against PostgreSQL
+        env:
+          PGPASSWORD: postgres
+        run: node tools/verification/chat-push-concurrency.mjs
       - name: Apple registration and deletion races against PostgreSQL
         env:
           DOPMI_APPLE_DELETION_POSTGRES_TEST: 'true'
