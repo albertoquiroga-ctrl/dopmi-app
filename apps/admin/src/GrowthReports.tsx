@@ -40,6 +40,16 @@ const emptyPlacement: GrowthPlacementInput = {
   proposition: 'unknown', tone: 'unknown', cta: 'unknown', copy_version: 'sin-clasificar',
   campaign: '', experiment: '', variant: '', status: 'prepared', contacted_at: null, social_reply_at: null,
 };
+function metricLabel(provider: string, metric: string) {
+  if (metric === 'rescuer_reply') return provider === 'ga4'
+    ? 'Primera respuesta humana del rescatista por conversación'
+    : 'Primera respuesta humana del rescatista atribuida por conversación';
+  if (metric !== 'manual_message') return label(metric);
+  if (provider === 'meta_ads') return 'Contact de Meta · primer envío elegible por cuenta desde el consentimiento publicitario';
+  return provider === 'ga4' ? 'Primer mensaje histórico por cuenta en GA4'
+    : 'Primer mensaje histórico por cuenta atribuido a Google Ads';
+}
+
 const cutMetrics: Record<string, string[]> = {
   google_ads: ['installs', 'first_open', 'manual_message', 'rescuer_reply', 'spend_mxn'],
   meta_ads: ['installs', 'manual_message', 'rescuer_reply', 'spend_mxn'],
@@ -48,12 +58,12 @@ const cutMetrics: Record<string, string[]> = {
   amazon: ['clicks', 'items_ordered', 'items_shipped', 'commission_mxn'],
 };
 
-function Choices({ title, values, value, onChange, all }: {
-  title: string; values: string[]; value: string; onChange: (value: string) => void; all?: string;
+function Choices({ title, values, value, onChange, all, describe = label }: {
+  title: string; values: string[]; value: string; onChange: (value: string) => void; all?: string; describe?: (value: string) => string;
 }) {
   return <label>{title}<select value={value} onChange={event => onChange(event.target.value)}>
     {all && <option value="">{all}</option>}
-    {values.map(option => <option key={option} value={option}>{label(option)}</option>)}
+    {values.map(option => <option key={option} value={option}>{describe(option)}</option>)}
   </select></label>;
 }
 
@@ -148,7 +158,7 @@ function EvidenceEditor({ api, from, to, onSaved }: {
       setPlatform(v === 'apple' ? 'ios' : v === 'amazon' ? 'all' : 'android');
     }} />
     <Choices title="Plataforma" values={provider === 'apple' ? ['ios'] : provider === 'amazon' ? ['all'] : ['android','ios']} value={platform} onChange={setPlatform} />
-    <Choices title="Métrica" values={cutMetrics[provider]} value={metric} onChange={setMetric} />
+    <Choices title="Métrica" describe={key => metricLabel(provider, key)} values={cutMetrics[provider]} value={metric} onChange={setMetric} />
     <label>Campaña o ID de seguimiento<input required name="campaign" pattern={'[A-Za-z0-9_\\-]+'} maxLength={80} /></label>
     <label>Valor del proveedor<input required name="amount" type="number" step="0.0001" /></label>
     <label>Referencia del comprobante<input required name="reference" pattern={'[A-Za-z0-9._\\/\\-]+'} maxLength={180} /></label>
@@ -229,9 +239,9 @@ function ProviderTable({ rows }: { rows: GrowthCut[] }) {
         cut.period_start === row.period_start && cut.period_end === row.period_end && cut.metric === 'spend_mxn') : undefined;
       return <tr key={[row.provider,row.platform,row.campaign,row.metric,row.period_start,row.period_end].join('|')}>
         <th scope="row">{label(row.provider)}</th><td>{label(row.platform)}</td><td>{row.campaign}</td>
-        <td>{row.period_start} a {row.period_end}</td><td>{row.provider === 'ga4' && row.metric === 'manual_message' ? 'Primeros mensajes en GA4' : label(row.metric)}</td>
+        <td>{row.period_start} a {row.period_end}</td><td>{metricLabel(row.provider, row.metric)}</td>
         <td>{row.metric.endsWith('_mxn') ? money.format(row.amount) : amount.format(row.amount)}
-          {match && row.amount > 0 && <small>{money.format(match.amount / row.amount)} por mensaje</small>}</td>
+          {match && row.amount > 0 && <small>{money.format(match.amount / row.amount)} por {row.provider === 'meta_ads' ? 'Contact' : 'mensaje'}</small>}</td>
         <td>{row.evidence_ref}</td>
       </tr>;
     })}</tbody>
@@ -304,7 +314,7 @@ export default function GrowthReports({ api }: { api: GrowthApi }) {
       </section>
       <section aria-label="Adquisición pagada">
         <h2>Adquisición de adoptantes</h2>
-        <p>Cortes agregados por proveedor. El gasto por mensaje usa el mismo proveedor, campaña, plataforma y periodo que los mensajes atribuidos. Los filtros de canal y variante aplican a captación social.</p>
+        <p>Cortes agregados por proveedor. El costo usa gasto y conversiones del mismo proveedor, campaña, plataforma y periodo. Un Contact de Meta puede provenir de una cuenta que ya había escrito antes de dar su consentimiento. Los filtros de canal y variante aplican a captación social.</p>
         <ProviderTable rows={providers.filter(row => row.provider !== 'amazon')} />
       </section>
       <section aria-label="Conversión de Tienda">

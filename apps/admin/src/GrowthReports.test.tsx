@@ -17,6 +17,10 @@ test('un contacto confirmado sin conversiones cuenta y el corte no inventa atrib
       traffic:{android:0,ios:0,ios_requests:0,previews:0}, outcomes:null,
     }],
     provider_cuts: [
+      {provider:'meta_ads', platform:'android', campaign:'23190215229', metric:'manual_message',
+        period_start:'2026-12-12', period_end:'2026-12-12', amount:1, evidence_ref:'corte-meta'},
+      {provider:'meta_ads', platform:'ios', campaign:'23190215229', metric:'spend_mxn',
+        period_start:'2026-12-12', period_end:'2026-12-12', amount:89, evidence_ref:'otro-so'},
       {provider:'google_ads', platform:'android', campaign:'23190215229', metric:'manual_message',
         period_start:'2026-12-12', period_end:'2026-12-12', amount:2, evidence_ref:'corte-google'},
       {provider:'google_ads', platform:'android', campaign:'23190215229', metric:'spend_mxn',
@@ -28,6 +32,9 @@ test('un contacto confirmado sin conversiones cuenta y el corte no inventa atrib
   await screen.findByText('Cobertura sin confirmar');
   expect(screen.getByText('0 envíos por 100 · 0 aprobaciones por 100')).toBeTruthy();
   expect(screen.getByText(/20.00 por mensaje/)).toBeTruthy();
+  expect(screen.getByText('Contact de Meta · primer envío elegible por cuenta desde el consentimiento publicitario')).toBeTruthy();
+  expect(screen.getAllByText(/Primer mensaje histórico por cuenta/).length).toBeGreaterThan(0);
+  expect(screen.queryByText(/por Contact/)).toBeNull();
   expect(screen.getByText('Sin visitas con cobertura para esta selección.')).toBeTruthy();
   expect(screen.getByText('Sin un corte confirmado en esta selección.')).toBeTruthy();
 });
