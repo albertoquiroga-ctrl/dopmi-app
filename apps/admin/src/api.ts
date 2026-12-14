@@ -1,4 +1,5 @@
 import { createReportModerationApi, type ReportModerationApi } from './reportModeration';
+import { createGrowthApi, type GrowthApi } from './growthApi';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { supportRequests, type SupportPage } from './supportApi';
 import { createAdoptionReportReader, type AdoptionReportReader } from './adoptionReportApi';
@@ -86,6 +87,7 @@ export type FirstPublicationSummary = {
 };
 export type AdminApi = Partial<ReportModerationApi> & {
   adoptionReport?: AdoptionReportReader;
+  growth?: GrowthApi;
   readonly environment?: AdminEnvironment;
   storeCatalog?: StoreCatalogApi;
   videoModeration?: VideoModerationApi;
@@ -166,6 +168,7 @@ export function createAdminApi(client: SupabaseClient, environment: AdminEnviron
   }
   return {
     adoptionReport: createAdoptionReportReader(client),
+    growth: createGrowthApi(client),
     environment,
     pushNotifications,
     storeCatalog: createStoreCatalogApi(client),
