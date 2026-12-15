@@ -1534,9 +1534,11 @@ class _StoreHero extends StatelessWidget {
                         amazonProductLinks
                             ? 'Desde su bienvenida hasta su cuidado diario, encuentra aquí lo que necesita tu mascota a través de Amazon MX.'
                             : 'Alimento para cada etapa.',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 13,
-                          fontWeight: FontWeight.w600,
+                          fontWeight: amazonProductLinks
+                              ? FontWeight.normal
+                              : FontWeight.w600,
                           height: 1.4,
                           color: DopmiTokens.ink,
                         ),

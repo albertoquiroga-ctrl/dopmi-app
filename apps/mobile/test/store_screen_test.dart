@@ -387,6 +387,8 @@ void main() {
       final copy = find.text(
         'Desde su bienvenida hasta su cuidado diario, encuentra aquí lo que necesita tu mascota a través de Amazon MX.',
       );
+      expect(tester.widget<Text>(headline).style?.fontWeight, FontWeight.w600);
+      expect(tester.widget<Text>(copy).style?.fontWeight, FontWeight.normal);
       expect(tester.getTopLeft(headline).dy - tester.getTopLeft(hero).dy, 20);
       expect(tester.getBottomLeft(hero).dy - tester.getBottomLeft(copy).dy, 20);
       final photo = find.descendant(of: hero, matching: find.byType(Image));

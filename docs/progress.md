@@ -2,6 +2,8 @@
 
 Seguimiento de [#49](https://github.com/albertoquiroga-ctrl/dopmi-operaciones/issues/49) sobre 1938d9e2, referencia del lote db5654c67ea85d35229019f0cf581b968196e790. La última indicación del titular sustituye únicamente el título, el encabezado y la descripción de la portada. Se actualizaron los casos de prueba y las capturas para ambos perfiles. La revisión independiente confirmó el alcance y la ortografía. La ficha conserva el estado de integración y queda pendiente la verificación en el teléfono.
 
+Ajuste posterior sobre 3903a9bc para mostrar «Desde su bienvenida…» en peso regular. La prueba de portada distingue los pesos del encabezado y la descripción en la tienda compartida.
+
 ## 14/dic/2026 CDMX — Tarjetas y portada de Tienda
 
 Seguimiento de [#49](https://github.com/albertoquiroga-ctrl/dopmi-operaciones/issues/49), #42 y #35 sobre 5871d6b3. Referencia de Irlanda del lote db5654c67ea85d35229019f0cf581b968196e790. Las dos tarjetas comparten «Croquetas con amor» y la portada usa «Todo para tu mascota» según la indicación nueva del titular.
