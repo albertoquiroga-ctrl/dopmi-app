@@ -614,8 +614,9 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text('Adulto'), findsOneWidget);
-      expect(find.text('Juguetón'), findsOneWidget);
-      expect(find.text('Cariñoso'), findsOneWidget);
+      expect(find.text('Mediana'), findsOneWidget);
+      expect(find.text('Juguetona'), findsOneWidget);
+      expect(find.text('Cariñosa'), findsOneWidget);
       expect(find.text('Ideal para departamento'), findsOneWidget);
       expect(find.text('Ideal para primerizos'), findsOneWidget);
       expect(find.text('Vacunado'), findsOneWidget);

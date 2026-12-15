@@ -1,3 +1,9 @@
+## 14/dic/2026 CDMX — Concordancia en las etiquetas de adopción
+
+[Entrega 44](https://github.com/albertoquiroga-ctrl/dopmi-operaciones/issues/44) sobre 6bfce2dd de #42. [Captura del titular](product-decisions.md#14-de-diciembre-de-2026--tamaño-y-personalidad-en-adopciones). Referencia de Irlanda consultada db5654c67ea85d35229019f0cf581b968196e790.
+
+La tarjeta y el detalle comparten los textos de tamaño y personalidad. La revisión independiente cubrió los tres tamaños y los 22 rasgos vigentes e históricos. Se probaron hembras y machos en tarjetas consecutivas y los filtros de adopción. Para la captura de 320 px con texto al 200 % se desplaza la ficha hasta las etiquetas y las acciones. La ficha de entrega enlaza SHA y CI. Pendiente de comprobación instalada por plataforma.
+
 ## 14/dic/2026 CDMX — Croquetas con causa en Mi perfil
 
 [Entrega 42](https://github.com/albertoquiroga-ctrl/dopmi-operaciones/issues/42) sobre 6e6052b8 de #40. [Captura del titular](product-decisions.md#14-de-diciembre-de-2026--croquetas-con-causa-en-mi-perfil). Referencia de Irlanda consultada db5654c67ea85d35229019f0cf581b968196e790.

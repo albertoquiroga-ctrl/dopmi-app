@@ -1517,33 +1517,16 @@ class _SwipeCard extends StatelessWidget {
                                   const SizedBox(height: 8),
                                   Wrap(
                                     spacing: 6,
+                                    runSpacing: 6,
                                     children:
                                         [
-                                              post.text('sex') == 'female'
+                                              post.isFemale
                                                   ? 'Hembra'
                                                   : 'Macho',
-                                              {
-                                                    'small': 'Chico',
-                                                    'medium': 'Mediano',
-                                                    'large': 'Grande',
-                                                  }[post.text('size')] ??
-                                                  '',
-                                              if ((post.data['personality']
-                                                          as List? ??
-                                                      const [])
-                                                  .isNotEmpty)
-                                                personalityLabels[(post
-                                                                .data['personality']
-                                                            as List)
-                                                        .first] ??
-                                                    legacyPersonalityLabels[(post
-                                                                .data['personality']
-                                                            as List)
-                                                        .first] ??
-                                                    (post.data['personality']
-                                                            as List)
-                                                        .first
-                                                        .toString(),
+                                              ?post.displaySize,
+                                              if (post.personality.firstOrNull
+                                                  case final trait?)
+                                                post.displayPersonality(trait),
                                             ]
                                             .map(
                                               (label) => Container(

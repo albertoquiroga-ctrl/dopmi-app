@@ -1186,6 +1186,8 @@ void main() {
       ('bccd-messages-all-samsung', '/messages'),
       ('adoption-swipe', '/adoptions'),
       ('adoption-large', '/adoptions'),
+      ('adoption-female', '/adoptions'),
+      ('adoption-female-large', '/adoptions'),
       ('adoption-display-zoom', '/adoptions'),
       ('adoption-display-zoom-store', '/adoptions'),
       ('adoption-display-zoom-large', '/adoptions'),
@@ -2132,6 +2134,16 @@ void main() {
           'special_care': '',
           'saved': false,
         });
+        if (spec.$1.startsWith('adoption-female')) {
+          community.post = Adoption({
+            ...community.post.data,
+            'pet_name': 'Luna',
+            'sex': 'female',
+            'size': 'medium',
+            'photos': ['fixture/luna-card.png'],
+            'personality': ['playful', 'affectionate'],
+          });
+        }
         community.discoveryItems = [
           community.post,
           Adoption({
@@ -3741,6 +3753,21 @@ void main() {
               File('${out.path}/${spec.$1}-metrics.json')
                   .writeAsString(jsonEncode(metrics)),
         );
+      }
+      if (spec.$1.startsWith('adoption-female')) {
+        if (large) {
+          final outer = tester
+              .state<ScrollableState>(find.byType(Scrollable).first)
+              .position;
+          outer.jumpTo(outer.maxScrollExtent);
+          await tester.pumpAndSettle();
+        }
+        for (final label in ['Hembra', 'Mediana', 'Juguetona']) {
+          expect(find.text(label).hitTestable(), findsOneWidget);
+        }
+        for (final action in ['Pasar', 'Contactar', 'Me gusta']) {
+          expect(find.byTooltip(action).hitTestable(), findsOneWidget);
+        }
       }
       if (spec.$1 == 'adoption-end') {
         expect(community.discoveryItems!.length, 4);

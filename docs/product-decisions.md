@@ -1,3 +1,7 @@
+## 14 de diciembre de 2026 — Tamaño y personalidad en adopciones
+
+El titular indicó que el tamaño y la personalidad de las hembras se muestren en femenino. Por ejemplo, «Hembra», «Mediana» y «Juguetona». La tarjeta muestra el primer rasgo y el detalle aplica la misma concordancia a todos. «Grande», «Alegre» y los demás adjetivos invariables conservan su forma. Se mantienen las opciones de búsqueda y las claves de las publicaciones actuales y anteriores.
+
 ## 14 de diciembre de 2026 — Croquetas con causa en Mi perfil
 
 El titular solicita la tarjeta de acceso a Tienda en el perfil de adoptante. Va debajo de Guardián cuando está visible, o debajo de los datos personales en la versión de adopciones. El catálogo público de Amazon muestra «Croquetas con causa», «Compra a través de Amazon MX y ayuda a que las mascotas en DopMi lleguen a más personas.» y «Ver más». La foto se ubica a la derecha y puede pasar abajo con texto ampliado.

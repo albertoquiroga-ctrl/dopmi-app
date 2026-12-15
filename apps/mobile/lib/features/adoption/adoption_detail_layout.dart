@@ -524,15 +524,7 @@ class _AdoptionDetailLayoutState extends ConsumerState<AdoptionDetailLayout> {
                                   'Sin definir',
                               'Sexo',
                             ),
-                            (
-                              {
-                                    'small': 'Chico',
-                                    'medium': 'Mediano',
-                                    'large': 'Grande',
-                                  }[post.text('size')] ??
-                                  'Sin definir',
-                              'Tamaño',
-                            ),
+                            (post.displaySize ?? 'Sin definir', 'Tamaño'),
                             (post.displayAge, 'Edad'),
                           ])
                             SizedBox(
@@ -849,9 +841,7 @@ class _AdoptionCharacteristics extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final traits = (post.data['personality'] as List? ?? const [])
-        .whereType<String>()
-        .toList();
+    final traits = post.personality;
     final health = [
       if (post.data['vaccinated'] == true) 'Vacunado',
       if (post.data['sterilized'] == true) 'Esterilizado',
@@ -899,9 +889,7 @@ class _AdoptionCharacteristics extends StatelessWidget {
                       borderRadius: BorderRadius.circular(99),
                     ),
                     child: Text(
-                      personalityLabels[trait] ??
-                          legacyPersonalityLabels[trait] ??
-                          trait,
+                      post.displayPersonality(trait),
                       style: TextStyle(
                         fontFamily: 'Inter',
                         fontSize: 12,

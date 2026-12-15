@@ -174,6 +174,7 @@ Future<CardFixture> openCards(
       ...repo.post.data,
       'id': 'second',
       'pet_name': 'Milo',
+      'sex': 'male',
       'personality': ['playful'],
       'story': 'Historia verde de Milo.',
       'photos': ['adoption/milo.jpg'],
@@ -301,6 +302,19 @@ void main() {
     expect(tester.takeException(), isNull);
   }
 
+  testWidgets(
+    'adoption tags agree with each pet in the visible and next cards',
+    (tester) async {
+      await openCards(tester, support: false);
+      for (final label in ['Hembra', 'Mediana', 'Cariñosa']) {
+        expect(within(card('post'), find.text(label)), findsOneWidget);
+      }
+      for (final label in ['Macho', 'Mediano', 'Juguetón']) {
+        expect(within(card('second'), find.text(label)), findsOneWidget);
+      }
+    },
+  );
+
   for (final size in [const Size(365, 790), const Size(320, 690)]) {
     for (final storeEnabled in [false, true]) {
       testWidgets(
@@ -393,7 +407,7 @@ void main() {
       final downloads = fixture.runtime.metrics.downloads;
       final signatures = fixture.runtime.metrics.signatures;
       final sequence = [
-        ('post', 'Luna', 'adoption/luna.jpg', 'Cariñoso'),
+        ('post', 'Luna', 'adoption/luna.jpg', 'Cariñosa'),
         ('second', 'Milo', 'adoption/milo.jpg', 'Juguetón'),
         (
           'support-expense-one',
@@ -401,7 +415,7 @@ void main() {
           'rescue/choco.jpg',
           'Tratamiento azul de Choco.',
         ),
-        ('third', 'Nube', 'adoption/nube.jpg', 'Tranquilo'),
+        ('third', 'Nube', 'adoption/nube.jpg', 'Tranquila'),
       ];
       for (var i = 0; i < sequence.length - 1; i++) {
         final current = sequence[i];

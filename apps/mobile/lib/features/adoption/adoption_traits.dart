@@ -27,6 +27,25 @@ const legacyPersonalityLabels = <String, String>{
   'satisfecho': 'Satisfecho',
   'solo': 'Solo',
 };
+// Only display labels vary by sex. Filters and publications keep their keys.
+const femalePersonalityLabels = <String, String>{
+  'playful': 'Juguetona',
+  'tranquilo': 'Tranquila',
+  'nervioso': 'Nerviosa',
+  'dormilon': 'Dormilona',
+  'protector': 'Protectora',
+  'affectionate': 'Cariñosa',
+  'timido': 'Tímida',
+  'calm': 'Tranquila',
+  'active': 'Activa',
+  'esperanzado': 'Esperanzada',
+  'emocionado': 'Emocionada',
+  'enojado': 'Enojada',
+  'ansioso': 'Ansiosa',
+  'contento': 'Contenta',
+  'satisfecho': 'Satisfecha',
+  'solo': 'Sola',
+};
 const personalityColors = <String, Color>{
   'alegre': Color(0xfffff3b8),
   'playful': Color(0xffffd9ec),

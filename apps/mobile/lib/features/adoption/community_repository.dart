@@ -37,6 +37,20 @@ class Adoption {
   List<String> get photos => List<String>.from(data['photos'] as List? ?? []);
   bool get saved => data['saved'] == true;
   String get displayAge => ageBandLabels[text('age_band')] ?? age;
+  bool get isFemale => text('sex') == 'female';
+  String? get displaySize => switch (text('size')) {
+    'small' => isFemale ? 'Chica' : 'Chico',
+    'medium' => isFemale ? 'Mediana' : 'Mediano',
+    'large' => 'Grande',
+    _ => null,
+  };
+  Iterable<String> get personality =>
+      (data['personality'] as List? ?? const []).whereType<String>();
+  String displayPersonality(String trait) =>
+      (isFemale ? femalePersonalityLabels[trait] : null) ??
+      personalityLabels[trait] ??
+      legacyPersonalityLabels[trait] ??
+      trait;
   List<String> get coexistence =>
       List<String>.from(data['coexistence'] as List? ?? const []);
   String get age {
