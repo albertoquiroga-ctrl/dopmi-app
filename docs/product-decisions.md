@@ -1,3 +1,7 @@
+## 14 de diciembre de 2026 — Kit de adopción
+
+La tercera captura del titular fija el título del kit junto a la flecha de regreso, con la familia tipográfica de Mi perfil. La introducción dice «Cada artículo se compra por separado. Tus compras ayudan a que las mascotas en DopMi lleguen a más personas.». Cada artículo lleva la imagen a la izquierda, sus datos a la derecha, «Comprar ahora» en naranja y «Compra en Amazon México» debajo. Las tres presentaciones abreviadas de perros corresponden a la captura. Se conservan las fotos, los datos y destinos del catálogo. La declaración de afiliación del kit queda al final de la lista.
+
 ## 14 de diciembre de 2026 — Compra con causa
 
 La segunda captura del titular sustituye la marca completa de la cabecera de Tienda por la huella naranja de Perfil. El catálogo público se titula «Compra con causa». La portada de Amazon muestra «Ayúdanos a llegar a más personas» y «Elige un producto y compra con causa en Amazon MX.». La altura se adapta al texto y la foto de mascotas ocupa el lado derecho. Se conserva la lista acordada en la primera captura.

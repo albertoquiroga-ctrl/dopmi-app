@@ -387,6 +387,43 @@ void main() {
   }, skip: !enabledBuild);
 
   testWidgets(
+    'leaving the kit through Profile restores the catalog on return',
+    (tester) async {
+      final container = await startRescuerStore(
+        tester,
+        rescuer: false,
+        store: StoreReviewRepository(
+          currentUser: () => 'one',
+          changes: const Stream.empty(),
+          preview: false,
+        ),
+      );
+      final router = container.read(routerProvider);
+      await tester.tap(find.bySemanticsLabel('Tienda'));
+      await tester.pumpAndSettle();
+      final entry = find.byKey(const ValueKey('store-kit-entry'));
+      await tester.ensureVisible(entry);
+      await tester.pumpAndSettle();
+      await tester.tap(entry);
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Kit de adopción para perros').hitTestable(),
+        findsOneWidget,
+      );
+      await tester.tap(find.bySemanticsLabel('Perfil'));
+      await tester.pumpAndSettle();
+      expect(router.state.uri.path, '/profile');
+      await tester.tap(find.bySemanticsLabel('Tienda'));
+      await tester.pumpAndSettle();
+      expect(router.state.uri.path, '/store');
+      expect(find.byKey(const ValueKey('store-kit-screen')), findsNothing);
+      expect(find.text('Compra con causa'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+    skip: !enabledBuild,
+  );
+
+  testWidgets(
     'rescuer home opens shared Store and Back retains home and five tabs',
     (tester) async {
       final container = await startRescuerStore(tester);

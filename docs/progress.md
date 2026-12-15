@@ -1,3 +1,9 @@
+## 14/dic/2026 CDMX — Kit con título fijo
+
+[Entrega 36](https://github.com/albertoquiroga-ctrl/dopmi-operaciones/issues/36) sobre b525277e de #35 y #34. [Decisión del kit](product-decisions.md#14-de-diciembre-de-2026--kit-de-adopción) según la tercera captura del titular. Referencia de Irlanda consultada db5654c6. Flutter local aprobó 86 pruebas de Tienda y navegación. Se comprobaron título fijo con desplazamiento, texto al 200 %, posición de la imagen, destinos interceptados y cierre al perder la sesión.
+
+La primera captura se detuvo al abrir la barra inferior en la ruta del kit. La barra consulta la ruta del enrutador cuando se abre una pantalla sin página propia. La prueba de regreso por Perfil comprueba que el kit se cierre al cambiar de pestaña. R04 y R05 conservan el recorrido de las versiones anteriores. En el sucesor probar «Comprar ahora» en el collar de gato, cotejar el destino interceptado y regresar a «Compra con causa». La ficha separa CI, prueba instalada y distribución.
+
 ## 14/dic/2026 CDMX — Compra con causa
 
 [Entrega 35](https://github.com/albertoquiroga-ctrl/dopmi-operaciones/issues/35) sobre 060e2c59 de #34, según la [segunda captura del titular](product-decisions.md#14-de-diciembre-de-2026--compra-con-causa). Referencia de Irlanda consultada db5654c6. Se conservan los destinos, las imágenes de catálogo y la identidad de la vista TEST. La imagen de portada ya no impone una altura mínima a la tarjeta.

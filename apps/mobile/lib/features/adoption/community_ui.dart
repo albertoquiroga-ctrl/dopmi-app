@@ -36,7 +36,10 @@ class CommunityNav extends ConsumerWidget {
       builder: (context, _) {
         final rescuer = experience.value == AccountExperience.rescuer;
         final destinations = rescuer ? rescuerDestinations : donorDestinations;
-        final path = GoRouterState.of(context).uri.path;
+        // A kit pushed over the Store tab has no GoRouter page of its own.
+        final path = ModalRoute.of(context)?.settings is Page
+            ? GoRouterState.of(context).uri.path
+            : GoRouter.of(context).state.uri.path;
         final selected =
             selectedPath ??
             (path == '/store' || destinations.any((item) => item.path == path)

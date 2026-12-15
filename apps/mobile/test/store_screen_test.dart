@@ -227,6 +227,113 @@ void main() {
   });
 
   testWidgets(
+    'dog kit keeps its header fixed and each action beside its photo',
+    (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(377, 852);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      final repo = StoreReviewRepository(
+        currentUser: () => 'tester',
+        changes: const Stream.empty(),
+        preview: false,
+      );
+      final opened = <Uri>[];
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            storeRepositoryProvider.overrideWithValue(repo),
+            communityRepositoryProvider.overrideWithValue(FakeCommunity()),
+            storeLinkOpenerProvider.overrideWithValue((uri) async {
+              opened.add(uri);
+              return true;
+            }),
+          ],
+          child: const MaterialApp(home: StoreScreen()),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final entry = find.byKey(const ValueKey('store-kit-entry'));
+      await tester.ensureVisible(entry);
+      await tester.pumpAndSettle();
+      await tester.tap(entry);
+      await tester.pumpAndSettle();
+      final title = find.text('Kit de adopción para perros');
+      expect(tester.widget<Text>(title).style?.fontFamily, 'Inter');
+      final position = tester.getTopLeft(title);
+      for (final label in [
+        'Collar ajustable',
+        'Talla XCH',
+        'Correa fija de cuerda',
+        '1.60 m',
+        'Platos de acero inoxidable',
+        '2 platos',
+      ]) {
+        expect(find.text(label), findsOneWidget);
+      }
+      final collar = find.byKey(
+        const ValueKey('store-kit-amazon-kit-dog-collar'),
+      );
+      final firstImage = find
+          .descendant(of: find.byType(ListView), matching: find.byType(Image))
+          .first;
+      expect(
+        tester.getTopRight(firstImage).dx,
+        lessThan(tester.getTopLeft(collar).dx),
+      );
+      expect(
+        find.descendant(of: collar, matching: find.text('Comprar ahora')),
+        findsOneWidget,
+      );
+      expect(
+        tester
+            .widget<OutlinedButton>(collar)
+            .style
+            ?.foregroundColor
+            ?.resolve({}),
+        const Color(0xffc1511c),
+      );
+      await tester.tap(collar);
+      await tester.pumpAndSettle();
+      expect(
+        opened.single.toString(),
+        storeReviewKitItems
+            .firstWhere((item) => item.id == 'kit-dog-collar')
+            .listing
+            .productUrl,
+      );
+      final list = tester
+          .state<ScrollableState>(find.byType(Scrollable).first)
+          .position;
+      expect(list.maxScrollExtent, greaterThan(0));
+      list.jumpTo(list.maxScrollExtent);
+      await tester.pumpAndSettle();
+      expect(tester.getTopLeft(title), position);
+      expect(find.text(_affiliateDisclosure).hitTestable(), findsOneWidget);
+      tester.view.physicalSize = const Size(320, 640);
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      await tester.pumpAndSettle();
+      final largeTitle = tester.getTopLeft(title);
+      final last = find.byKey(
+        const ValueKey('store-kit-amazon-kit-dog-carrier'),
+      );
+      await tester.scrollUntilVisible(
+        last,
+        220,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+      expect(last.hitTestable(), findsOneWidget);
+      expect(tester.getTopLeft(title), largeTitle);
+      expect(tester.takeException(), isNull);
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+      expect(find.text('Compra con causa'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
     'cat kit labels and opens the exact affiliate link and blocks a revoked request',
     (tester) async {
       tester.view.devicePixelRatio = 1;
@@ -284,7 +391,13 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('store-kit-screen')), findsOneWidget);
       expect(find.text('Kit de adopción para gatos'), findsOneWidget);
-      expect(affiliateNotice, findsOneWidget);
+      expect(
+        find.text(
+          'Cada artículo se compra por separado.\n'
+          'Tus compras ayudan a que las mascotas en DopMi lleguen a más personas.',
+        ),
+        findsOneWidget,
+      );
       expect(opened, isEmpty);
       expect(
         find.byKey(const ValueKey('store-kit-amazon-kit-dog-leash')),
@@ -301,7 +414,7 @@ void main() {
       expect(
         find.descendant(
           of: collarCard,
-          matching: find.text(_affiliateLinkLabel),
+          matching: find.text('Compra en Amazon México'),
         ),
         findsOneWidget,
       );

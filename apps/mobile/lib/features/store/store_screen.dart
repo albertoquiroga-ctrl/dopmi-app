@@ -300,6 +300,7 @@ class _StoreScreenState extends ConsumerState<StoreScreen> {
                         catalog: value,
                         actor: actor,
                         selection: selection,
+                        navigation: widget.navigation,
                         fromApproval:
                             widget.entrySource ==
                             StoreEntrySource.approvalNotice,
@@ -359,11 +360,13 @@ class _StoreContent extends ConsumerStatefulWidget {
     required this.catalog,
     required this.actor,
     required this.selection,
+    required this.navigation,
     required this.fromApproval,
   });
   final StoreCatalog catalog;
   final String? actor;
   final _StoreSelection selection;
+  final Widget? navigation;
   final bool fromApproval;
   @override
   ConsumerState<_StoreContent> createState() => _StoreContentState();
@@ -527,12 +530,18 @@ class _StoreContentState extends ConsumerState<_StoreContent> {
     }
   }
 
-  Future<T?> showCatalogOverlay<T>(ModalRoute<T> route) async {
+  Future<T?> showCatalogOverlay<T>(
+    ModalRoute<T> route, {
+    bool rootNavigator = true,
+  }) async {
     if (catalogOverlay != null || !widget.catalog.enabled) return null;
     FocusScope.of(context).unfocus();
     catalogOverlay = route;
     try {
-      return await Navigator.of(context, rootNavigator: true).push(route);
+      return await Navigator.of(
+        context,
+        rootNavigator: rootNavigator,
+      ).push(route);
     } finally {
       if (identical(catalogOverlay, route)) catalogOverlay = null;
     }
@@ -547,7 +556,9 @@ class _StoreContentState extends ConsumerState<_StoreContent> {
           // Observe access in the visible route, even if the catalog is offstage.
           final currentActor = ref.watch(storeActorProvider).asData;
           final currentCatalog = ref.watch(storeCatalogProvider).asData?.value;
-          if (currentActor == null ||
+          final host = DopmiNavigationHost.maybeOf(context);
+          if ((host != null && !host.containsActiveNavigator(context)) ||
+              currentActor == null ||
               currentActor.value != actor ||
               ref.watch(storeRepositoryProvider).userId != actor ||
               !identical(currentCatalog, catalog) ||
@@ -1016,15 +1027,19 @@ class _StoreContentState extends ConsumerState<_StoreContent> {
           const SizedBox(height: 14),
           _StoreKitEntry(
             title: kitTitle,
-            onTap: () => showCatalogPage(
-              _StoreKitScreen(
-                title: kitTitle,
-                items: kitItems,
-                canOpen:
-                    !widget.catalog.preview ||
-                    widget.catalog.externalLinksEnabled,
-                onOpen: openProduct,
+            onTap: () => showCatalogOverlay(
+              catalogPage(
+                _StoreKitScreen(
+                  navigation: widget.navigation,
+                  title: kitTitle,
+                  items: kitItems,
+                  canOpen:
+                      !widget.catalog.preview ||
+                      widget.catalog.externalLinksEnabled,
+                  onOpen: openProduct,
+                ),
               ),
+              rootNavigator: false,
             ),
           ),
         ],
@@ -1195,6 +1210,7 @@ class _StoreKitEntry extends StatelessWidget {
 
 class _StoreKitScreen extends StatefulWidget {
   const _StoreKitScreen({
+    required this.navigation,
     required this.title,
     required this.items,
     required this.canOpen,
@@ -1202,6 +1218,7 @@ class _StoreKitScreen extends StatefulWidget {
   });
 
   final String title;
+  final Widget? navigation;
   final List<StoreKitItem> items;
   final bool canOpen;
   final Future<void> Function(String, BuildContext) onOpen;
@@ -1228,64 +1245,96 @@ class _StoreKitScreenState extends State<_StoreKitScreen> {
     return Scaffold(
       key: const ValueKey('store-kit-screen'),
       backgroundColor: Colors.white,
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        surfaceTintColor: Colors.transparent,
-        foregroundColor: DopmiTokens.ink,
-        leading: const BackButton(),
-      ),
-      body: DonorCanvas(
-        child: SafeArea(
-          top: false,
-          child: Align(
-            alignment: Alignment.topCenter,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 560),
-              child: ListView(
-                padding: const EdgeInsets.fromLTRB(18, 4, 18, 24),
+      extendBody: true,
+      bottomNavigationBar: widget.navigation,
+      body: SafeArea(
+        bottom: false,
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 10, 18, 10),
+              child: Row(
                 children: [
-                  Semantics(
-                    header: true,
-                    child: Text(
-                      widget.title,
-                      style: const TextStyle(
-                        fontFamily: DopmiTokens.legacyDisplayFont,
-                        fontSize: 27,
-                        height: 1.15,
-                        fontWeight: FontWeight.w600,
-                        color: DopmiTokens.ink,
+                  const BackButton(color: DopmiTokens.ink),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Semantics(
+                      header: true,
+                      child: Text(
+                        widget.title,
+                        style: const TextStyle(
+                          fontFamily: DopmiTokens.bodyFont,
+                          fontSize: 18,
+                          fontWeight: FontWeight.w700,
+                          height: 1.15,
+                          color: DopmiTokens.ink,
+                        ),
                       ),
                     ),
                   ),
-                  const SizedBox(height: 8),
-                  const Text(
-                    'Cada artículo se compra por separado en Amazon México.',
-                    style: TextStyle(height: 1.4, color: DopmiTokens.muted),
-                  ),
-                  const SizedBox(height: 6),
-                  const Text(
-                    _amazonAffiliateDisclosure,
-                    style: TextStyle(
-                      fontSize: 12,
-                      height: 1.4,
-                      color: DopmiTokens.muted,
-                    ),
-                  ),
-                  for (final item in widget.items)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 12),
-                      child: _StoreKitCard(
-                        item: item,
-                        opening: openingId == item.id,
-                        onTap: widget.canOpen && openingId == null
-                            ? () => openItem(item.id)
-                            : null,
-                      ),
-                    ),
                 ],
               ),
             ),
-          ),
+            const Divider(height: 1, color: DopmiTokens.line),
+            Expanded(
+              child: DonorCanvas(
+                child: Align(
+                  alignment: Alignment.topCenter,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 560),
+                    child: Builder(
+                      builder: (context) {
+                        final compact =
+                            MediaQuery.sizeOf(context).width < 355 ||
+                            MediaQuery.textScalerOf(context).scale(14) > 18;
+                        final inset = compact ? 16.0 : 32.0;
+                        return ListView(
+                          padding: EdgeInsets.fromLTRB(
+                            inset,
+                            32,
+                            inset,
+                            MediaQuery.paddingOf(context).bottom + 24,
+                          ),
+                          children: [
+                            const Text(
+                              'Cada artículo se compra por separado.\n'
+                              'Tus compras ayudan a que las mascotas en DopMi lleguen a más personas.',
+                              style: TextStyle(
+                                fontSize: 14,
+                                height: 1.42,
+                                color: DopmiTokens.muted,
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            for (final item in widget.items)
+                              Padding(
+                                padding: const EdgeInsets.only(top: 14),
+                                child: _StoreKitCard(
+                                  item: item,
+                                  opening: openingId == item.id,
+                                  onTap: widget.canOpen && openingId == null
+                                      ? () => openItem(item.id)
+                                      : null,
+                                ),
+                              ),
+                            const SizedBox(height: 16),
+                            const Text(
+                              _amazonAffiliateDisclosure,
+                              style: TextStyle(
+                                fontSize: 12,
+                                height: 1.4,
+                                color: DopmiTokens.muted,
+                              ),
+                            ),
+                          ],
+                        );
+                      },
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -1303,28 +1352,39 @@ class _StoreKitCard extends StatelessWidget {
   final bool opening;
   final VoidCallback? onTap;
 
+  // Shorten only the reviewed presentations. Keep future catalog edits intact.
+  String get presentation => switch ((item.id, item.presentation)) {
+    ('kit-dog-collar', 'Talla XCH · Cuello de 17 a 30 cm') => 'Talla XCH',
+    ('kit-dog-leash', '1.60 m · Negra · 1 pieza') => '1.60 m',
+    ('kit-dog-bowls', '2 platos antideslizantes de 18 cm') => '2 platos',
+    _ => item.presentation,
+  };
+
   @override
   Widget build(BuildContext context) {
     final image = item.imageUri;
-    const missingImage = Icon(
-      Icons.image_not_supported_outlined,
-      color: DopmiTokens.muted,
+    const missingImage = Center(
+      child: Icon(Icons.image_not_supported_outlined, color: DopmiTokens.muted),
     );
+    final largeText = MediaQuery.textScalerOf(context).scale(14) > 18;
     return DecoratedBox(
       decoration: BoxDecoration(
         color: Colors.white,
-        border: Border.all(color: _storeBorder),
-        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: DopmiTokens.line),
+        borderRadius: BorderRadius.circular(20),
       ),
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(20),
+        child: LayoutBuilder(
+          builder: (context, bounds) {
+            final photoWidth = bounds.maxWidth * (largeText ? .24 : .33);
+            return Stack(
               children: [
-                SizedBox.square(
-                  dimension: 76,
+                Positioned(
+                  left: 0,
+                  top: 0,
+                  bottom: 0,
+                  width: photoWidth,
                   child: image == null
                       ? missingImage
                       : Image.network(
@@ -1334,55 +1394,98 @@ class _StoreKitCard extends StatelessWidget {
                           errorBuilder: (_, _, _) => missingImage,
                         ),
                 ),
-                const SizedBox(width: 12),
-                Expanded(
+                Padding(
+                  padding: EdgeInsets.fromLTRB(photoWidth + 12, 12, 12, 12),
                   child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       Text(
                         item.brand,
                         style: const TextStyle(
-                          fontSize: 12,
+                          fontSize: 13,
+                          height: 1.2,
                           color: DopmiTokens.muted,
                         ),
                       ),
+                      const SizedBox(height: 4),
                       Text(
                         item.name,
                         style: const TextStyle(
                           fontSize: 16,
+                          height: 1.2,
                           fontWeight: FontWeight.w700,
                           color: DopmiTokens.ink,
                         ),
                       ),
+                      const SizedBox(height: 4),
                       Text(
-                        item.presentation,
-                        style: const TextStyle(color: DopmiTokens.muted),
+                        presentation,
+                        style: const TextStyle(
+                          fontSize: 13,
+                          height: 1.25,
+                          color: DopmiTokens.muted,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      Semantics(
+                        hint: '${item.name}. $_amazonAffiliateLinkLabel',
+                        child: OutlinedButton(
+                          key: ValueKey('store-kit-amazon-${item.id}'),
+                          style: OutlinedButton.styleFrom(
+                            minimumSize: const Size(0, 48),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 10,
+                            ),
+                            foregroundColor: DopmiTokens.orangeButton,
+                            side: const BorderSide(color: DopmiTokens.line),
+                            shape: const StadiumBorder(),
+                            textStyle: const TextStyle(
+                              fontFamily: DopmiTokens.bodyFont,
+                              fontSize: 16,
+                              fontWeight: FontWeight.w700,
+                              height: 1.2,
+                            ),
+                          ),
+                          onPressed: onTap,
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Flexible(
+                                child: Text(
+                                  opening
+                                      ? 'Abriendo Amazon México…'
+                                      : 'Comprar ahora',
+                                  textAlign: TextAlign.center,
+                                ),
+                              ),
+                              if (!opening) ...[
+                                const SizedBox(width: 4),
+                                const Icon(
+                                  Icons.arrow_forward_rounded,
+                                  size: 18,
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      const Text(
+                        'Compra en Amazon México',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 11,
+                          height: 1.25,
+                          color: DopmiTokens.muted,
+                        ),
                       ),
                     ],
                   ),
                 ),
               ],
-            ),
-            const SizedBox(height: 10),
-            OutlinedButton(
-              key: ValueKey('store-kit-amazon-${item.id}'),
-              style: OutlinedButton.styleFrom(
-                minimumSize: const Size(0, 48),
-                foregroundColor: DopmiTokens.cafeStrong,
-                side: const BorderSide(color: _storeBorder),
-              ),
-              onPressed: onTap,
-              child: Text(
-                opening ? 'Abriendo Amazon México…' : 'Ver en Amazon México',
-                textAlign: TextAlign.center,
-              ),
-            ),
-            const Text(
-              _amazonAffiliateLinkLabel,
-              textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 12, color: DopmiTokens.muted),
-            ),
-          ],
+            );
+          },
         ),
       ),
     );
