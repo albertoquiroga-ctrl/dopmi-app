@@ -195,7 +195,7 @@ void main() {
           await tester.tap(target);
           await tester.pumpAndSettle();
           expect(router.state.uri.path, '/store');
-          expect(find.text('Todo para tu mascota'), findsOneWidget);
+          expect(find.text('Tienda DopMi'), findsOneWidget);
           expect(
             container.read(experienceProvider).value,
             AccountExperience.donor,
@@ -591,7 +591,7 @@ void main() {
       await tester.tap(find.bySemanticsLabel('Tienda'));
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('store-product-detail')), findsNothing);
-      expect(find.text('Todo para tu mascota'), findsOneWidget);
+      expect(find.text('Tienda DopMi'), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
     skip: !enabledBuild,
@@ -628,7 +628,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(router.state.uri.path, '/store');
       expect(find.byKey(const ValueKey('store-kit-screen')), findsNothing);
-      expect(find.text('Todo para tu mascota'), findsOneWidget);
+      expect(find.text('Tienda DopMi'), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
     skip: !enabledBuild,
@@ -641,7 +641,7 @@ void main() {
       await openRescuerStore(tester);
       expect(container.read(routerProvider).state.uri.path, '/store');
       expect(find.byType(StoreScreen), findsOneWidget);
-      expect(find.text('Todo para tu mascota'), findsOneWidget);
+      expect(find.text('Tienda DopMi'), findsOneWidget);
       expectRescuerNavigation(tester);
       expect(
         container.read(experienceProvider).value,

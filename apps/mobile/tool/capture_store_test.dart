@@ -282,11 +282,11 @@ Future<void> _captureAmazonStore(WidgetTester tester) async {
     }
 
     expect(find.byTooltip('Ordenar por peso'), findsNothing);
-    expect(find.text('Todo para tu mascota'), findsOneWidget);
-    expect(find.text('Cuidarlos también es quererlos'), findsOneWidget);
+    expect(find.text('Tienda DopMi'), findsOneWidget);
+    expect(find.text('El amor continúa en casa.'), findsOneWidget);
     expect(
       find.text(
-        'Explora productos para perros y gatos disponibles en Amazon MX.',
+        'Desde su bienvenida hasta su cuidado diario, encuentra aquí lo que necesita tu mascota a través de Amazon MX.',
       ),
       findsOneWidget,
     );
@@ -395,7 +395,7 @@ Future<void> _captureAmazonStore(WidgetTester tester) async {
     await capture('kit-bottom');
     await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();
-    expect(find.text('Todo para tu mascota'), findsOneWidget);
+    expect(find.text('Tienda DopMi'), findsOneWidget);
     final search = find.byKey(const ValueKey('store-search'));
     await tester.ensureVisible(search);
     if (name == 'normal' && snapshot.isEmpty) {
