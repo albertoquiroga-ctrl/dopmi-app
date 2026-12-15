@@ -273,7 +273,10 @@ void main() {
       await tester.tap(entry);
       await tester.pumpAndSettle();
       final title = find.text('Kit de adopción para perros');
-      expect(find.text(_kitIntroduction), findsOneWidget);
+      expect(
+        tester.widget<Text>(find.text(_kitIntroduction)).style?.fontSize,
+        10,
+      );
       expect(tester.widget<Text>(title).style?.fontFamily, 'Inter');
       final position = tester.getTopLeft(title);
       for (final label in [
@@ -414,7 +417,10 @@ void main() {
       expect(find.byKey(const ValueKey('store-kit-screen')), findsOneWidget);
       expect(find.text('Kit de adopción para gatos'), findsOneWidget);
       expect(affiliateNotice, findsNothing);
-      expect(find.text(_kitIntroduction), findsOneWidget);
+      expect(
+        tester.widget<Text>(find.text(_kitIntroduction)).style?.fontSize,
+        10,
+      );
       expect(opened, isEmpty);
       expect(
         find.byKey(const ValueKey('store-kit-amazon-kit-dog-leash')),

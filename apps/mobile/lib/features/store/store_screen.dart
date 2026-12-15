@@ -1300,7 +1300,7 @@ class _StoreKitScreenState extends State<_StoreKitScreen> {
                               'Cada artículo se compra por separado.\n'
                               '$_amazonCommission\n$_amazonCommissionUse',
                               style: TextStyle(
-                                fontSize: 14,
+                                fontSize: 10,
                                 height: 1.42,
                                 color: DopmiTokens.muted,
                               ),

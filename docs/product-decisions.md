@@ -8,7 +8,7 @@ El titular sustituye el texto debajo del título fijo de los kits de perros y ga
 >
 > Mismas que ayudan al mantenimiento de la app y promoción de las mascotas en busca de un hogar.
 
-Se conserva el tamaño de la introducción. El aviso de la ficha de producto permanece en 10. La aceptación de la redacción por Amazon sigue pendiente.
+El titular fija las tres frases de la introducción en tamaño 10, igual que el aviso de la ficha de producto. La aceptación de la redacción por Amazon sigue pendiente.
 
 ## 14 de diciembre de 2026 — Agradecimiento y uso de las comisiones
 
