@@ -260,12 +260,13 @@ void main() {
   });
 
   testWidgets(
-    'messages quick access opens the canonical inbox without conversation writes',
+    'bottom navigation opens the canonical inbox without conversation writes',
     (tester) async {
       final rescue = PeriodHomeRescue();
       final community = RecentHomeCommunity();
       final (router, _) = await pumpHome(tester, rescue, community: community);
-      final messages = find.byKey(const ValueKey('home-quick-messages'));
+      expect(find.byKey(const ValueKey('home-quick-messages')), findsNothing);
+      final messages = find.bySemanticsLabel('Mensajes');
       await show(tester, messages);
       await tester.tap(messages);
       await tester.pumpAndSettle();
@@ -286,7 +287,8 @@ void main() {
       final community = RecentHomeCommunity()..fail = true;
       final rescue = PeriodHomeRescue();
       final (router, _) = await pumpHome(tester, rescue, community: community);
-      final messages = find.byKey(const ValueKey('home-quick-messages'));
+      expect(find.byKey(const ValueKey('home-quick-messages')), findsNothing);
+      final messages = find.bySemanticsLabel('Mensajes');
       await show(tester, messages);
       await tester.tap(messages);
       await tester.pumpAndSettle();

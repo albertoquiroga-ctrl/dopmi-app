@@ -1,3 +1,9 @@
+## 14/dic/2026 CDMX — Inicio rescatista sin accesos pendientes
+
+[Entrega 50](https://github.com/albertoquiroga-ctrl/dopmi-operaciones/issues/50) sobre 35a805b0 de #49. Referencia consultada db5654c67ea85d35229019f0cf581b968196e790. El titular pide ocultar «Mis pendientes» y «Completar mi perfil» hasta nueva instrucción. Se retiran con su espaciado en Inicio rescatista y se mantiene la insignia de verificación aprobada.
+
+Pruebas locales de los cuatro estados de verificación, resumen de adopciones, navegación por Casos y Mensajes y acceso a Tienda. La ficha reúne el SHA, CI y evidencia. Pendiente en dispositivo, revisar el inicio con y sin verificación y abrir Casos, Mensajes y Perfil desde la barra inferior.
+
 ## 14/dic/2026 CDMX — Texto de Tienda en Inicio rescatista
 
 [Entrega 49](https://github.com/albertoquiroga-ctrl/dopmi-operaciones/issues/49) sobre 22c21e0f de #46. La [decisión del titular](product-decisions.md#14-de-diciembre-de-2026--croquetas-con-causa-en-inicio-rescatista) toma como referencia el perfil adoptante de #42. Referencia de Irlanda consultada db5654c67ea85d35229019f0cf581b968196e790.

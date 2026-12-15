@@ -1850,6 +1850,7 @@ void main() {
       final large = spec.$1.endsWith('-large');
       final displayZoom = spec.$1.startsWith('adoption-display-zoom');
       if ((sourceAdoptionReference ||
+              spec.$1.startsWith('rescuer-home-review') ||
               spec.$1.startsWith('profile-overview-store')) &&
           const String.fromEnvironment('DOPMI_ENVIRONMENT') == 'production') {
         final profile = repo.profile;
@@ -2004,7 +2005,8 @@ void main() {
             ? 'unverified'
             : spec.$1.contains('empty')
             ? 'empty'
-            : spec.$1.endsWith('review')
+            : spec.$1.endsWith('review') ||
+                  spec.$1.startsWith('rescuer-home-review')
             ? 'review'
             : spec.$1.contains('evidence') ||
                   spec.$1.contains('summary') ||
@@ -2275,7 +2277,8 @@ void main() {
         overrides: [
           if (captureStore != null)
             storeRepositoryProvider.overrideWithValue(captureStore),
-          if (spec.$1.startsWith('profile-overview-store'))
+          if (spec.$1.startsWith('profile-overview-store') ||
+              spec.$1.startsWith('rescuer-home-review'))
             storeRepositoryProvider.overrideWithValue(
               StoreReviewRepository(
                 currentUser: () => 'one',
@@ -4061,13 +4064,20 @@ void main() {
           ),
         );
       }
-      if (spec.$1.startsWith('rescuer-home-actions') ||
-          spec.$1.startsWith('rescuer-home-evidence')) {
-        await Scrollable.ensureVisible(
-          tester.element(find.text('Mis pendientes')),
-          alignment: 0,
+      if (spec.$1.startsWith('rescuer-home')) {
+        expect(find.textContaining('Hola,'), findsOneWidget);
+      }
+      if (spec.$1 == 'rescuer-home-review-large') {
+        // At 200% text the store banner can fill the viewport.
+        final cases = find.byKey(const ValueKey('home-adoption-cases'));
+        await tester.scrollUntilVisible(
+          cases,
+          180,
+          scrollable: find.byType(Scrollable).first,
         );
+        await Scrollable.ensureVisible(tester.element(cases), alignment: .92);
         await tester.pumpAndSettle();
+        expect(cases.hitTestable(), findsOneWidget);
       }
       if (spec.$1.contains('reference-transfer-focus') &&
           !spec.$1.endsWith('-large')) {
@@ -5727,8 +5737,13 @@ void main() {
           await tester.pump();
         }
         if (spec.$1.startsWith('rescuer-home')) {
+          expect(find.text('Mis pendientes'), findsNothing);
+          expect(find.text('Completar mi perfil'), findsNothing);
+          expect(
+            find.byKey(const ValueKey('home-complete-profile')),
+            findsNothing,
+          );
           expect(container.read(routerProvider).state.uri.path, '/rescuer');
-          expect(find.textContaining('Hola,'), findsOneWidget);
           expect(find.text('Volver a intentar'), findsNothing);
           if (spec.$1.contains('empty') || spec.$1.contains('unverified')) {
             expect(find.text('¿Empezamos?'), findsOneWidget);

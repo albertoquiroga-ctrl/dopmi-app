@@ -1,3 +1,7 @@
+## 14 de diciembre de 2026 — Accesos ocultos en Inicio rescatista
+
+Por indicación del titular, ocultar «Mis pendientes» y «Completar mi perfil» en Inicio rescatista hasta que solicite mostrarlos de nuevo. Sin reactivación automática por fecha, conteos o estado de cuenta. Se conserva la insignia «Rescatista verificado» en cuentas aprobadas y siguen disponibles Casos, Mensajes y Perfil.
+
 ## 14 de diciembre de 2026 — Croquetas con causa en Inicio rescatista
 
 El titular pide que la tarjeta de Tienda de Inicio rescatista use los mismos textos que la del perfil adoptante. Ambas muestran «Croquetas con causa», «Compra a través de Amazon MX y ayuda a que las mascotas en DopMi lleguen a más personas.» y «Ver más» para el catálogo público de Amazon. Se conserva el diseño de cada tarjeta y el aviso correspondiente en la vista de prueba.

@@ -12,16 +12,24 @@ import 'rescue_test.dart' show FakeRescue;
 import 'rescuer_home_screen_test.dart' show HomeRescue, pumpHome;
 
 void main() {
-  testWidgets('rescatista keeps adoption and message shortcuts', (
-    tester,
-  ) async {
-    await pumpHome(tester, HomeRescue());
+  testWidgets(
+    'rescatista hides pending shortcuts and the incomplete profile prompt',
+    (tester) async {
+      await pumpHome(
+        tester,
+        HomeRescue()..home['verification_status'] = 'not_started',
+      );
+      expect(find.text('Mis pendientes'), findsNothing);
+      expect(find.text('Completar mi perfil'), findsNothing);
+      expect(find.text('Tips para mejores fotos'), findsOneWidget);
 
-    expect(find.byKey(const ValueKey('home-quick-adoption')), findsOneWidget);
-    expect(find.byKey(const ValueKey('home-quick-messages')), findsOneWidget);
-    expect(find.byKey(const ValueKey('home-quick-support')), findsNothing);
-    expect(find.byKey(const ValueKey('home-quick-payments')), findsNothing);
-  }, skip: !adoptionOnlyBuild);
+      expect(find.byKey(const ValueKey('home-quick-adoption')), findsNothing);
+      expect(find.byKey(const ValueKey('home-quick-messages')), findsNothing);
+      expect(find.byKey(const ValueKey('home-quick-support')), findsNothing);
+      expect(find.byKey(const ValueKey('home-quick-payments')), findsNothing);
+    },
+    skip: !adoptionOnlyBuild,
+  );
 
   testWidgets('opening owned cases in support mode loads only adoptions', (
     tester,

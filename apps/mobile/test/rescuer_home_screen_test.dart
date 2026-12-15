@@ -179,6 +179,7 @@ Future<(GoRouter, FakeIdentityRepository)> pumpHome(
   double? textScale,
   String initial = '/rescuer',
   bool settle = true,
+  bool showRetainedShortcuts = false,
   CommunityRepository? community,
   // The retained ledger widget is tested in isolation; Home navigation only
   // asserts the canonical destination, whose production widget is different.
@@ -234,6 +235,8 @@ Future<(GoRouter, FakeIdentityRepository)> pumpHome(
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
+        if (showRetainedShortcuts)
+          rescuerHomeShortcutsProvider.overrideWithValue(true),
         identityRepositoryProvider.overrideWithValue(identity),
         communityRepositoryProvider.overrideWithValue(
           community ?? HomeCommunity(),
@@ -300,6 +303,8 @@ void main() {
         HomeRescue(),
         community: community,
       );
+      expect(find.text('Mis pendientes'), findsNothing);
+      expect(find.byKey(const ValueKey('home-complete-profile')), findsNothing);
       final target = find.byKey(const ValueKey('home-adoption-cases'));
       await show(tester, target);
       Finder avatar(String label) => find.byWidgetPredicate(
@@ -401,9 +406,14 @@ void main() {
   );
   for (final large in [false, true]) {
     testWidgets(
-      'home grids and selectors preserve summaries and readable text: $large',
+      'retained shortcuts and selectors preserve summaries and readable text: $large',
       (tester) async {
-        final (router, _) = await pumpHome(tester, HomeRescue(), large: large);
+        final (router, _) = await pumpHome(
+          tester,
+          HomeRescue(),
+          large: large,
+          showRetainedShortcuts: true,
+        );
         expect(find.text('Hola, Ana'), findsOneWidget);
         await show(tester, find.text('Recibiendo apoyo'));
         await tester.tap(find.text('Recibiendo apoyo'));
@@ -444,7 +454,11 @@ void main() {
     'payments quick access opens canonical history without acknowledging unseen rows',
     (tester) async {
       final rescue = HomeRescue();
-      final (router, _) = await pumpHome(tester, rescue);
+      final (router, _) = await pumpHome(
+        tester,
+        rescue,
+        showRetainedShortcuts: true,
+      );
       expect(rescue.acknowledgements, isEmpty);
       await tester.tap(find.text('Pagos'));
       await tester.pumpAndSettle();
@@ -528,20 +542,33 @@ void main() {
     expect(rescue.acknowledgements, isEmpty);
   });
 
-  testWidgets(
-    'own adoption summaries remain usable while rescue verification is pending',
-    (tester) async {
-      final rescue = HomeRescue()
-        ..home = homeFixture(verification: 'submitted');
-      final (router, _) = await pumpHome(tester, rescue);
-      expect(find.text('Completar mi perfil'), findsOneWidget);
+  for (final status in ['not_started', 'submitted', 'rejected', 'approved']) {
+    testWidgets('home hides pending actions and profile prompt for $status', (
+      tester,
+    ) async {
+      final rescue = HomeRescue()..home = homeFixture(verification: status);
+      final community = SummaryHomeCommunity()
+        ..rows.add(summaryAdoption('draft', 'Luna'));
+      final (router, _) = await pumpHome(tester, rescue, community: community);
+      expect(find.text('Completar mi perfil'), findsNothing);
+      expect(find.byKey(const ValueKey('home-complete-profile')), findsNothing);
+      expect(find.text('Mis pendientes'), findsNothing);
+      for (final action in ['adoption', 'messages', 'support', 'payments']) {
+        expect(find.byKey(ValueKey('home-quick-$action')), findsNothing);
+      }
+      expect(
+        find.text('Rescatista verificado'),
+        status == 'approved' ? findsOneWidget : findsNothing,
+      );
       expect(find.text('Simular verificación'), findsNothing);
-      await show(tester, find.text('Adopción'));
-      await tester.tap(find.text('Adopción'));
+      expect(find.text('Tips para mejores fotos'), findsOneWidget);
+      final cases = find.byKey(const ValueKey('home-adoption-cases'));
+      await show(tester, cases);
+      await tester.tap(cases);
       await tester.pumpAndSettle();
       expect(router.state.uri.toString(), '/my-cases?program=adoption');
-    },
-  );
+    });
+  }
 
   testWidgets('Tips opens a five-tip modal and returns to the same home', (
     tester,
@@ -609,7 +636,12 @@ void main() {
     final fonts = FontLoader('Inter')
       ..addFont(rootBundle.load('assets/fonts/Inter.ttf'));
     await fonts.load();
-    await pumpHome(tester, HomeRescue(), textScale: 1.15);
+    await pumpHome(
+      tester,
+      HomeRescue(),
+      textScale: 1.15,
+      showRetainedShortcuts: true,
+    );
     final labels = ['Adopción', 'Apoyo', 'Mensajes', 'Pagos'];
     double? row;
     for (final label in labels) {

@@ -143,18 +143,24 @@ void main() {
         expect(rescue.publicSaved, isNull);
         expect(rescue.transitions, isEmpty);
         // The summary remains informational; the record opens through Mis Casos.
-        final support = find.byKey(const ValueKey('home-quick-support'));
-        await tester.scrollUntilVisible(support, 240, scrollable: homeScroll);
-        await Scrollable.ensureVisible(tester.element(support), alignment: .5);
+        expect(find.byKey(const ValueKey('home-quick-support')), findsNothing);
+        await tester.tap(find.bySemanticsLabel('Casos'));
         await tester.pumpAndSettle();
-        expect(support.hitTestable(), findsOneWidget);
+        final support = find.text('Apoyo').first;
+        await tester.ensureVisible(support);
+        await tester.pumpAndSettle();
         await tester.tap(support);
         await tester.pumpAndSettle();
         expect(find.text('Mis Casos'), findsOneWidget);
         expect(container.read(routerProvider).state.uri.path, '/my-cases');
-        expect(container.read(routerProvider).state.uri.queryParameters, {
-          'program': 'support',
-        });
+        final selectedSupport = find.ancestor(
+          of: support,
+          matching: find.byWidgetPredicate(
+            (widget) =>
+                widget is Semantics && widget.properties.selected == true,
+          ),
+        );
+        expect(selectedSupport, findsOneWidget);
         expect(rescue.savedFiles, isNull);
         expect(rescue.publicSaved, isNull);
         expect(rescue.transitions, isEmpty);
@@ -213,9 +219,7 @@ void main() {
         await tester.tap(back);
         await tester.pumpAndSettle();
         expect(container.read(routerProvider).state.uri.path, '/my-cases');
-        expect(container.read(routerProvider).state.uri.queryParameters, {
-          'program': 'support',
-        });
+        expect(selectedSupport, findsOneWidget);
         await tester.tap(
           find.descendant(
             of: find.byType(DopmiBottomBar),

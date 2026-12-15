@@ -267,9 +267,9 @@ void main() {
             final complete = find.byKey(
               const ValueKey('home-complete-profile'),
             );
-            await reveal(complete);
-            expect(complete.hitTestable(), findsOneWidget);
-            await tester.tap(complete);
+            expect(complete, findsNothing);
+            expect(find.text('Mis pendientes'), findsNothing);
+            router.push('/rescuer/profile/edit');
             await capture('editor');
             expect(router.state.uri.path, '/rescuer/profile/edit');
             expect(router.canPop(), isTrue);

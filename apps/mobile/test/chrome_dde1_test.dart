@@ -21,28 +21,24 @@ void main() {
     ]);
   });
 
-  testWidgets(
-    'home initially shows adoption and completing profile preserves Back',
-    (tester) async {
-      final rescue = HomeRescue()
-        ..home = homeFixture(verification: 'submitted');
-      final (router, _) = await pumpHome(tester, rescue);
-      expect(
-        find.byKey(const ValueKey('home-funnel-adoption')),
-        findsOneWidget,
-      );
-      expect(find.byKey(const ValueKey('home-funnel-support')), findsNothing);
-      await tester.tap(find.byKey(const ValueKey('home-complete-profile')));
-      await tester.pumpAndSettle();
-      expect(router.state.uri.path, '/rescuer/profile/edit');
-      router.pop();
-      await tester.pumpAndSettle();
-      expect(router.state.uri.path, '/rescuer');
-      expect(
-        find.byKey(const ValueKey('home-funnel-adoption')),
-        findsOneWidget,
-      );
-      expect(tester.takeException(), isNull);
-    },
-  );
+  testWidgets('retained profile shortcut preserves Back when enabled', (
+    tester,
+  ) async {
+    final rescue = HomeRescue()..home = homeFixture(verification: 'submitted');
+    final (router, _) = await pumpHome(
+      tester,
+      rescue,
+      showRetainedShortcuts: true,
+    );
+    expect(find.byKey(const ValueKey('home-funnel-adoption')), findsOneWidget);
+    expect(find.byKey(const ValueKey('home-funnel-support')), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('home-complete-profile')));
+    await tester.pumpAndSettle();
+    expect(router.state.uri.path, '/rescuer/profile/edit');
+    router.pop();
+    await tester.pumpAndSettle();
+    expect(router.state.uri.path, '/rescuer');
+    expect(find.byKey(const ValueKey('home-funnel-adoption')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 }

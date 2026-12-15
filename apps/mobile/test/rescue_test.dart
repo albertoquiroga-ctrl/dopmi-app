@@ -1257,7 +1257,7 @@ void main() {
     );
   });
 
-  testWidgets('rescuer home labels real financial and pending states', (
+  testWidgets('rescuer home keeps inbox navigation without pending shortcuts', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(390, 1400);
@@ -1283,12 +1283,9 @@ void main() {
       UncontrolledProviderScope(container: container, child: const DopmiApp()),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Mis pendientes'), findsOneWidget);
-    expect(find.text('Mis pendientes para avanzar'), findsNothing);
-    final messages = find.byKey(const ValueKey('home-quick-messages'));
-    await tester.ensureVisible(messages);
-    await tester.pumpAndSettle();
-    await tester.tap(messages);
+    expect(find.text('Mis pendientes'), findsNothing);
+    expect(find.byKey(const ValueKey('home-quick-messages')), findsNothing);
+    await tester.tap(find.bySemanticsLabel('Mensajes'));
     await tester.pumpAndSettle();
     expect(container.read(routerProvider).state.uri.path, '/messages');
     expect(find.text('Chats'), findsOneWidget);

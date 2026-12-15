@@ -24,6 +24,9 @@ import 'rescue_public_photo.dart';
 import 'rescue_repository.dart';
 import 'rescuer_funnel.dart';
 
+// Restore these two Home shortcuts only on the owner's instruction (#50).
+final rescuerHomeShortcutsProvider = Provider<bool>((_) => false);
+
 class RescueHomeScreen extends ConsumerWidget {
   const RescueHomeScreen({super.key});
 
@@ -296,25 +299,29 @@ class _RescuerHomeDashboardState extends ConsumerState<RescuerHomeDashboard> {
 
   @override
   Widget build(BuildContext context) {
+    final showShortcuts = ref.watch(rescuerHomeShortcutsProvider);
     final verification =
         widget.data['verification_status'] as String? ?? 'not_started';
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _HomeVerificationStatus(status: verification),
-        const SizedBox(height: 20),
-        _HomeQuickAccess(
-          selected: 'none',
-          counts: {
-            'adoption': _homePendingCount(counts('adoption')),
-            if (!adoptionOnlyBuild)
-              'support': _homePendingCount(counts('support')),
-            'messages': _homeCount(widget.data['unanswered_conversations']),
-            if (!adoptionOnlyBuild)
-              'payments': _homeCount(widget.data['payments_unseen_count']),
-          },
-          onSelected: _select,
-        ),
+        if (verification == 'approved' || showShortcuts)
+          _HomeVerificationStatus(status: verification),
+        if (showShortcuts) ...[
+          const SizedBox(height: 20),
+          _HomeQuickAccess(
+            selected: 'none',
+            counts: {
+              'adoption': _homePendingCount(counts('adoption')),
+              if (!adoptionOnlyBuild)
+                'support': _homePendingCount(counts('support')),
+              'messages': _homeCount(widget.data['unanswered_conversations']),
+              if (!adoptionOnlyBuild)
+                'payments': _homeCount(widget.data['payments_unseen_count']),
+            },
+            onSelected: _select,
+          ),
+        ],
         _HomeAdoptionSummary(actor: widget.actor, counts: counts('adoption')),
         const SizedBox(height: 20),
         const _HomePhotoTips(),
