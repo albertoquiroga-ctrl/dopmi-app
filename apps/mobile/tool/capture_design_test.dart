@@ -76,7 +76,7 @@ void main() {
         lessThanOrEqualTo(headingRect.top),
       );
       final dots = find.byType(AnimatedContainer);
-      expect(dots, findsNWidgets(2));
+      expect(dots, findsNWidgets(3));
       expect(
         headingRect.bottom,
         lessThanOrEqualTo(tester.getRect(dots.first).top),
@@ -431,6 +431,26 @@ void main() {
         await tester.runAsync(
           () => saveCapture(key, '${output.path}/${route.$1}-2.png'),
         );
+        if (route.$1 == 'onboarding-rescue' || route.$1 == 'onboarding-adopt') {
+          final cta = route.$1 == 'onboarding-adopt'
+              ? 'Quiero adoptar'
+              : 'Empezar';
+          await tester.tap(find.widgetWithText(FilledButton, cta));
+          await tester.pumpAndSettle();
+          expect(find.text('Ayúdanos a llegar a más personas'), findsOneWidget);
+          await revealControl(
+            find.ancestor(
+              of: find.text('Continuar sin medición'),
+              matching: find.bySubtype<ButtonStyleButton>(),
+            ),
+          );
+          await revealControl(
+            find.widgetWithText(FilledButton, 'Aceptar y continuar'),
+          );
+          await tester.runAsync(
+            () => saveCapture(key, '${output.path}/${route.$1}-3.png'),
+          );
+        }
       }
       await tester.pumpWidget(const SizedBox());
       container.dispose();
