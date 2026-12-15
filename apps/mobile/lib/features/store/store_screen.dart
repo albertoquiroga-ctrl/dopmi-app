@@ -1973,7 +1973,6 @@ class _StoreProductChoice extends StatelessWidget {
 
 class _StoreFilterChoice extends StatelessWidget {
   const _StoreFilterChoice({
-    super.key,
     required this.label,
     required this.selected,
     required this.onPressed,
