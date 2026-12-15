@@ -90,10 +90,10 @@ void main() {
       expect(homeScroll.position.pixels, 0);
       expect(find.byType(StorePromotion), findsOneWidget);
       expect(find.byType(RescuerGreeting).hitTestable(), findsOneWidget);
-      expect(find.text('Croquetas con causa').hitTestable(), findsOneWidget);
+      expect(find.text('Croquetas con amor').hitTestable(), findsOneWidget);
       expect(
         find.text(
-          'Compra a través de Amazon MX y ayuda a que las mascotas en DopMi lleguen a más personas.',
+          'Encuentra el alimento ideal para tu perro o gato en Amazon MX.',
         ),
         findsOneWidget,
       );
@@ -121,7 +121,7 @@ void main() {
 
       await openRescuerStore(tester);
       expect(find.byType(StoreScreen), findsOneWidget);
-      expect(find.text('Compra con causa'), findsOneWidget);
+      expect(find.text('Todo para tu mascota'), findsOneWidget);
       expectRescuerNavigation(tester);
       await _capture(tester, key, '${out.path}/rescuer-store-$name.png');
     });

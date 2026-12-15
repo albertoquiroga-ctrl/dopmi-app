@@ -3009,7 +3009,7 @@ void main() {
         expect(tester.takeException(), isNull);
       }
       if (spec.$1.startsWith('profile-overview-store')) {
-        final title = find.text('Croquetas con causa');
+        final title = find.text('Croquetas con amor');
         if (spec.$1.endsWith('-large')) {
           await tester.scrollUntilVisible(
             title,

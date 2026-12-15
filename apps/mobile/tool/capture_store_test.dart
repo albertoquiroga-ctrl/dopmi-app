@@ -186,6 +186,7 @@ Future<void> _captureAmazonStore(WidgetTester tester) async {
   await tester.runAsync(() => out.create(recursive: true));
   for (final (name, size, scale) in [
     ('normal', const Size(377, 852), 1.0),
+    ('rescuer', const Size(390, 844), 1.0),
     ('compact', const Size(360, 800), 1.0),
     ('large', const Size(320, 640), 2.0),
   ]) {
@@ -202,8 +203,8 @@ Future<void> _captureAmazonStore(WidgetTester tester) async {
         name: 'Ana',
         phone: '',
         city: '',
-        mode: 'donor',
-        intent: 'adopt',
+        mode: name == 'rescuer' ? 'rescuer' : 'donor',
+        intent: name == 'rescuer' ? 'rescue' : 'adopt',
         status: 'active',
         termsVersion: legal.terms,
         privacyVersion: legal.privacy,
@@ -281,10 +282,92 @@ Future<void> _captureAmazonStore(WidgetTester tester) async {
     }
 
     expect(find.byTooltip('Ordenar por peso'), findsNothing);
-    expect(find.text('Compra con causa'), findsOneWidget);
-    expect(find.text('Ayúdanos a llegar a más personas'), findsOneWidget);
+    expect(find.text('Todo para tu mascota'), findsOneWidget);
+    expect(find.text('Cuidarlos también es quererlos'), findsOneWidget);
+    expect(
+      find.text(
+        'Explora productos para perros y gatos disponibles en Amazon MX.',
+      ),
+      findsOneWidget,
+    );
     await capture('hero');
+    if (name == 'rescuer') {
+      expect(find.bySemanticsLabel('Casos'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpAndSettle();
+      continue;
+    }
     final kit = find.byKey(const ValueKey('store-kit-entry'));
+    if (name == 'normal' && snapshot.isEmpty) {
+      final catalog = tester
+          .state<ScrollableState>(find.byType(Scrollable).first)
+          .position;
+      Future<void> showProducts(String label) async {
+        await Scrollable.ensureVisible(
+          tester.element(find.text(label)),
+          alignment: .02,
+        );
+        await tester.pumpAndSettle();
+      }
+
+      Future<void> top() async {
+        catalog.jumpTo(0);
+        await tester.pumpAndSettle();
+      }
+
+      Future<void> filters(String prefix) async {
+        await tester.tap(find.byTooltip('Filtros'));
+        await tester.pumpAndSettle();
+        await capture(prefix);
+        final clear = find.text('Limpiar filtros');
+        await tester.ensureVisible(clear);
+        await tester.pumpAndSettle();
+        await capture('$prefix-bottom');
+        await tester.tap(clear);
+        await tester.pumpAndSettle();
+      }
+
+      await filters('filters');
+      await showProducts('Alimento para perros');
+      await capture('dogs');
+      await top();
+      await tester.tap(find.byKey(const ValueKey('store-species-cat')));
+      await tester.pumpAndSettle();
+      await capture('cats');
+      await filters('filters-cats');
+      await tester.tap(kit);
+      await tester.pumpAndSettle();
+      expect(find.text('Kit de adopción para gatos'), findsOneWidget);
+      await capture('kit-cats');
+      final lastCat = find.byKey(
+        const ValueKey('store-kit-amazon-kit-cat-litter-box'),
+      );
+      await tester.ensureVisible(lastCat);
+      await tester.pumpAndSettle();
+      await capture('kit-cats-bottom');
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+      await showProducts('Alimento para gatos');
+      await capture('cats-grid');
+      final firstCat = find
+          .byWidgetPredicate(
+            (widget) =>
+                widget.key is ValueKey<String> &&
+                (widget.key as ValueKey<String>).value.startsWith(
+                  'store-family-',
+                ),
+          )
+          .first;
+      await tester.tap(firstCat);
+      await tester.pumpAndSettle();
+      await capture('detail-cat');
+      await tester.tap(find.byTooltip('Cerrar opciones'));
+      await tester.pumpAndSettle();
+      await top();
+      await tester.tap(find.byKey(const ValueKey('store-species-dog')));
+      await tester.pumpAndSettle();
+      expect(opened, isEmpty);
+    }
     await tester.ensureVisible(kit);
     await tester.pumpAndSettle();
     await tester.tap(kit.hitTestable());
@@ -312,10 +395,16 @@ Future<void> _captureAmazonStore(WidgetTester tester) async {
     await capture('kit-bottom');
     await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();
-    expect(find.text('Compra con causa'), findsOneWidget);
+    expect(find.text('Todo para tu mascota'), findsOneWidget);
     final search = find.byKey(const ValueKey('store-search'));
     await tester.ensureVisible(search);
-    await tester.enterText(search, 'Pro Plan adulto razas pequeñas');
+    if (name == 'normal' && snapshot.isEmpty) {
+      await tester.enterText(search, 'Alimento de prueba');
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pumpAndSettle();
+      await capture('empty');
+    }
+    await tester.enterText(search, 'Pro Plan pequeñas');
     FocusManager.instance.primaryFocus?.unfocus();
     await tester.pumpAndSettle();
     final product = find.text('Adulto razas pequeñas');
@@ -325,6 +414,7 @@ Future<void> _captureAmazonStore(WidgetTester tester) async {
       scrollable: find.byType(Scrollable).first,
     );
     await tester.pumpAndSettle();
+    if (name == 'normal') await capture('search');
     await tester.tap(product.hitTestable());
     await tester.pumpAndSettle();
     final detailAction = find.text('Ver producto en Amazon México');

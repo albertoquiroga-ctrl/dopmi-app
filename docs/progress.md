@@ -1,3 +1,9 @@
+## 14/dic/2026 CDMX — Tarjetas y portada de Tienda
+
+Seguimiento de [#49](https://github.com/albertoquiroga-ctrl/dopmi-operaciones/issues/49), #42 y #35 sobre 5871d6b3. Referencia de Irlanda del lote db5654c67ea85d35229019f0cf581b968196e790. Las dos tarjetas comparten «Croquetas con amor» y la portada usa «Todo para tu mascota» según la indicación nueva del titular.
+
+Pasaron 59 pruebas locales de Tienda, con dos omitidas por configuración, y las capturas de ambos perfiles y el catálogo. La galería local reúne 24 capturas con datos de prueba e imágenes del catálogo precargadas para la revisión. Incluye búsqueda, filtros, los dos kits, detalle y texto al 200 %. Salidas interceptadas sin clic comercial. GitHub rechazó la apertura de una ficha por falta de correo verificado. Pendientes la integración y la comprobación en dispositivo.
+
 ## 14/dic/2026 CDMX — Texto del detalle de Tienda en ambos perfiles
 
 Seguimiento de [#46](https://github.com/albertoquiroga-ctrl/dopmi-operaciones/issues/46) sobre d805f822 de #50. Referencia de Irlanda del lote db5654c67ea85d35229019f0cf581b968196e790. La nueva instrucción del titular añade el aviso de comisiones entre el agradecimiento y la explicación del apoyo en el detalle. Se mantienen los textos del kit y el destino de la presentación elegida.

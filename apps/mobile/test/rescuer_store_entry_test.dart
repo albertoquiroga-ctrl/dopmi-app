@@ -143,9 +143,9 @@ void expectRescuerNavigation(WidgetTester tester) {
 
 void main() {
   final enabledBuild = !adoptionOnlyBuild || storeAmazonAvailable;
-  const profileTitle = 'Croquetas con causa';
+  const profileTitle = 'Croquetas con amor';
   const profileCopy =
-      'Compra a través de Amazon MX y ayuda a que las mascotas en DopMi lleguen a más personas.';
+      'Encuentra el alimento ideal para tu perro o gato en Amazon MX.';
   for (final large in [false, true]) {
     testWidgets(
       'profile banner opens the internal catalog and returns to Mi perfil (large: $large)',
@@ -195,7 +195,7 @@ void main() {
           await tester.tap(target);
           await tester.pumpAndSettle();
           expect(router.state.uri.path, '/store');
-          expect(find.text('Compra con causa'), findsOneWidget);
+          expect(find.text('Todo para tu mascota'), findsOneWidget);
           expect(
             container.read(experienceProvider).value,
             AccountExperience.donor,
@@ -591,7 +591,7 @@ void main() {
       await tester.tap(find.bySemanticsLabel('Tienda'));
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('store-product-detail')), findsNothing);
-      expect(find.text('Compra con causa'), findsOneWidget);
+      expect(find.text('Todo para tu mascota'), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
     skip: !enabledBuild,
@@ -628,7 +628,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(router.state.uri.path, '/store');
       expect(find.byKey(const ValueKey('store-kit-screen')), findsNothing);
-      expect(find.text('Compra con causa'), findsOneWidget);
+      expect(find.text('Todo para tu mascota'), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
     skip: !enabledBuild,
@@ -641,7 +641,7 @@ void main() {
       await openRescuerStore(tester);
       expect(container.read(routerProvider).state.uri.path, '/store');
       expect(find.byType(StoreScreen), findsOneWidget);
-      expect(find.text('Compra con causa'), findsOneWidget);
+      expect(find.text('Todo para tu mascota'), findsOneWidget);
       expectRescuerNavigation(tester);
       expect(
         container.read(experienceProvider).value,

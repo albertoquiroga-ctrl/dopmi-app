@@ -37,7 +37,7 @@ class _PromotionText {
   static const action = 'Ver más';
   String get title => catalog?.preview == true
       ? 'Vista previa de Tienda'
-      : 'Croquetas con causa';
+      : 'Croquetas con amor';
 
   String get description {
     final amazon = catalog?.amazonProductLinks == true;
@@ -47,7 +47,7 @@ class _PromotionText {
           : 'Catálogo TEST privado. No permite compras reales.';
     }
     return amazon
-        ? 'Compra a través de Amazon MX y ayuda a que las mascotas en DopMi lleguen a más personas.'
+        ? 'Encuentra el alimento ideal para tu perro o gato en Amazon MX.'
         : 'Encuentra alimento para perros y gatos.';
   }
 }
@@ -117,7 +117,11 @@ class _ProfileStoreCard extends StatelessWidget {
                     ),
                   ),
                   SizedBox(width: 4),
-                  Icon(Icons.chevron_right, size: 16, color: Colors.white),
+                  Icon(
+                    Icons.arrow_forward_rounded,
+                    size: 16,
+                    color: Colors.white,
+                  ),
                 ],
               ),
             ),
@@ -202,7 +206,11 @@ class _RescuerStoreCard extends StatelessWidget {
                       ),
                     ),
                   ),
-                  Icon(Icons.chevron_right, color: Colors.white, size: 20),
+                  Icon(
+                    Icons.arrow_forward_rounded,
+                    color: Colors.white,
+                    size: 20,
+                  ),
                 ],
               ),
             ),

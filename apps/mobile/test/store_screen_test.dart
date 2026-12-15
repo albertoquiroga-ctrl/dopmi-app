@@ -343,7 +343,7 @@ void main() {
       expect(tester.takeException(), isNull);
       await tester.tap(find.byType(BackButton));
       await tester.pumpAndSettle();
-      expect(find.text('Compra con causa'), findsOneWidget);
+      expect(find.text('Todo para tu mascota'), findsOneWidget);
     },
   );
 
@@ -383,9 +383,9 @@ void main() {
       );
       await tester.pumpAndSettle();
       final hero = find.byKey(const ValueKey('store-hero'));
-      final headline = find.text('Ayúdanos a llegar a más personas');
+      final headline = find.text('Cuidarlos también es quererlos');
       final copy = find.text(
-        'Elige un producto y compra con causa en Amazon MX.',
+        'Explora productos para perros y gatos disponibles en Amazon MX.',
       );
       expect(tester.getTopLeft(headline).dy - tester.getTopLeft(hero).dy, 20);
       expect(tester.getBottomLeft(hero).dy - tester.getBottomLeft(copy).dy, 20);
@@ -530,7 +530,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(
-      find.text(preview ? 'Vista previa de Tienda' : 'Compra con causa'),
+      find.text(preview ? 'Vista previa de Tienda' : 'Todo para tu mascota'),
       findsOneWidget,
     );
     await tester.enterText(
@@ -785,7 +785,7 @@ void main() {
         },
       );
       expect(find.text('Vista previa de Tienda'), findsOneWidget);
-      expect(find.text('Ayúdanos a llegar a más personas'), findsNothing);
+      expect(find.text('Cuidarlos también es quererlos'), findsNothing);
       expect(find.text(_affiliateLinkLabel), findsNothing);
       expect(
         find.textContaining('Catálogo TEST. No permite compras reales.'),
@@ -916,7 +916,7 @@ void main() {
     tester,
   ) async {
     await open(tester, StoreFake());
-    final title = tester.widget<Text>(find.text('Compra con causa'));
+    final title = tester.widget<Text>(find.text('Todo para tu mascota'));
     expect(title.style?.fontFamily, 'Inter');
     expect(title.style?.fontSize, 28);
     final paw = find.byWidgetPredicate(
@@ -942,7 +942,7 @@ void main() {
     );
     expect(bannerPhoto, findsOneWidget);
     expect(
-      tester.getTopLeft(find.text('Compra con causa')).dy,
+      tester.getTopLeft(find.text('Todo para tu mascota')).dy,
       greaterThan(tester.getBottomLeft(paw).dy),
     );
     expect(find.byTooltip('Regresar'), findsNothing);
@@ -955,15 +955,15 @@ void main() {
       ),
     );
     expect(find.byType(ChoiceChip), findsNothing);
-    final titlePosition = tester.getTopLeft(find.text('Compra con causa'));
+    final titlePosition = tester.getTopLeft(find.text('Todo para tu mascota'));
     final catalogScroll = tester
         .state<ScrollableState>(find.byType(Scrollable).first)
         .position;
     expect(catalogScroll.maxScrollExtent, greaterThan(0));
     catalogScroll.jumpTo(catalogScroll.maxScrollExtent);
     await tester.pump();
-    expect(tester.getTopLeft(find.text('Compra con causa')), titlePosition);
-    expect(find.text('Compra con causa').hitTestable(), findsOneWidget);
+    expect(tester.getTopLeft(find.text('Todo para tu mascota')), titlePosition);
+    expect(find.text('Todo para tu mascota').hitTestable(), findsOneWidget);
     expect(
       find.byWidgetPredicate(
         (widget) =>

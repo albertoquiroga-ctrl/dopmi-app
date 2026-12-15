@@ -1,3 +1,9 @@
+## 14 de diciembre de 2026 — Croquetas con amor y Todo para tu mascota
+
+El titular sustituye los textos de las dos tarjetas y la portada pública de Amazon. Mi perfil de adoptante e Inicio rescatista muestran «Croquetas con amor», «Encuentra el alimento ideal para tu perro o gato en Amazon MX.» y «Ver más» con flecha a la derecha. La tienda compartida muestra «Todo para tu mascota», «Cuidarlos también es quererlos» y «Explora productos para perros y gatos disponibles en Amazon MX.».
+
+Se conservan los textos previos de los kits y del detalle. Esta decisión deja intactos los avisos de la vista privada y los destinos de compra.
+
 ## 14 de diciembre de 2026 — Aviso de comisiones en el detalle de producto
 
 El titular solicita este texto centrado debajo del botón «Ver producto en Amazon México» en el detalle de ambos perfiles, con el agradecimiento en negritas y cada frase en su propio párrafo.

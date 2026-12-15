@@ -235,7 +235,7 @@ class _StoreScreenState extends ConsumerState<StoreScreen> {
                       child: Text(
                         resolved.preview
                             ? 'Vista previa de Tienda'
-                            : 'Compra con causa',
+                            : 'Todo para tu mascota',
                         style: const TextStyle(
                           fontFamily: DopmiTokens.bodyFont,
                           fontSize: 28,
@@ -1517,7 +1517,7 @@ class _StoreHero extends StatelessWidget {
                         header: true,
                         child: Text(
                           amazonProductLinks
-                              ? 'Ayúdanos a llegar a más personas'
+                              ? 'Cuidarlos también es quererlos'
                               : 'Lo esencial para su nueva casa',
                           style: const TextStyle(
                             fontFamily: DopmiTokens.bodyFont,
@@ -1532,7 +1532,7 @@ class _StoreHero extends StatelessWidget {
                       const SizedBox(height: 9),
                       Text(
                         amazonProductLinks
-                            ? 'Elige un producto y compra con causa en Amazon MX.'
+                            ? 'Explora productos para perros y gatos disponibles en Amazon MX.'
                             : 'Alimento para cada etapa.',
                         style: const TextStyle(
                           fontSize: 13,
