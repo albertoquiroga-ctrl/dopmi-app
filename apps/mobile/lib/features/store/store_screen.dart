@@ -1291,13 +1291,22 @@ class _StoreKitScreenState extends State<_StoreKitScreen> {
                         return ListView(
                           padding: EdgeInsets.fromLTRB(
                             inset,
-                            32,
+                            12,
                             inset,
                             MediaQuery.paddingOf(context).bottom + 24,
                           ),
                           children: [
                             const Text(
-                              'Cada artículo se compra por separado.\n'
+                              'Cada artículo se compra por separado.',
+                              style: TextStyle(
+                                fontSize: 13,
+                                height: 1.4,
+                                fontWeight: FontWeight.w700,
+                                color: DopmiTokens.ink,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            const Text(
                               '$_amazonCommission\n$_amazonCommissionUse',
                               style: TextStyle(
                                 fontSize: 10,

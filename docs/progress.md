@@ -4,6 +4,8 @@ Seguimiento de [#36](https://github.com/albertoquiroga-ctrl/dopmi-operaciones/is
 
 Sobre 583f1e0f, el titular fija la introducción de ambos kits en 10. Las pruebas verifican el tamaño y el texto completo para cada especie. Se conservan el título y las tarjetas.
 
+Sobre 3753b5c5, la primera frase de ambos kits pasa a 13 en negrita. El margen superior se reduce de 32 a 12 y la explicación sobre las comisiones conserva el tamaño 10. Las pruebas verifican la distancia y la tipografía para ambas especies.
+
 ## 14/dic/2026 CDMX — Agradecimiento en el detalle de Tienda
 
 Seguimiento de [#46](https://github.com/albertoquiroga-ctrl/dopmi-operaciones/issues/46) sobre fa0c6c5a, referencia del lote db5654c67ea85d35229019f0cf581b968196e790. Se conserva literalmente la redacción del titular sobre mantenimiento de la app y promoción de mascotas. Revisión independiente del cambio compartido, capturas de producto de perros y gatos y comprobación del pie al 200 %. Sin cambio en la salida directa ni en el kit. La ficha conserva el estado de integración. Quedan pendientes la validación en el dispositivo y la confirmación comercial de Amazon.

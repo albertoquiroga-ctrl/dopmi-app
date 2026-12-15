@@ -20,10 +20,19 @@ const _affiliateLinkLabel = 'Enlace de afiliado';
 const _affiliateDisclosure =
     'Como Afiliado de Amazon, percibo dinero con las compras elegibles.';
 
-const _kitIntroduction =
-    'Cada artículo se compra por separado.\n'
+const _kitDisclosure =
     'Como afiliado de Amazon, DopMi recibe comisiones por compras elegibles.\n'
     'Mismas que ayudan al mantenimiento de la app y promoción de las mascotas en busca de un hogar.';
+
+void _expectKitIntroduction(WidgetTester tester) {
+  final firstLine = find.text('Cada artículo se compra por separado.');
+  final style = tester.widget<Text>(firstLine).style!;
+  expect(style.fontSize, 13);
+  expect(style.fontWeight, FontWeight.w700);
+  expect(tester.widget<Text>(find.text(_kitDisclosure)).style?.fontSize, 10);
+  final list = find.ancestor(of: firstLine, matching: find.byType(ListView));
+  expect(tester.getTopLeft(firstLine).dy - tester.getTopLeft(list).dy, 12);
+}
 
 const storeFixtureProducts = [
   StoreProduct(
@@ -273,10 +282,7 @@ void main() {
       await tester.tap(entry);
       await tester.pumpAndSettle();
       final title = find.text('Kit de adopción para perros');
-      expect(
-        tester.widget<Text>(find.text(_kitIntroduction)).style?.fontSize,
-        10,
-      );
+      _expectKitIntroduction(tester);
       expect(tester.widget<Text>(title).style?.fontFamily, 'Inter');
       final position = tester.getTopLeft(title);
       for (final label in [
@@ -417,10 +423,7 @@ void main() {
       expect(find.byKey(const ValueKey('store-kit-screen')), findsOneWidget);
       expect(find.text('Kit de adopción para gatos'), findsOneWidget);
       expect(affiliateNotice, findsNothing);
-      expect(
-        tester.widget<Text>(find.text(_kitIntroduction)).style?.fontSize,
-        10,
-      );
+      _expectKitIntroduction(tester);
       expect(opened, isEmpty);
       expect(
         find.byKey(const ValueKey('store-kit-amazon-kit-dog-leash')),
