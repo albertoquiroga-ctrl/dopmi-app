@@ -737,3 +737,70 @@ workflows:
           NODE
     artifacts:
       - dopmi-asc-receipt.json
+
+  ios-dopmi-beta:
+    name: Dopmi iOS - App Store Connect build receipt
+    instance_type: mac_mini_m2
+    max_build_duration: 5
+    integrations:
+      app_store_connect: dopmi_app_store
+    scripts:
+      - name: Read build metadata only
+        script: |
+          tool="$(dirname "$(command -v app-store-connect)")/python3"
+          if [ ! -x "$tool" ]; then tool=python3; fi
+          "$tool" - <<'PY'
+          import os, json, subprocess
+          from pathlib import Path
+          proof = {}
+          bid = '8768bc36-5840-46d8-b088-2f71a05189d4'
+          app = 'apps/6468691532'
+          def cli(*args):
+              r = subprocess.run(['app-store-connect', *args, '--log-stream', 'stderr', '--no-color',
+                  '--disable-jwt-cache', '--json'], capture_output=True, text=True, timeout=40)
+              if r.returncode: return {}
+              return json.loads(r.stdout)
+          def read(route, name):
+              try:
+                  result = client.session.get(client.API_URL+'/'+route, allow_redirects=False).json()
+                  if result.get('links',{}).get('next'): proof[name+'Partial'] = True
+                  return result['data']
+              except Exception as e:
+                  proof[name+'Error'] = type(e).__name__
+                  return []
+          try:
+              attrs = cli('builds','beta-details',bid).get('attributes',{})
+              proof['beta'] = [attrs.get(x) for x in ('internalBuildState','externalBuildState')]
+              versions = cli('apps','app-store-versions','6468691532','--platform','IOS')
+              proof['versions'] = [[a['attributes']['versionString'],a['attributes'].get('appStoreState')] for a in versions[:5]]
+              from codemagic.apple.app_store_connect.api_client import AppStoreConnectApiClient
+              from codemagic.tools.app_store_connect.arguments import Types
+              client = AppStoreConnectApiClient(os.environ['APP_STORE_CONNECT_KEY_IDENTIFIER'],
+                  os.environ['APP_STORE_CONNECT_ISSUER_ID'], Types.PrivateKeyArgument(os.environ['APP_STORE_CONNECT_PRIVATE_KEY']).value)
+              groups = read(app+'/betaGroups','groups')
+              proof['groups'] = []
+              for group in groups[:8]:
+                  a = group['attributes']
+                  route = 'betaGroups/'+group['id']
+                  members = read(route+'/betaTesters?limit=1&fields[betaTesters]=state','members')
+                  builds = read(route+'/builds?limit=100','builds')
+                  proof['groups'].append(dict(id=group['id'], internal=a.get('isInternalGroup'), all=a.get('hasAccessToAllBuilds'),
+                      hasBuild=any(x['id']==bid for x in builds), firstState=members[0]['attributes'].get('state') if members else None))
+              proof['gallery'] = []
+              for version in versions[:2]:
+                  locales = read('appStoreVersions/'+version['id']+'/appStoreVersionLocalizations','locales')
+                  for locale in locales:
+                      lang = locale['attributes']['locale']
+                      if not lang.startswith('es'): continue
+                      sets = read('appStoreVersionLocalizations/'+locale['id']+'/appScreenshotSets?include=appScreenshots','sets')
+                      for item in sets:
+                          proof['gallery'].append([version['attributes']['versionString'],lang,item['attributes']['screenshotDisplayType'],
+                              len(item['relationships']['appScreenshots']['data'])])
+              proof['state'] = 'read'
+          except Exception as e:
+              proof['state'] = type(e).__name__
+              proof['line'] = e.__traceback__.tb_lineno
+          Path('dopmi-asc-receipt.json').write_text(json.dumps(proof))
+          PY
+    artifacts:
+      - dopmi-asc-receipt.json
