@@ -623,3 +623,42 @@ workflows:
         submit_to_app_store: true
         cancel_previous_submissions: false
         release_type: AFTER_APPROVAL
+
+  ios-dopmi-read:
+    name: Dopmi iOS - App Store Connect build receipt
+    instance_type: mac_mini_m2
+    max_build_duration: 5
+    integrations:
+      app_store_connect: dopmi_app_store
+    scripts:
+      - name: Read build metadata only
+        script: |
+          python3 - <<'PY'
+          import json, re, subprocess
+          from pathlib import Path
+          out = Path('dopmi-asc-receipt.json')
+          def save(**data):
+              out.write_text(json.dumps(data))
+          def read(*args):
+              result = subprocess.run(['app-store-connect', *args, '--log-stream', 'stderr',
+                  '--no-color', '--disable-jwt-cache', '--api-server-error-retries', '1', '--json'],
+                  capture_output=True, text=True, timeout=55)
+              if result.returncode:
+                  category = 'missing_auth' if re.search('issuer|private.key|key.identifier|authentication|credentials', result.stderr, re.I) else 'cli_or_provider'
+                  save(state=category, exit=result.returncode)
+                  raise SystemExit(0)
+              return json.loads(result.stdout)
+          save(state='started')
+          builds = read('apps','builds','6468691532','--platform','IOS','--pre-release-version','2.3.25',
+                        '--build-version-number','487','--processing-state','VALID','--not-expired')
+          if len(builds) != 1:
+              save(state='unmatched', count=len(builds))
+          else:
+              build = builds[0]
+              attrs = build['attributes']
+              assert attrs['version']=='487' and re.fullmatch('[a-fA-F0-9-]{36}',build['id'])
+              save(state='matched', id=build['id'], build=487, version='2.3.25',
+                   processing=attrs['processingState'], expired=attrs['expired'], audience=attrs.get('buildAudienceType'))
+          PY
+    artifacts:
+      - dopmi-asc-receipt.json
