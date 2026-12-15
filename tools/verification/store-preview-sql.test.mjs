@@ -19,6 +19,7 @@ async function database() {
  const commercial=await readFile(new URL('../../supabase/migrations/20261019041400_integral_video_store_foundation.sql',import.meta.url),'utf8');
  await db.exec(commercial.match(/-- BEGIN DOPMI STORE CATALOG([\s\S]*?)-- END DOPMI STORE CATALOG/)[1]);
  await db.exec(await readFile(new URL('../../supabase/migrations/20261023013846_store_private_test_preview.sql',import.meta.url),'utf8'));
+ await db.exec(await readFile(new URL('../../supabase/migrations/20261215013114_store_amazon_catalog_v2.sql',import.meta.url),'utf8'));
  return db;
 }
 async function asUser(db,id) {

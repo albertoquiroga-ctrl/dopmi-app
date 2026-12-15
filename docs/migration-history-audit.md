@@ -1,3 +1,6 @@
+## 14/dic/2026 CDMX — Catálogo Amazon, contrato 2
+Migración local 20261215013114_store_amazon_catalog_v2, aplicada como 20261215014540 en TEST y 20261215014751 en PROD (UTC). En PROD el esquema original se instaló en 20261029030514, en TEST la base fue 20261019062129 y la vista privada 20261023030801. Cuerpos previos coincidentes. No reenviar ni reparar estos timestamps. [Transferencia y verificación](store-import.md).
+
 # Auditoría del historial de migraciones
 
 ## 1 de diciembre de 2026 — Control de Meta previo al registro

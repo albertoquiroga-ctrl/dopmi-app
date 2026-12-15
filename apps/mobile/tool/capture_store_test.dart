@@ -1,4 +1,5 @@
 // ignore_for_file: invalid_use_of_visible_for_testing_member
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:dopmi_mobile/features/adoption/community_repository.dart';
@@ -233,11 +234,28 @@ Future<void> _captureAmazonStore(WidgetTester tester) async {
         adultConfirmed: false,
       );
     addTearDown(identity.changes.close);
-    final repo = StoreReviewRepository(
-      currentUser: () => identity.user?.id,
-      changes: const Stream.empty(),
-      preview: false,
-    );
+    // A sanitized RPC capture allows visual QA without credentials or clicks.
+    const snapshot = String.fromEnvironment('STORE_RPC_CAPTURE');
+    final StoreRepository repo;
+    if (snapshot.isEmpty) {
+      repo = StoreReviewRepository(
+        currentUser: () => identity.user?.id,
+        changes: const Stream.empty(),
+        preview: false,
+      );
+    } else {
+      final capture = jsonDecode(File(snapshot).readAsStringSync()) as Map;
+      repo = RpcStoreRepository(
+        commercial: true,
+        currentUser: () => identity.user?.id,
+        changes: const Stream.empty(),
+        rpc: (name, params) async {
+          if (name == 'dopmi_store_catalog') return capture['catalog'];
+          expect(params['p_revision'], capture['catalog']['revision']);
+          return capture['links'][params['p_key']];
+        },
+      );
+    }
     final opened = <Uri>[];
     final key = GlobalKey();
     await tester.pumpWidget(

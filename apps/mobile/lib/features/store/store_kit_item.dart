@@ -8,11 +8,13 @@ class StoreKitItem {
     required this.presentation,
     required this.species,
     required this.listing,
+    this.position = 0,
   });
 
   final String id, name, brand, presentation;
   final Set<String> species;
   final StoreReviewAmazonListing listing;
+  final int position;
 
   Uri? get imageUri => listing.imageUri;
 }

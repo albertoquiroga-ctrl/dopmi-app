@@ -133,6 +133,7 @@ jobs:
             flutter test test/photo_runtime_test.dart test/photo_preview_test.dart test/photo_recovery_widget_test.dart test/photo_transport_test.dart test/match_thread_row_test.dart test/rescue_file_test.dart test/public_profile_avatar_recovery_test.dart test/rescuer_profile_published_test.dart test/adoption_photo_recovery_test.dart test/case_photo_recovery_test.dart test/account_photo_widgets_test.dart test/discovery_support_photo_test.dart test/discovery_motion_test.dart test/discovery_stack_transition_test.dart test/discovery_empty_test.dart test/community_test.dart
           else
             flutter test
+            flutter test test/store_remote_catalog_test.dart test/store_review_build_test.dart --dart-define=DOPMI_ENVIRONMENT=production --dart-define=DOPMI_ADOPTION_ONLY=true --dart-define=DOPMI_STORE_AMAZON_PUBLIC=true
           fi
         working-directory: apps/mobile
       - name: Capture actual Flutter components and access screens

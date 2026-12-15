@@ -23,6 +23,7 @@ async function database() {
   }
   assert.ok(sql, 'Store is verified from the tracked migration');
   await db.exec(sql);
+  await db.exec(await readFile(new URL('20261215013114_store_amazon_catalog_v2.sql',dir),'utf8'));
   return db;
 }
 async function asUser(db,id) {await db.exec(`reset role; select set_config('request.jwt.claim.sub','${id}',false); set role authenticated;`);}
@@ -95,4 +96,149 @@ test('PostgreSQL protects catalog, validates publication and serves exact curren
   await db.query('select public.dopmi_admin_delete_store($1,$2,$3)',['product',p.id,p.version]);
   assert.equal((await db.query('select public.dopmi_admin_store_catalog() data')).rows[0].data.products.length,3);
  }finally{await db.close();}
+});
+
+const storefront = {...merchant,name:'Amazon México',domain:'www.amazon.com.mx',image_domain:'m.media-amazon.com'};
+const food = {kind:'food',key:'test-only-bundle',name:'Alimento 20 + 12 kg',brand:'Prueba',species:'dog',
+  family_id:'test',family_name:'Alimento de prueba',age:'all',size:'medium',sizes:['medium','large'],search_alias:'dos costales',
+  weight_kg:32,pack_kg:[20,12],presentation:'20 + 12 kg',position:3,asin:'B00000TEST',
+  image_url:'https://m.media-amazon.com/images/I/fixture.jpg',image_rights_reference:'Prueba aislada',
+  external_url:'https://www.amazon.com.mx/dp/B00000TEST?&linkCode=ll2&tag=dopmi0b-20&linkId=test&ref_=as_li_ss_tl'};
+const read = async (db,sql,params=[]) => (await db.query('select public.'+sql+' as result',params)).rows[0].result;
+const catalog = db => read(db,'dopmi_store_catalog($1)',[{contract:2}]);
+const adminList = db => read(db,'dopmi_admin_store_catalog()');
+const publish = (db,id,version,revision,show=true)=>read(db,'dopmi_admin_publish_store($1,$2,$3,$4)',[id,version,revision,show]);
+const activate = (db,revision,on=true)=>read(db,'dopmi_admin_store_activation($1,$2,$3)',[on,'Entorno de prueba aislado',revision]);
+const link = (db,item,revision)=>read(db,'dopmi_store_product_link($1,$2,$3)',[item.key,item.asin,revision]);
+const batch = (db,id,items,revision,show=true)=>read(db,'dopmi_admin_import_store($1,$2,$3,$4)',[id,items,revision,show]);
+
+test('Amazon revision isolates drafts, rejects stale writes and revokes cached links including after recovery',async()=>{
+  const db=await database();
+  try {
+    await asUser(db,admin);
+    const m=await save(db,'merchant',storefront);
+    await assert.rejects(save(db,'merchant',{...storefront,approval_reference:'\t'.repeat(12)}),/revisión/);
+    const create=d=>save(db,'product',d,m.id);
+    for(const invalid of [
+      {external_url:food.external_url+'&tag=dopmi0b-20'}, {external_url:food.external_url.replace('dopmi0b','other')},
+      {external_url:food.external_url+'&next=elsewhere'}, {external_url:food.external_url.replace('www.','')},
+      {asin:'B00000FAKE'}, {image_url:'https://shop.example/a.jpg'}, {pack_kg:[32]}, {pack_kg:[21,12]},
+      {brand:'\t'}, {name:'\n'}, {presentation:'\t'}, {family_name:'\t'}, {size:'small'}, {age:'unknown'}, {kind:'kit'}, {published:true}, {position:1.5}, {search_alias:false}
+    ]) await assert.rejects(create({...food,...invalid}));
+    const p=await create(food);
+    await assert.rejects(create({...food,key:'other'}),/ASIN/);
+    await assert.rejects(create({...food,key:'bad',asin:'B00000FAKE'}),/ASIN/);
+    await assert.rejects(save(db,'product',product,m.id,p.id,1),/clave/);
+    await assert.rejects(read(db,'dopmi_admin_delete_store($1,$2,$3)',['product',p.id,1]),/Retira/);
+    await asUser(db,reader);
+    await assert.rejects(adminList(db),/administrativo/);
+    await assert.rejects(publish(db,p.id,1,0),/administrativo/);
+    await assert.rejects(batch(db,m.id,[food],0),/administrativo/);
+    await assert.rejects(activate(db,0),/administrativo/);
+    await assert.rejects(db.query('select * from private.dopmi_store_editions'),/permission denied/);
+    assert.deepEqual(await catalog(db),{contract:2,amazon_product_links:true,enabled:false,revision:0,items:[],kit_items:[]});
+    await asUser(db,admin);
+    await activate(db,0);
+    assert.equal((await catalog(db)).enabled,true);
+    assert.equal((await catalog(db)).items.length,0);
+    await assert.rejects(publish(db,p.id,1,0),/catálogo cambió/);
+    await assert.rejects(publish(db,p.id,1,null),/revisión/);
+    assert.equal(await publish(db,p.id,1,1),2);
+    assert.equal(await link(db,food,2),food.external_url);
+    assert.equal(await link(db,{...food,asin:'B00000FAKE'},2),null);
+    const draft={...food,search_alias:'nuevo alias',external_url:food.external_url.replace('linkId=test','linkId=new')};
+    await save(db,'product',draft,m.id,p.id,2);
+    await assert.rejects(save(db,'product',food,m.id,p.id,2),/registro cambió/);
+    await asUser(db,reader);
+    assert.equal((await catalog(db)).items[0].search_alias,food.search_alias);
+    assert.equal(await link(db,food,2),food.external_url);
+    assert.deepEqual(await read(db,'dopmi_store_catalog()'),{enabled:false,items:[]});
+    await db.exec("reset role; select set_config('request.jwt.claim.sub','',false); set role anon;");
+    assert.equal((await catalog(db)).enabled,false);
+    await assert.rejects(link(db,food,2),/permission denied/);
+    await asUser(db,admin);
+    await publish(db,p.id,3,2);
+    assert.equal(await link(db,food,2),null);
+    assert.equal(await link(db,food,3),draft.external_url);
+    await publish(db,p.id,4,3,false);
+    assert.equal(await link(db,food,4),null);
+    assert.equal((await catalog(db)).items.length,0);
+    await assert.rejects(batch(db,m.id,[draft],4),/retirada/);
+    const row=(await adminList(db)).products[0];
+    assert.equal(row.live,false);
+    assert.deepEqual(row.history.map(e=>e.data),[draft,food]);
+    await save(db,'product',row.history[1].data,m.id,p.id,row.version);
+    assert.equal(await link(db,food,4),null);
+    await publish(db,p.id,6,4);
+    assert.equal(await link(db,food,5),food.external_url);
+    await activate(db,5,false);
+    assert.equal(await link(db,food,6),null);
+    await assert.rejects(read(db,'dopmi_store_catalog($1)',[{contract:99}]),/incompatible/);
+  } finally { await db.close(); }
+});
+
+test('the pinned commercial inventory survives PostgreSQL publication in one revision, including exact destinations',async()=>{
+  const {buildManifest}=await import('../../scripts/import-store.mjs');
+  const {items}=buildManifest({rightsReference:'Prueba aislada'});
+  const db=await database();
+  try {
+    await asUser(db,admin);
+    const m=await save(db,'merchant',storefront);
+    await assert.rejects(batch(db,m.id,[items[0],{...items[1],image_rights_reference:''}],0),/derechos/);
+    assert.equal((await adminList(db)).products.length,0);
+    assert.equal((await batch(db,m.id,items,0,false)).inserted,85);
+    const ids=(await adminList(db)).products.map(p=>p.id).sort();
+    assert.deepEqual(await batch(db,m.id,items,0),{inserted:0,published:85,revision:1});
+    assert.deepEqual(await batch(db,m.id,items,1),{inserted:0,published:0,revision:1});
+    assert.deepEqual((await adminList(db)).products.map(p=>p.id).sort(),ids);
+    await activate(db,1);
+    await asUser(db,reader);
+    const remote=await catalog(db);
+    assert.equal(remote.revision,2);
+    assert.equal(remote.items.length,77);
+    assert.equal(remote.kit_items.length,8);
+    assert.equal(new Set(remote.items.map(p=>p.family_id)).size,38);
+    for(const item of items){
+      const {kind,key,image_rights_reference,external_url,...visible}=item;
+      const row=(kind==='kit'?remote.kit_items:remote.items).find(p=>p.id===key);
+      assert.deepEqual(row,JSON.parse(JSON.stringify({...visible,id:key,merchant_name:storefront.name})),key);
+      assert.equal(await link(db,item,2),external_url,key);
+    }
+    await asUser(db,admin);
+    const [p]=(await adminList(db)).products;
+    await save(db,'product',{...p.data,position:999},m.id,p.id,p.version);
+    await assert.rejects(batch(db,m.id,items,2),/Conciliar/);
+    await save(db,'merchant',{...storefront,enabled:false},null,m.id,1);
+    assert.equal((await catalog(db)).kit_items.length,0);
+    assert.equal(await link(db,items[0],3),null);
+  } finally { await db.close(); }
+});
+
+test('operator bootstrap preserves editor provenance, refuses to overwrite and leaves both storefronts off', async()=>{
+  const {buildManifest}=await import('../../scripts/import-store.mjs');
+  const manifest={...buildManifest({rightsReference:'Imágenes de prueba aislada'}),approval_reference:'Comercio de prueba aislada'};
+  const bootstrap=await readFile(new URL('./store-bootstrap.sql',import.meta.url),'utf8');
+  const db=await database();
+  try {
+    await db.exec('create temporary table dopmi_first_store_import(contents jsonb)');
+    await db.query('insert into dopmi_first_store_import values ($1)',[manifest]);
+    await asUser(db,reader);
+    await assert.rejects(db.exec(bootstrap),/operador|permission denied/);
+    await db.exec("reset role; select set_config('request.jwt.claim.sub','',false)");
+    await db.exec("update dopmi_first_store_import set contents=jsonb_set(contents,'{items,0,name}',to_jsonb('Otro'::text))");
+    await assert.rejects(db.exec(bootstrap),/Corte de importación/);
+    await db.query('update dopmi_first_store_import set contents=$1',[manifest]);
+    await db.exec(bootstrap);
+    await assert.rejects(db.exec(bootstrap),/Ya existe/);
+    await asUser(db,admin);
+    const list=await adminList(db);
+    assert.equal(list.enabled,false);
+    assert.equal(list.legacy_enabled,false);
+    assert.equal(list.products.length,85);
+    const row=list.products[0];
+    await activate(db,1);
+    assert.equal((await catalog(db)).items.length,77);
+    await publish(db,row.id,row.version,2,false);
+    assert.equal(await link(db,row.data,3),null);
+  } finally {await db.close();}
 });

@@ -11,6 +11,8 @@ import 'store_review_amazon_listings.dart';
 import 'store_review_catalog.dart';
 import 'store_review_repository.dart';
 
+part 'store_commercial_catalog.dart';
+
 const storeAllLifeStages = 'all';
 
 class StoreProduct {
@@ -30,8 +32,15 @@ class StoreProduct {
     this.flavor,
     this.searchAlias,
     this.sizes = const [],
+    this.asin,
+    this.presentation,
+    this.position = 0,
+    this.packKg = const [],
   });
-  factory StoreProduct.fromJson(Map<String, dynamic> value) => StoreProduct(
+  factory StoreProduct.fromJson(
+    Map<String, dynamic> value, {
+    bool commercial = false,
+  }) => StoreProduct(
     id: value['id'] as String,
     name: value['name'] as String,
     brand: value['brand'] as String,
@@ -45,6 +54,13 @@ class StoreProduct {
     familyId: _storeMetadata(value['family_id']),
     familyName: _storeMetadata(value['family_name']),
     flavor: _storeMetadata(value['flavor']),
+    searchAlias: _storeMetadata(value['search_alias']),
+    asin: commercial ? value['asin'] as String? : null,
+    presentation: _storeMetadata(value['presentation']),
+    position: value['position'] as int? ?? 0,
+    packKg: List.unmodifiable(
+      (value['pack_kg'] as List? ?? const []).map((e) => (e as num).toDouble()),
+    ),
     sizes: switch (value['sizes']) {
       final List<dynamic> sizes => List.unmodifiable(sizes.whereType<String>()),
       _ => const [],
@@ -55,6 +71,9 @@ class StoreProduct {
   final String? assetKey;
   final String? familyId, familyName, flavor, searchAlias;
   final List<String> sizes;
+  final String? asin, presentation;
+  final int position;
+  final List<double> packKg;
 }
 
 String? _storeMetadata(Object? value) =>
@@ -69,10 +88,18 @@ class StoreCatalog {
     this.externalLinksEnabled = true,
     this.amazonProductLinks = false,
     this.kitItems = const [],
+    this.revision,
     // Preserve the public named argument; the stored flag excludes expiry.
     // ignore: prefer_initializing_formals
   }) : _enabled = enabled;
-  factory StoreCatalog.fromJson(Map<String, dynamic> value) {
+  factory StoreCatalog.fromJson(
+    Map<String, dynamic> value, {
+    bool commercial = false,
+  }) {
+    if (commercial) return _commercialCatalog(value);
+    if (value.containsKey('contract')) {
+      throw const FormatException('Contrato de catálogo inesperado');
+    }
     final preview = value['preview'] == true;
     final expiry = DateTime.tryParse(value['expires_at'] as String? ?? '');
     final enabled =
@@ -103,6 +130,11 @@ class StoreCatalog {
       (!preview || (expiresAt != null && expiresAt!.isAfter(DateTime.now())));
   final List<StoreProduct> products;
   final List<StoreKitItem> kitItems;
+  final int? revision;
+
+  String? asinOf(String id) =>
+      products.where((p) => p.id == id).firstOrNull?.asin ??
+      kitItems.where((k) => k.id == id).firstOrNull?.listing.asin;
 }
 
 abstract class StoreRepository {
@@ -112,13 +144,20 @@ abstract class StoreRepository {
   Future<Uri?> productLink(String productId);
 }
 
+/// A refresh overtook an in-flight request. This is not a withdrawal.
+class StoreLinkSuperseded implements Exception {
+  const StoreLinkSuperseded();
+}
+
 /// Both catalog modes remain server-authorized; this adapter never grants access.
 class RpcStoreRepository implements StoreRepository {
   RpcStoreRepository({
     required this.currentUser,
     required this.changes,
     required this.rpc,
+    this.commercial = false,
   });
+  final bool commercial;
   final String? Function() currentUser;
   final Stream<String?> changes;
   final Future<dynamic> Function(String, Map<String, dynamic>) rpc;
@@ -133,14 +172,29 @@ class RpcStoreRepository implements StoreRepository {
   Future<StoreCatalog> catalog() async {
     final actor = userId;
     final revision = ++_revision;
+    final previous = actor == _catalogActor ? _lastCatalog : null;
     _lastCatalog = null;
-    var result = StoreCatalog.fromJson(
-      Map<String, dynamic>.from(await rpc('dopmi_store_catalog', {}) as Map),
-    );
+    if (commercial && actor == null) {
+      return const StoreCatalog(enabled: false, products: []);
+    }
+    final response = await rpc('dopmi_store_catalog', {
+      if (commercial) 'filters': {'contract': 2},
+    }).timeout(const Duration(seconds: 15));
     if (actor != userId || revision != _revision) {
       throw StateError('Store request superseded');
     }
-    if (!result.enabled && actor != null) {
+    if (response is! Map<String, dynamic>) {
+      throw const FormatException('Respuesta de catálogo inválida');
+    }
+    var result = StoreCatalog.fromJson(response, commercial: commercial);
+    if (commercial &&
+        previous != null &&
+        previous.revision == result.revision &&
+        previous.enabled == result.enabled) {
+      // A published revision is immutable. Retain the active detail on return.
+      result = previous;
+    }
+    if (!commercial && !result.enabled && actor != null) {
       final value = Map<String, dynamic>.from(
         await rpc('dopmi_store_preview_catalog', {'p_filters': {}}) as Map,
       );
@@ -171,10 +225,14 @@ class RpcStoreRepository implements StoreRepository {
   Future<Uri?> productLink(String productId) async {
     final actor = userId;
     final catalog = _lastCatalog;
+    final request = _revision;
+    final asin = catalog?.asinOf(productId);
     if (_catalogActor != actor ||
         catalog == null ||
         !catalog.enabled ||
-        !catalog.products.any((product) => product.id == productId)) {
+        (commercial
+            ? actor == null || asin == null
+            : !catalog.products.any((product) => product.id == productId))) {
       return null;
     }
     if (catalog.preview && (!catalog.externalLinksEnabled || actor == null)) {
@@ -184,16 +242,25 @@ class RpcStoreRepository implements StoreRepository {
       catalog.preview
           ? 'dopmi_store_preview_product_link'
           : 'dopmi_store_product_link',
-      {(catalog.preview ? 'p_id' : 'product_id'): productId},
-    );
+      commercial
+          ? {'p_key': productId, 'p_asin': asin, 'p_revision': catalog.revision}
+          : {(catalog.preview ? 'p_id' : 'product_id'): productId},
+    ).timeout(const Duration(seconds: 15));
+    if (commercial && actor == userId && request != _revision) {
+      throw const StoreLinkSuperseded();
+    }
     if (actor != userId ||
+        request != _revision ||
         !identical(_lastCatalog, catalog) ||
         !catalog.enabled) {
       return null;
     }
     if (value == null) return null;
-    final uri = Uri.tryParse(value as String);
+    final uri = value is String ? Uri.tryParse(value) : null;
     if (uri == null ||
+        (commercial &&
+            (uri.toString() != value ||
+                StoreReviewAmazonListing.asinForProductUri(uri) != asin)) ||
         uri.scheme != 'https' ||
         uri.host.isEmpty ||
         uri.userInfo.isNotEmpty ||
@@ -207,7 +274,7 @@ class RpcStoreRepository implements StoreRepository {
 }
 
 class SupabaseStoreRepository extends RpcStoreRepository {
-  SupabaseStoreRepository(SupabaseClient client)
+  SupabaseStoreRepository(SupabaseClient client, {super.commercial})
     : super(
         currentUser: () => client.auth.currentUser?.id,
         changes: client.auth.onAuthStateChange
@@ -217,28 +284,48 @@ class SupabaseStoreRepository extends RpcStoreRepository {
       );
 }
 
+final storeClientProvider = Provider<SupabaseClient>(
+  (ref) => Supabase.instance.client,
+);
 final storeRepositoryProvider = Provider<StoreRepository>((ref) {
-  final client = Supabase.instance.client;
-  if (!storeAmazonAvailable) return SupabaseStoreRepository(client);
+  final client = ref.watch(storeClientProvider);
+  if (!storeReviewAvailable) {
+    return SupabaseStoreRepository(
+      client,
+      commercial: storeAmazonPublicAvailable,
+    );
+  }
   return StoreReviewRepository(
     currentUser: () => client.auth.currentUser?.id,
     changes: client.auth.onAuthStateChange
         .map((event) => event.session?.user.id)
         .distinct(),
-    preview: !storeAmazonPublicAvailable,
   );
 });
 final storeActorProvider = StreamProvider<String?>((ref) async* {
   final repository = ref.watch(storeRepositoryProvider);
-  yield repository.userId;
-  yield* repository.actorChanges;
+  var actor = repository.userId;
+  yield actor;
+  await for (final next in repository.actorChanges) {
+    if (next != actor) {
+      actor = next;
+      yield next;
+    }
+  }
 });
+
+const storeRefreshInterval = Duration(minutes: 5);
+
 final storeCatalogProvider = FutureProvider.autoDispose<StoreCatalog>((
   ref,
 ) async {
-  ref.watch(storeActorProvider);
+  final account = ref.watch(storeActorProvider);
   final repository = ref.watch(storeRepositoryProvider);
   final actor = repository.userId;
+  if (account.isLoading) {
+    await ref.read(storeActorProvider.future);
+    if (!ref.mounted) throw StateError('Store request superseded');
+  }
   final observer = _StoreLifecycle(() => ref.invalidateSelf());
   WidgetsBinding.instance.addObserver(observer);
   Timer? expiry;
@@ -248,6 +335,18 @@ final storeCatalogProvider = FutureProvider.autoDispose<StoreCatalog>((
     WidgetsBinding.instance.removeObserver(observer);
     expiry?.cancel();
   });
+  if (actor != null &&
+      repository is RpcStoreRepository &&
+      repository.commercial) {
+    // Entries also observe this provider. Recover if a failed or disabled
+    // first read hid the Store tab. A backgrounded client waits for resume.
+    expiry = Timer(storeRefreshInterval, () {
+      if (!disposed &&
+          WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed) {
+        ref.invalidateSelf();
+      }
+    });
+  }
   final result = await repository.catalog();
   if (disposed) throw StateError('Store request superseded');
   if (repository.userId != actor) throw StateError('Store identity changed');
@@ -258,7 +357,7 @@ final storeCatalogProvider = FutureProvider.autoDispose<StoreCatalog>((
     );
   }
   return result;
-});
+}, retry: (_, _) => null);
 
 class _StoreLifecycle extends WidgetsBindingObserver {
   _StoreLifecycle(this.refresh);
@@ -327,11 +426,11 @@ StorePreviewArtwork? storeReviewAmazonArtworkFor(String id) {
   );
 }
 
-/// Only the bundled Amazon catalog loads these remote product photos.
+/// Only the internal review build can look up an image by a bundled ID.
 /// Server-authorized previews never load remote product images.
 final storePreviewImageProvider =
     Provider<StorePreviewArtwork? Function(String)>(
-      (ref) => storeAmazonAvailable ? storeReviewAmazonArtworkFor : (_) => null,
+      (ref) => storeReviewAvailable ? storeReviewAmazonArtworkFor : (_) => null,
     );
 
 // Parse the pack before punctuation is stripped and "12 kg" becomes a
@@ -381,16 +480,25 @@ List<StoreProduct> filterStoreProducts(
             (brands.isEmpty || brands.contains(item.brand)) &&
             (flavor == null || item.flavor == flavor) &&
             (weightKg == null || item.weightKg == weightKg) &&
-            (pack == null || _packWeights(item.name) == pack) &&
+            (pack == null || _matchesPack(item, pack)) &&
             searchWeights.every((weight) => weight == item.weightKg) &&
             (terms.isEmpty || _matchesStoreQuery(item, terms)),
       )
       .toList();
   result.sort((a, b) {
     final order = a.weightKg.compareTo(b.weightKg) * (descending ? -1 : 1);
-    return order == 0 ? a.id.compareTo(b.id) : order;
+    if (order != 0) return order;
+    final editorial = a.position.compareTo(b.position);
+    return editorial == 0 ? a.id.compareTo(b.id) : editorial;
   });
   return result;
+}
+
+bool _matchesPack(StoreProduct item, (String, String) pack) {
+  if (item.asin == null) return _packWeights(item.name) == pack;
+  return item.packKg.length == 2 &&
+      item.packKg[0] == double.tryParse(pack.$1) &&
+      item.packKg[1] == double.tryParse(pack.$2);
 }
 
 class StoreProductGroup {
@@ -441,7 +549,7 @@ bool _matchesStoreQuery(StoreProduct product, Iterable<String> terms) {
   final grams = '${(product.weightKg * 1000).round()} g';
   final text = _storeSearchText(
     '${product.brand} ${product.name} ${product.familyName ?? ''} '
-    '${product.searchAlias ?? ''} '
+    '${product.searchAlias ?? ''} ${product.presentation ?? ''} '
     '${product.flavor ?? ''} $weight ${weight.replaceAll(' ', '')} '
     '$grams ${grams.replaceAll(' ', '')}',
   );

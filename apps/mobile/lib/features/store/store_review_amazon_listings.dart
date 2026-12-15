@@ -20,13 +20,16 @@ Uri storeAmazonImageAtSize(Uri uri, int maxPixels) {
   );
 }
 
-/// Amazon México listings used by the bundled adoption app catalog.
+/// Amazon México metadata. Remote destinations are resolved only on tap.
 class StoreReviewAmazonListing {
   const StoreReviewAmazonListing(
     this.asin,
     this.imageUrl, {
     required this.productUrl,
   });
+
+  const StoreReviewAmazonListing.remote(this.asin, this.imageUrl)
+    : productUrl = '';
 
   final String asin;
   final String imageUrl;
@@ -42,9 +45,12 @@ class StoreReviewAmazonListing {
     r'^/images/I/[A-Za-z0-9._+%-]+\.(jpg|png|webp)$',
   );
 
-  Uri? get imageUri {
+  Uri? get imageUri => imageUriFor(imageUrl);
+
+  static Uri? imageUriFor(String imageUrl) {
     final uri = Uri.tryParse(imageUrl);
     if (uri == null ||
+        uri.toString() != imageUrl ||
         uri.scheme != 'https' ||
         uri.authority != 'm.media-amazon.com' ||
         uri.hasQuery ||

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -33,23 +34,28 @@ class StoreEntry extends ConsumerWidget {
   final bool publicOnly;
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final actor = ref.watch(storeActorProvider).asData?.value;
-    return ref
-        .watch(storeCatalogProvider)
-        .when(
-          skipLoadingOnRefresh: false,
-          skipLoadingOnReload: false,
-          data: (catalog) =>
+    final account = ref.watch(storeActorProvider).asData;
+    final state = ref.watch(storeCatalogProvider);
+    final sameActor =
+        account != null &&
+        ref.watch(storeRepositoryProvider).userId == account.value;
+    return state.when(
+      // Keep a mounted promotion through a commercial refresh so its
+      // impression cannot be counted again. Account changes still reload.
+      skipLoadingOnRefresh:
+          sameActor &&
+          account.value != null &&
+          state.asData?.value.revision != null,
+      skipLoadingOnReload: false,
+      data: (catalog) =>
+          sameActor &&
               catalog.enabled &&
-                  (!publicOnly ||
-                      (!catalog.preview && catalog.amazonProductLinks)) &&
-                  ref.watch(storeActorProvider).hasValue &&
-                  ref.watch(storeRepositoryProvider).userId == actor
-              ? child
-              : const SizedBox.shrink(),
-          error: (_, _) => const SizedBox.shrink(),
-          loading: () => const SizedBox.shrink(),
-        );
+              (!publicOnly || (!catalog.preview && catalog.amazonProductLinks))
+          ? child
+          : const SizedBox.shrink(),
+      error: (_, _) => const SizedBox.shrink(),
+      loading: () => const SizedBox.shrink(),
+    );
   }
 }
 
@@ -77,6 +83,7 @@ class StoreScreen extends ConsumerStatefulWidget {
 class _StoreScreenState extends ConsumerState<StoreScreen> {
   String? selectionScope;
   String? viewedBy;
+  bool wasOnstage = false;
   _StoreSelection selection = _StoreSelection();
 
   late final AppLifecycleListener lifecycle;
@@ -162,6 +169,21 @@ class _StoreScreenState extends ConsumerState<StoreScreen> {
         actorState.hasValue &&
         ref.watch(storeRepositoryProvider).userId == actor;
     final host = DopmiNavigationHost.maybeOf(context);
+    // The tab or a banner may have fetched the catalog before entry.
+    final onstage = host == null || host.containsActiveNavigator(context);
+    if (onstage &&
+        !wasOnstage &&
+        resolved?.revision != null &&
+        !catalog.isLoading) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted &&
+            ref.read(storeRepositoryProvider).userId == actor &&
+            !ref.read(storeCatalogProvider).isLoading) {
+          ref.invalidate(storeCatalogProvider);
+        }
+      });
+    }
+    wasOnstage = onstage;
     if ((host != null && !host.containsActiveNavigator(context)) ||
         (actorState.hasValue && actor != viewedBy)) {
       viewedBy = null;
@@ -188,6 +210,15 @@ class _StoreScreenState extends ConsumerState<StoreScreen> {
                       BackButton(onPressed: () => approvalRouter.pop()),
                     const Brand(),
                     const Spacer(),
+                    if (resolved?.revision != null && actorCurrent)
+                      IconButton(
+                        tooltip:
+                            'Actualizar catálogo · Revisión ${resolved.revision}',
+                        onPressed: catalog.isLoading
+                            ? null
+                            : () => ref.invalidate(storeCatalogProvider),
+                        icon: const Icon(Icons.refresh_rounded),
+                      ),
                     const DonorNotificationButton(),
                   ],
                 ),
@@ -216,20 +247,22 @@ class _StoreScreenState extends ConsumerState<StoreScreen> {
                 ),
               Expanded(
                 child: catalog.when(
-                  skipLoadingOnRefresh: false,
+                  skipLoadingOnRefresh:
+                      actorCurrent && resolved.revision != null,
                   skipLoadingOnReload: false,
                   loading: () =>
                       const Center(child: CircularProgressIndicator()),
-                  error: (_, _) => Center(
+                  error: (error, _) => Center(
                     child: Padding(
                       padding: const EdgeInsets.all(24),
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Text(
-                            'No pudimos cargar la Tienda. Intenta de nuevo.',
-                            textAlign: TextAlign.center,
-                          ),
+                          Text(switch (error) {
+                            UnsupportedStoreContract() => 'Esta versión de Dopmi no es compatible con el catálogo. Busca una actualización.',
+                            FormatException() => 'No pudimos validar los datos de la Tienda. Intenta de nuevo.',
+                            _ => 'No pudimos cargar la Tienda. Revisa tu conexión e intenta de nuevo.',
+                          }, textAlign: TextAlign.center),
                           const SizedBox(height: 12),
                           OutlinedButton(
                             onPressed: () =>
@@ -242,9 +275,24 @@ class _StoreScreenState extends ConsumerState<StoreScreen> {
                   ),
                   data: (value) {
                     if (value.enabled && actorCurrent) {
+                      if (value.revision != null &&
+                          value.products.isEmpty &&
+                          value.kitItems.isEmpty) {
+                        return const Center(
+                          child: Padding(
+                            padding: EdgeInsets.all(24),
+                            child: Text(
+                              'Por ahora no hay artículos publicados.',
+                              textAlign: TextAlign.center,
+                            ),
+                          ),
+                        );
+                      }
                       observeCatalog(actor, value);
                       return _StoreContent(
-                        key: ValueKey('$actor:${value.preview}'),
+                        key: ValueKey(
+                          '$actor:${value.preview}:${value.revision}',
+                        ),
                         catalog: value,
                         actor: actor,
                         selection: selection,
@@ -340,6 +388,14 @@ class _StoreContentState extends ConsumerState<_StoreContent> {
   @override
   void initState() {
     super.initState();
+    if (widget.catalog.revision != null) {
+      final available = widget.catalog.products.where(
+        (p) => p.species == species,
+      );
+      brands = brands.intersection(available.map((p) => p.brand).toSet());
+      if (!available.any((p) => p.flavor == flavor)) flavor = null;
+      if (!available.any((p) => p.weightKg == weightKg)) weightKg = null;
+    }
     search = TextEditingController(text: widget.selection.query);
     scroll = ScrollController(
       initialScrollOffset: widget.selection.offset,
@@ -406,10 +462,35 @@ class _StoreContentState extends ConsumerState<_StoreContent> {
         fromApproval: widget.fromApproval,
       );
       final repository = ref.read(storeRepositoryProvider);
+      if (catalog.revision != null &&
+          ref.read(storeCatalogProvider).isLoading) {
+        // A tap during refresh is bound to the still-visible selection.
+        // Never transfer it to a different actor, revision or presentation.
+        final current = await ref.read(storeCatalogProvider.future);
+        if (!mounted ||
+            !feedbackContext.mounted ||
+            !identical(current, catalog) ||
+            ref.read(storeCatalogProvider).isLoading ||
+            !canOpenProduct(productId, catalog, feedbackContext)) {
+          return;
+        }
+      }
       final link = await repository.productLink(productId);
-      if (!feedbackContext.mounted ||
+      if (!mounted ||
+          !feedbackContext.mounted ||
           !canOpenProduct(productId, catalog, feedbackContext) ||
           repository.userId != widget.actor) {
+        return;
+      }
+      if (link == null && catalog.revision != null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'El catálogo cambió o esta presentación se retiró. Actualizamos la Tienda.',
+            ),
+          ),
+        );
+        ref.invalidate(storeCatalogProvider);
         return;
       }
       if (link == null) throw StateError('not available');
@@ -423,13 +504,19 @@ class _StoreContentState extends ConsumerState<_StoreContent> {
         if (asin != null) recordOutbound(asin);
       }
       // Returning from the merchant is not a purchase confirmation.
-    } catch (_) {
+    } catch (error) {
       if (feedbackContext.mounted &&
           canOpenProduct(productId, catalog, feedbackContext)) {
         ScaffoldMessenger.of(feedbackContext).showSnackBar(
-          const SnackBar(
+          SnackBar(
             content: Text(
-              'No pudimos abrir el comercio. El producto puede haber dejado de estar disponible. Intenta de nuevo.',
+              catalog.revision == null
+                  ? 'No pudimos abrir el comercio. El producto puede haber dejado de estar disponible. Intenta de nuevo.'
+                  : error is StoreLinkSuperseded
+                  ? 'Se actualizó la Tienda. Toca de nuevo para abrir Amazon.'
+                  : error is FormatException
+                  ? 'El enlace no corresponde a la presentación elegida. No se abrió Amazon.'
+                  : 'No pudimos verificar o abrir Amazon. Revisa tu conexión e intenta de nuevo.',
             ),
           ),
         );
@@ -1543,6 +1630,15 @@ class _StoreOptionSection extends StatelessWidget {
   );
 }
 
+String _presentationLabel(StoreProduct item, {bool distinguish = false}) {
+  final weight = storeWeightLabel(item.weightKg);
+  final label = item.presentation;
+  if (label != null && label != weight) {
+    return label.contains(weight) ? label : '$label · $weight';
+  }
+  return distinguish ? '$weight · ${item.name}' : weight;
+}
+
 class _StoreProductDetail extends StatefulWidget {
   const _StoreProductDetail({
     required this.group,
@@ -1594,7 +1690,7 @@ class _StoreProductDetailState extends State<_StoreProductDetail> {
     final options = variantsByFlavor[flavor]!;
     final weights = <double>{};
     final sameWeight = options.any((option) => !weights.add(option.weightKg));
-    final weight = storeWeightLabel(selected.weightKg);
+    final weight = _presentationLabel(selected);
     final selection = flavor == null ? weight : '$flavor · $weight';
     final action = opening
         ? 'Abriendo comercio…'
@@ -1685,8 +1781,15 @@ class _StoreProductDetailState extends State<_StoreProductDetail> {
                                         (item) =>
                                             item.weightKg == selected.weightKg,
                                       );
+                                      final samePack = sameSize.where(
+                                        (item) => listEquals(
+                                          item.packKg,
+                                          selected.packKg,
+                                        ),
+                                      );
                                       setState(() {
                                         selected =
+                                            samePack.firstOrNull ??
                                             sameSize.firstOrNull ??
                                             available.first;
                                       });
@@ -1700,9 +1803,10 @@ class _StoreProductDetailState extends State<_StoreProductDetail> {
                         for (final option in options)
                           _StoreFilterChoice(
                             key: ValueKey('store-variant-${option.id}'),
-                            label: sameWeight
-                                ? '${storeWeightLabel(option.weightKg)} · ${option.name}'
-                                : storeWeightLabel(option.weightKg),
+                            label: _presentationLabel(
+                              option,
+                              distinguish: sameWeight,
+                            ),
                             selected: selected.id == option.id,
                             onPressed: opening
                                 ? null
@@ -1942,9 +2046,7 @@ class _StoreCard extends StatelessWidget {
                     ),
                   ),
                   Text(
-                    grouped
-                        ? presentationCount
-                        : storeWeightLabel(product.weightKg),
+                    grouped ? presentationCount : _presentationLabel(product),
                     style: const TextStyle(
                       fontWeight: FontWeight.w600,
                       fontSize: 12,
@@ -1997,6 +2099,17 @@ _selectStorePreviewArtwork(
   Iterable<StoreProduct> alternatives,
   StorePreviewArtwork? Function(String) getArtwork,
 ) {
+  if (primary.asin != null) {
+    // The exact image and presentation are an inseparable pair in contract 2.
+    return (
+      product: primary,
+      artwork: StorePreviewArtwork(
+        NetworkImage(primary.imageUrl),
+        kind: StorePreviewArtworkKind.photo,
+        credit: null,
+      ),
+    );
+  }
   final primaryArtwork = getArtwork(primary.id);
   if (primaryArtwork?.kind == StorePreviewArtworkKind.photo) {
     return (product: primary, artwork: primaryArtwork);
