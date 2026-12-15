@@ -1,3 +1,4 @@
+import 'package:dopmi_mobile/core/config/adoption_only_build.dart';
 import 'package:dopmi_mobile/core/ui.dart';
 import 'package:dopmi_mobile/app.dart';
 import 'package:dopmi_mobile/features/adoption/community_repository.dart';
@@ -48,6 +49,8 @@ void main() {
             : 'Encontrarle hogar también es parte del rescate.';
         final second = intent == 'adopt'
             ? 'Conoce a quien cuida cada historia.'
+            : adoptionOnlyBuild
+            ? 'Publica y conecta con adoptantes.'
             : 'Tú lo cuidas. Te ayudamos a cubrir lo que necesita.';
         expect(find.text(first), findsOneWidget);
         final next = find.widgetWithText(FilledButton, 'Continuar');
@@ -58,11 +61,12 @@ void main() {
         await tester.pump();
         expect(find.text(second), findsOneWidget);
         final dots = find.byType(AnimatedContainer);
-        expect(dots, findsNWidgets(2));
+        expect(dots, findsNWidgets(3));
         // Each dot includes 4px outer margin on either side. The new step
         // recreates the dots, so their final widths exist at the first frame.
         expect(tester.getSize(dots.at(0)).width, 16);
         expect(tester.getSize(dots.at(1)).width, 32);
+        expect(tester.getSize(dots.at(2)).width, 16);
         final entrance = find.descendant(
           of: find.byType(OnboardingEntrance),
           matching: find.byType(Opacity),
@@ -75,6 +79,18 @@ void main() {
         );
         await tester.pump(const Duration(milliseconds: 225));
         expect(tester.widget<Opacity>(entrance).opacity, 1);
+        final third = find.text(
+          intent == 'adopt' ? 'Quiero adoptar' : 'Empezar',
+        );
+        await tester.ensureVisible(third);
+        await tester.pumpAndSettle();
+        await tester.tap(third);
+        await tester.pumpAndSettle();
+        expect(find.text('Continuar sin medición'), findsOneWidget);
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+        expect(find.text(second), findsOneWidget);
+        expect(find.text('Continuar sin medición'), findsNothing);
         await tester.binding.handlePopRoute();
         await tester.pump();
         expect(find.text(first), findsOneWidget);
