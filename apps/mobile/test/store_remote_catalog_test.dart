@@ -442,16 +442,32 @@ void main() {
       await tester.pumpAndSettle();
       expect(
         tester
-            .widget<Text>(find.byKey(const ValueKey('store-selected-variant')))
-            .data,
+            .widget<Semantics>(
+              find.byKey(const ValueKey('store-selected-variant')),
+            )
+            .properties
+            .value,
         'Pollo · Paquete 20 + 12 kg · 32 kg',
       );
+      final action = find.text('Ver producto en Amazon México');
+      await tester.ensureVisible(action);
+      await tester.pumpAndSettle();
       waiting = true;
       await tester.pump(storeRefreshInterval);
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Ver producto en Amazon México'));
+      await tester.tap(action);
       await tester.pump();
-      expect(find.text('Abriendo comercio…'), findsOneWidget);
+      expect(
+        tester
+            .widget<FilledButton>(
+              find.widgetWithText(
+                FilledButton,
+                'Ver producto en Amazon México',
+              ),
+            )
+            .onPressed,
+        isNull,
+      );
       change.complete(_catalog(2));
       await tester.pumpAndSettle();
       expect(links, 0);
@@ -555,13 +571,25 @@ void main() {
         );
         expect((image.image as NetworkImage).url, _food['image_url']);
         final action = find.text('Ver producto en Amazon México');
+        await tester.ensureVisible(action);
+        await tester.pumpAndSettle();
         refreshing = true;
         await tester.pump(storeRefreshInterval);
         await tester.pumpAndSettle();
         await tester.tap(action);
         await tester.pump();
         expect(validations, 0);
-        expect(find.text('Abriendo comercio…'), findsOneWidget);
+        expect(
+          tester
+              .widget<FilledButton>(
+                find.widgetWithText(
+                  FilledButton,
+                  'Ver producto en Amazon México',
+                ),
+              )
+              .onPressed,
+          isNull,
+        );
         refreshing = false;
         refresh.complete(data);
         await tester.pumpAndSettle();

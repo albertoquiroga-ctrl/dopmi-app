@@ -237,6 +237,10 @@ Future<void> _captureAmazonStore(WidgetTester tester) async {
             identityRepositoryProvider.overrideWithValue(identity),
             routerInitialLocationProvider.overrideWithValue('/store'),
             storeRepositoryProvider.overrideWithValue(repo),
+            if (snapshot.isEmpty)
+              storePreviewImageProvider.overrideWithValue(
+                storeReviewAmazonArtworkFor,
+              ),
             storeLinkOpenerProvider.overrideWithValue((uri) async {
               opened.add(uri);
               return true;
@@ -288,7 +292,7 @@ Future<void> _captureAmazonStore(WidgetTester tester) async {
     expect(find.text('Compra con causa'), findsOneWidget);
     final search = find.byKey(const ValueKey('store-search'));
     await tester.ensureVisible(search);
-    await tester.enterText(search, 'Pedigree adulto razas pequeñas');
+    await tester.enterText(search, 'Pro Plan adulto razas pequeñas');
     FocusManager.instance.primaryFocus?.unfocus();
     await tester.pumpAndSettle();
     final product = find.text('Adulto razas pequeñas');
@@ -301,10 +305,14 @@ Future<void> _captureAmazonStore(WidgetTester tester) async {
     await tester.tap(product.hitTestable());
     await tester.pumpAndSettle();
     final detailAction = find.text('Ver producto en Amazon México');
-    await tester.ensureVisible(detailAction);
-    await tester.pumpAndSettle();
-    expect(affiliateNotice.hitTestable(), findsOneWidget);
+    expect(affiliateNotice, findsNothing);
+    expect(find.text('Gracias por tu apoyo.'), findsOneWidget);
     await capture('detail');
+    if (detailAction.hitTestable().evaluate().isEmpty) {
+      await tester.ensureVisible(detailAction);
+      await tester.pumpAndSettle();
+      await capture('detail-scroll');
+    }
     await tester.tap(detailAction.hitTestable());
     await tester.pumpAndSettle();
     expect(opened.single.host, 'www.amazon.com.mx');

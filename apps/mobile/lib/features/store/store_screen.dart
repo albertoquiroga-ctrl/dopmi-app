@@ -579,13 +579,14 @@ class _StoreContentState extends ConsumerState<_StoreContent> {
   }
 
   Future<void> showCatalogPage(Widget page) async {
-    await showCatalogOverlay(catalogPage(page));
+    await showCatalogOverlay(catalogPage(page), rootNavigator: false);
   }
 
   Future<void> showProductOptions(StoreProductGroup group) {
     final catalog = widget.catalog;
     return showCatalogPage(
       _StoreProductDetail(
+        navigation: widget.navigation,
         group: group,
         initialProduct: catalog.preview || catalog.amazonProductLinks
             ? _selectStorePreviewArtwork(
@@ -1027,19 +1028,16 @@ class _StoreContentState extends ConsumerState<_StoreContent> {
           const SizedBox(height: 14),
           _StoreKitEntry(
             title: kitTitle,
-            onTap: () => showCatalogOverlay(
-              catalogPage(
-                _StoreKitScreen(
-                  navigation: widget.navigation,
-                  title: kitTitle,
-                  items: kitItems,
-                  canOpen:
-                      !widget.catalog.preview ||
-                      widget.catalog.externalLinksEnabled,
-                  onOpen: openProduct,
-                ),
+            onTap: () => showCatalogPage(
+              _StoreKitScreen(
+                navigation: widget.navigation,
+                title: kitTitle,
+                items: kitItems,
+                canOpen:
+                    !widget.catalog.preview ||
+                    widget.catalog.externalLinksEnabled,
+                onOpen: openProduct,
               ),
-              rootNavigator: false,
             ),
           ),
         ],
@@ -1637,7 +1635,12 @@ class _StoreOptionSection extends StatelessWidget {
           header: true,
           child: Text(
             title,
-            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+            style: const TextStyle(
+              fontFamily: DopmiTokens.bodyFont,
+              fontSize: 16,
+              fontWeight: FontWeight.w600,
+              color: DopmiTokens.ink,
+            ),
           ),
         ),
         const SizedBox(height: 8),
@@ -1658,6 +1661,7 @@ String _presentationLabel(StoreProduct item, {bool distinguish = false}) {
 
 class _StoreProductDetail extends StatefulWidget {
   const _StoreProductDetail({
+    required this.navigation,
     required this.group,
     required this.initialProduct,
     required this.preview,
@@ -1667,6 +1671,7 @@ class _StoreProductDetail extends StatefulWidget {
   });
 
   final StoreProductGroup group;
+  final Widget? navigation;
   final StoreProduct initialProduct;
   final bool preview;
   final bool canOpen;
@@ -1701,30 +1706,57 @@ class _StoreProductDetailState extends State<_StoreProductDetail> {
     }
   }
 
+  void selectFlavor(String? option) {
+    if (selected.flavor == option) return;
+    final available = variantsByFlavor[option]!;
+    final sameSize = available.where(
+      (item) => item.weightKg == selected.weightKg,
+    );
+    final samePack = sameSize.where(
+      (item) => listEquals(item.packKg, selected.packKg),
+    );
+    setState(() {
+      selected =
+          samePack.firstOrNull ?? sameSize.firstOrNull ?? available.first;
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final flavor = selected.flavor;
     final options = variantsByFlavor[flavor]!;
     final weights = <double>{};
     final sameWeight = options.any((option) => !weights.add(option.weightKg));
-    final weight = _presentationLabel(selected);
+    final weight = _presentationLabel(selected, distinguish: sameWeight);
     final selection = flavor == null ? weight : '$flavor · $weight';
-    final action = opening
-        ? 'Abriendo comercio…'
-        : !widget.canOpen
+    final action = !widget.canOpen
         ? 'Salida de prueba no habilitada'
         : widget.amazonProductLinks
         ? 'Ver producto en Amazon México'
+        : opening
+        ? 'Abriendo comercio…'
         : widget.preview
         ? 'Abrir destino TEST'
         : 'Ver en ${selected.merchantName}';
+    final compact =
+        MediaQuery.sizeOf(context).width < 355 ||
+        MediaQuery.textScalerOf(context).scale(14) > 18;
+    final inset = compact ? 18.0 : 32.0;
     return Scaffold(
       key: const ValueKey('store-product-detail'),
       backgroundColor: Colors.white,
+      bottomNavigationBar: widget.navigation,
       appBar: AppBar(
         backgroundColor: Colors.white,
         surfaceTintColor: Colors.transparent,
         foregroundColor: DopmiTokens.ink,
+        toolbarHeight: compact ? 76 : 68,
+        leadingWidth: 68,
+        centerTitle: true,
+        bottom: const PreferredSize(
+          preferredSize: Size.fromHeight(1),
+          child: Divider(height: 1, color: DopmiTokens.line),
+        ),
         leading: IconButton(
           tooltip: 'Cerrar opciones',
           onPressed: () => Navigator.pop(context),
@@ -1732,85 +1764,79 @@ class _StoreProductDetailState extends State<_StoreProductDetail> {
         ),
         title: Text(
           widget.preview ? 'Vista previa TEST' : 'Tienda Dopmi',
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+          textAlign: TextAlign.center,
+          style: const TextStyle(
+            fontFamily: DopmiTokens.bodyFont,
+            fontSize: 18,
+            fontWeight: FontWeight.w600,
+          ),
         ),
       ),
       body: DonorCanvas(
         child: SafeArea(
           top: false,
-          bottom: false,
           child: Align(
             alignment: Alignment.topCenter,
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 560),
               child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(18, 12, 18, 24),
+                padding: EdgeInsets.fromLTRB(inset, 36, inset, 28),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     Text(
                       selected.brand,
                       style: const TextStyle(
+                        fontFamily: DopmiTokens.bodyFont,
                         fontSize: 13,
-                        fontWeight: FontWeight.w700,
+                        height: 1.3,
                         color: DopmiTokens.muted,
                       ),
                     ),
-                    const SizedBox(height: 4),
+                    const SizedBox(height: 6),
                     Semantics(
                       header: true,
                       child: Text(
                         widget.group.name,
                         style: const TextStyle(
-                          fontFamily: DopmiTokens.legacyDisplayFont,
-                          fontSize: 29,
+                          fontFamily: DopmiTokens.bodyFont,
+                          fontSize: 27,
                           fontWeight: FontWeight.w600,
-                          height: 1.12,
+                          letterSpacing: -.54,
+                          height: 1.15,
                           color: DopmiTokens.ink,
                         ),
                       ),
                     ),
                     const SizedBox(height: 14),
-                    _StoreProductArtwork(
-                      product: selected,
-                      useCatalogArtwork:
-                          widget.preview || widget.amazonProductLinks,
-                      detail: true,
+                    DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        border: Border.all(color: DopmiTokens.line),
+                        borderRadius: BorderRadius.circular(22),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.all(1),
+                        child: _StoreProductArtwork(
+                          product: selected,
+                          useCatalogArtwork:
+                              widget.preview || widget.amazonProductLinks,
+                          detail: true,
+                        ),
+                      ),
                     ),
                     if (variantsByFlavor.keys.any((value) => value != null))
                       _StoreOptionSection(
                         title: 'Sabor',
                         options: [
                           for (final option in variantsByFlavor.keys)
-                            _StoreFilterChoice(
+                            _StoreProductChoice(
                               key: ValueKey('store-flavor-$option'),
                               label: option ?? 'Sin sabor especificado',
                               selected: flavor == option,
                               onPressed: opening
                                   ? null
-                                  : () {
-                                      if (flavor == option) return;
-                                      final available =
-                                          variantsByFlavor[option]!;
-                                      final sameSize = available.where(
-                                        (item) =>
-                                            item.weightKg == selected.weightKg,
-                                      );
-                                      final samePack = sameSize.where(
-                                        (item) => listEquals(
-                                          item.packKg,
-                                          selected.packKg,
-                                        ),
-                                      );
-                                      setState(() {
-                                        selected =
-                                            samePack.firstOrNull ??
-                                            sameSize.firstOrNull ??
-                                            available.first;
-                                      });
-                                    },
+                                  : () => selectFlavor(option),
                             ),
                         ],
                       ),
@@ -1818,7 +1844,7 @@ class _StoreProductDetailState extends State<_StoreProductDetail> {
                       title: 'Presentación',
                       options: [
                         for (final option in options)
-                          _StoreFilterChoice(
+                          _StoreProductChoice(
                             key: ValueKey('store-variant-${option.id}'),
                             label: _presentationLabel(
                               option,
@@ -1831,6 +1857,72 @@ class _StoreProductDetailState extends State<_StoreProductDetail> {
                           ),
                       ],
                     ),
+                    const SizedBox(height: 22),
+                    Semantics(
+                      key: const ValueKey('store-selected-variant'),
+                      liveRegion: true,
+                      value: selection,
+                      hint: widget.amazonProductLinks
+                          ? _amazonAffiliateLinkLabel
+                          : null,
+                      child: FilledButton(
+                        style: FilledButton.styleFrom(
+                          backgroundColor: DopmiTokens.ink,
+                          foregroundColor: Colors.white,
+                          minimumSize: const Size(0, 48),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 10,
+                          ),
+                          shape: const StadiumBorder(),
+                          textStyle: const TextStyle(
+                            fontFamily: DopmiTokens.bodyFont,
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        onPressed: widget.canOpen && !opening
+                            ? openSelected
+                            : null,
+                        child: Text(action, textAlign: TextAlign.center),
+                      ),
+                    ),
+                    if (widget.amazonProductLinks) ...[
+                      const SizedBox(height: 14),
+                      const Text(
+                        'Gracias por tu apoyo.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontFamily: DopmiTokens.bodyFont,
+                          fontSize: 13,
+                          height: 1.4,
+                          fontWeight: FontWeight.w700,
+                          color: DopmiTokens.ink,
+                        ),
+                      ),
+                      const Text(
+                        'Tus compras ayudan a promocionar a las mascotas en Dopmi.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontFamily: DopmiTokens.bodyFont,
+                          fontSize: 13,
+                          height: 1.5,
+                          color: DopmiTokens.muted,
+                        ),
+                      ),
+                    ] else ...[
+                      const SizedBox(height: 5),
+                      Text(
+                        widget.preview
+                            ? 'Catálogo TEST. No permite compras reales.'
+                            : 'Consulta el precio y compra en ${selected.merchantName}.',
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: DopmiTokens.muted,
+                        ),
+                      ),
+                    ],
                   ],
                 ),
               ),
@@ -1838,69 +1930,45 @@ class _StoreProductDetailState extends State<_StoreProductDetail> {
           ),
         ),
       ),
-      bottomNavigationBar: DecoratedBox(
-        decoration: const BoxDecoration(
-          color: Colors.white,
-          border: Border(top: BorderSide(color: _storeBorder)),
-        ),
-        child: SafeArea(
-          top: false,
-          minimum: const EdgeInsets.fromLTRB(18, 10, 18, 12),
-          child: Align(
-            heightFactor: 1,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 524),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Semantics(
-                    liveRegion: true,
-                    child: Text(
-                      selection,
-                      key: const ValueKey('store-selected-variant'),
-                      style: const TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w700,
-                        color: DopmiTokens.ink,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  FilledButton(
-                    style: FilledButton.styleFrom(
-                      backgroundColor: DopmiTokens.cafeStrong,
-                      foregroundColor: Colors.white,
-                      minimumSize: const Size(0, 48),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 10,
-                      ),
-                    ),
-                    onPressed: widget.canOpen && !opening ? openSelected : null,
-                    child: Text(action, textAlign: TextAlign.center),
-                  ),
-                  const SizedBox(height: 5),
-                  Text(
-                    widget.amazonProductLinks
-                        ? _amazonAffiliateDisclosure
-                        : widget.preview
-                        ? 'Catálogo TEST. No permite compras reales.'
-                        : 'Consulta el precio y compra en ${selected.merchantName}.',
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      fontSize: 12,
-                      color: DopmiTokens.muted,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
     );
   }
+}
+
+class _StoreProductChoice extends StatelessWidget {
+  const _StoreProductChoice({
+    super.key,
+    required this.label,
+    required this.selected,
+    required this.onPressed,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    selected: selected,
+    child: OutlinedButton(
+      style: OutlinedButton.styleFrom(
+        foregroundColor: selected ? DopmiTokens.orangeButton : DopmiTokens.ink,
+        backgroundColor: selected ? const Color(0xfffffaee) : Colors.white,
+        side: BorderSide(
+          color: selected ? DopmiTokens.orange : DopmiTokens.line,
+        ),
+        shape: const StadiumBorder(),
+        minimumSize: const Size(48, 40),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        textStyle: const TextStyle(
+          fontFamily: DopmiTokens.bodyFont,
+          fontSize: 14,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+      onPressed: onPressed,
+      child: Text(label, textAlign: TextAlign.center),
+    ),
+  );
 }
 
 class _StoreFilterChoice extends StatelessWidget {

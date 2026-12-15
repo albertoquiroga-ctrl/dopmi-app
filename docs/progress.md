@@ -1,3 +1,11 @@
+## 14/dic/2026 CDMX — Detalle de producto de Tienda
+
+[Entrega 38](https://github.com/albertoquiroga-ctrl/dopmi-operaciones/issues/38) sobre 820e5137 de #36 con #34 y #35. [Cuarta captura del titular](product-decisions.md#14-de-diciembre-de-2026--detalle-de-producto-de-tienda). Referencia de Irlanda consultada db5654c6. El detalle comparte navegación con el kit. La revisión de contraste motivó aclarar el fondo del selector y se cotejaron los empaques de Pro Plan de 1 y 3.5 kg. La ficha reúne las pruebas, el SHA y el CI.
+
+Flutter local aprobó 87 pruebas de Tienda y navegación y dos recorridos de captura. La comparación de textos y el retorno por Perfil se verificaron en la ficha de Pro Plan. La captura privada aún esperaba 128 presentaciones en 32 familias. Se cotejó el catálogo de prueba de 138 presentaciones y 41 familias y se desplazó la lista para alcanzar el producto a 320 px con texto al 200 %.
+
+Para el sucesor, R04 y R05 deben verificar las opciones seleccionadas, el destino interceptado y el agradecimiento. La declaración visible del detalle en #25 deja de formar parte de esta pantalla. Conservar los criterios anteriores para builds previos, comprobar la divulgación del programa antes de distribuir y separar la aceptación instalada por plataforma.
+
 ## 14/dic/2026 CDMX — Kit con título fijo
 
 [Entrega 36](https://github.com/albertoquiroga-ctrl/dopmi-operaciones/issues/36) sobre b525277e de #35 y #34. [Decisión del kit](product-decisions.md#14-de-diciembre-de-2026--kit-de-adopción) según la tercera captura del titular. Referencia de Irlanda consultada db5654c6. Flutter local aprobó 86 pruebas de Tienda y navegación. Se comprobaron título fijo con desplazamiento, texto al 200 %, posición de la imagen, destinos interceptados y cierre al perder la sesión.

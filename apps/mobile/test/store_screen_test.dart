@@ -166,6 +166,14 @@ Future<MeasurementController> _storeMeasurement(
   return controller;
 }
 
+void expectSelectedChoice(WidgetTester tester, Finder choice) {
+  final button = tester.widget<OutlinedButton>(
+    find.descendant(of: choice, matching: find.byType(OutlinedButton)),
+  );
+  expect(button.style!.foregroundColor!.resolve({}), const Color(0xffc1511c));
+  expect(button.style!.side!.resolve({})!.color, const Color(0xffeb6425));
+}
+
 void main() {
   final amazonStoreModes =
       ValueVariant<({bool preview, bool? consent, bool launchSucceeds})>({
@@ -518,7 +526,12 @@ void main() {
       find.text('Vista previa TEST'),
       preview ? findsOneWidget : findsNothing,
     );
-    expect(find.text(_affiliateDisclosure), findsOneWidget);
+    expect(find.text(_affiliateDisclosure), findsNothing);
+    expect(find.text('Gracias por tu apoyo.'), findsOneWidget);
+    expect(
+      find.text('Tus compras ayudan a promocionar a las mascotas en Dopmi.'),
+      findsOneWidget,
+    );
     final size = find.byKey(
       const ValueKey('store-variant-pedigree-mini-0-10000'),
     );
@@ -528,6 +541,7 @@ void main() {
     final image = find.byKey(
       const ValueKey('store-product-image-pedigree-mini-0-10000'),
     );
+    expectSelectedChoice(tester, size);
     final detailPhoto = tester.widget<Image>(image).image as NetworkImage;
     final originalPhoto =
         storeReviewAmazonListings['pedigree-mini-0-10000']!.imageUri!;
@@ -540,8 +554,9 @@ void main() {
     tester.platformDispatcher.textScaleFactorTestValue = 2;
     await tester.pumpAndSettle();
     final openAmazon = find.text('Ver producto en Amazon México');
+    await tester.ensureVisible(openAmazon);
+    await tester.pumpAndSettle();
     expect(openAmazon.hitTestable(), findsOneWidget);
-    expect(find.text(_affiliateDisclosure).hitTestable(), findsOneWidget);
     await tester.tap(openAmazon);
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('store-product-detail')), findsOneWidget);
@@ -549,7 +564,7 @@ void main() {
     expect(
       tester
           .widget<FilledButton>(
-            find.widgetWithText(FilledButton, 'Abriendo comercio…'),
+            find.widgetWithText(FilledButton, 'Ver producto en Amazon México'),
           )
           .onPressed,
       isNull,
@@ -1154,10 +1169,16 @@ void main() {
     await tester.tap(find.text('Alimento adulto'));
     await tester.pumpAndSettle();
     final pollo = find.byKey(const ValueKey('store-flavor-Pollo'));
+    expectSelectedChoice(
+      tester,
+      find.byKey(const ValueKey('store-flavor-Salmón')),
+    );
     await tester.ensureVisible(pollo);
     await tester.tap(pollo);
     await tester.pumpAndSettle();
     final weight = find.byKey(const ValueKey('store-variant-pollo-15000'));
+    expectSelectedChoice(tester, pollo);
+    expectSelectedChoice(tester, weight);
     await tester.ensureVisible(weight);
     await tester.tap(weight);
     await tester.pumpAndSettle();

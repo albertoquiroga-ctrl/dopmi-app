@@ -1,3 +1,7 @@
+## 14 de diciembre de 2026 — Detalle de producto de Tienda
+
+La cuarta captura del titular fija la tipografía Inter, el título centrado «Tienda Dopmi» y el texto y contorno naranjas de las opciones seleccionadas. Después de «Ver producto en Amazon México» sólo aparecen «Gracias por tu apoyo.» y «Tus compras ayudan a promocionar a las mascotas en Dopmi.». Esta decisión sustituye la declaración visible en el detalle de la primera captura. La selección se comunica también al lector de pantalla. Se conserva la declaración del kit, la identificación de las vistas TEST y el manejo de errores. Cada presentación conserva su imagen y enlace.
+
 ## 14 de diciembre de 2026 — Kit de adopción
 
 La tercera captura del titular fija el título del kit junto a la flecha de regreso, con la familia tipográfica de Mi perfil. La introducción dice «Cada artículo se compra por separado. Tus compras ayudan a que las mascotas en DopMi lleguen a más personas.». Cada artículo lleva la imagen a la izquierda, sus datos a la derecha, «Comprar ahora» en naranja y «Compra en Amazon México» debajo. Las tres presentaciones abreviadas de perros corresponden a la captura. Se conservan las fotos, los datos y destinos del catálogo. La declaración de afiliación del kit queda al final de la lista.

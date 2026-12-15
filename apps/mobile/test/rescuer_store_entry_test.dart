@@ -275,10 +275,14 @@ void main() {
         final selectedVariant = find.byKey(
           const ValueKey('store-selected-variant'),
         );
-        expect(tester.widget<Text>(selectedVariant).data, expectedVariant);
+        expect(
+          tester.widget<Semantics>(selectedVariant).properties.value,
+          expectedVariant,
+        );
 
         final offer = find.text('Ver producto en Amazon México');
-        expect(find.textContaining('Como Afiliado de Amazon'), findsOneWidget);
+        expect(find.textContaining('Como Afiliado de Amazon'), findsNothing);
+        expect(find.text('Gracias por tu apoyo.'), findsOneWidget);
         expect(opened, isEmpty);
         expect(
           analytics.events,
@@ -289,7 +293,10 @@ void main() {
         await tester.tap(offer);
         await tester.pumpAndSettle();
         expect(find.text('Tu compra continúa en Amazon'), findsNothing);
-        expect(tester.widget<Text>(selectedVariant).data, expectedVariant);
+        expect(
+          tester.widget<Semantics>(selectedVariant).properties.value,
+          expectedVariant,
+        );
         expect(views(), 2);
         if (fromApproval) {
           expect(
@@ -385,6 +392,83 @@ void main() {
     expectRescuerNavigation(tester);
     expect(tester.takeException(), isNull);
   }, skip: !enabledBuild);
+
+  testWidgets(
+    'product detail keeps the approved copy and routes the chosen pack',
+    (tester) async {
+      final opened = <Uri>[];
+      final container = await startRescuerStore(
+        tester,
+        rescuer: false,
+        store: StoreReviewRepository(
+          currentUser: () => 'one',
+          changes: const Stream.empty(),
+          preview: false,
+        ),
+        openLink: (link) async {
+          opened.add(link);
+          return true;
+        },
+      );
+      await tester.tap(find.bySemanticsLabel('Tienda'));
+      await tester.pumpAndSettle();
+      final card = find.byKey(
+        const ValueKey('store-family-pro-plan-dog-small-0-1000'),
+      );
+      await revealStoreProduct(tester, card);
+      await tester.tap(card);
+      await tester.pumpAndSettle();
+      expect(find.text('Tienda Dopmi'), findsOneWidget);
+      expect(
+        tester
+            .widget<Text>(find.text('Adulto razas pequeñas'))
+            .style
+            ?.fontFamily,
+        'Inter',
+      );
+      final copy = find.descendant(
+        of: find.byType(SingleChildScrollView),
+        matching: find.byType(Text),
+      );
+      expect(tester.widgetList<Text>(copy).map((text) => text.data), [
+        'Pro Plan',
+        'Adulto razas pequeñas',
+        'Sabor',
+        'Pollo',
+        'Presentación',
+        '1 kg',
+        '3.5 kg',
+        '7.5 kg',
+        '9.5 kg',
+        'Ver producto en Amazon México',
+        'Gracias por tu apoyo.',
+        'Tus compras ayudan a promocionar a las mascotas en Dopmi.',
+      ]);
+      final pack = find.text('3.5 kg');
+      await tester.ensureVisible(pack);
+      await tester.pumpAndSettle();
+      await tester.tap(pack);
+      await tester.pumpAndSettle();
+      final offer = find.text('Ver producto en Amazon México');
+      await tester.ensureVisible(offer);
+      await tester.pumpAndSettle();
+      await tester.tap(offer);
+      await tester.pumpAndSettle();
+      expect(
+        opened.single.toString(),
+        storeReviewAmazonListings['pro-plan-dog-small-0-3500']!.productUrl,
+      );
+      await tester.tap(find.bySemanticsLabel('Perfil'));
+      await tester.pumpAndSettle();
+      expect(container.read(routerProvider).state.uri.path, '/profile');
+      await tester.tap(find.bySemanticsLabel('Tienda'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('store-product-detail')), findsNothing);
+      expect(find.text('Compra con causa'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+    skip: !enabledBuild,
+  );
 
   testWidgets(
     'leaving the kit through Profile restores the catalog on return',

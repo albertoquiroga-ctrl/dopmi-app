@@ -15,7 +15,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../test/community_test.dart' show FakeCommunity;
 import '../test/fake_identity_repository.dart';
-import '../test/store_screen_test.dart' show StoreFake;
+import '../test/store_screen_test.dart' show StoreFake, revealStoreProduct;
 import 'capture_design_test.dart' show saveCapture;
 
 void main() {
@@ -52,8 +52,8 @@ void main() {
       ..link = null
       ..products = storeReviewProducts;
     addTearDown(repo.changes.close);
-    expect(storeReviewProducts.map((item) => item.id).toSet(), hasLength(128));
-    expect(groupStoreProducts(storeReviewProducts), hasLength(32));
+    expect(storeReviewProducts.map((item) => item.id).toSet(), hasLength(138));
+    expect(groupStoreProducts(storeReviewProducts), hasLength(41));
 
     final out = Directory('../../.tools/store-photo-review');
 
@@ -114,8 +114,11 @@ void main() {
     expect(find.byKey(pedigreePhoto).hitTestable(), findsOneWidget);
     expect(
       tester
-          .widget<Text>(find.byKey(const ValueKey('store-selected-variant')))
-          .data,
+          .widget<Semantics>(
+            find.byKey(const ValueKey('store-selected-variant')),
+          )
+          .properties
+          .value,
       'Res y vegetales · 1 kg',
     );
     await tester.tap(find.byTooltip('Cerrar opciones'));
@@ -126,8 +129,11 @@ void main() {
     expect(find.byKey(dogChowPhoto).hitTestable(), findsOneWidget);
     expect(
       tester
-          .widget<Text>(find.byKey(const ValueKey('store-selected-variant')))
-          .data,
+          .widget<Semantics>(
+            find.byKey(const ValueKey('store-selected-variant')),
+          )
+          .properties
+          .value,
       '500 g',
     );
     final twoKg = find.byKey(
@@ -164,8 +170,11 @@ void main() {
     expect(nupecIllustration.hitTestable(), findsOneWidget);
     expect(
       tester
-          .widget<Text>(find.byKey(const ValueKey('store-selected-variant')))
-          .data,
+          .widget<Semantics>(
+            find.byKey(const ValueKey('store-selected-variant')),
+          )
+          .properties
+          .value,
       '2 kg',
     );
     await tester.tap(find.byTooltip('Cerrar opciones'));
@@ -213,7 +222,7 @@ void main() {
     tester.platformDispatcher.textScaleFactorTestValue = 2;
     await tester.pumpAndSettle();
     final family = find.text('Adulto 4 en 1');
-    await tester.ensureVisible(family);
+    await revealStoreProduct(tester, family);
     await tester.tap(family);
     await tester.pumpAndSettle();
     await tester.ensureVisible(atun);
