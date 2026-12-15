@@ -1,0 +1,40 @@
+.store-catalog { overflow-wrap: anywhere }
+.store-catalog p { margin: 0; font-size: 14px }
+.store-head, .store-actions, .store-checks { display: flex; align-items: center; gap: 10px; flex-wrap: wrap }
+.store-head { justify-content: space-between; margin-bottom: 18px }
+.store-layout { display: grid; grid-template-columns: minmax(255px, 31%) minmax(0, 1fr); align-items: start; gap: 20px }
+.store-inventory, .store-layout form { padding: 22px; border: 1px solid var(--line); border-radius: 18px; background: white }
+.store-layout fieldset { border: 0; padding: 0; margin: 0; min-width: 0 }
+.store-layout legend { margin: 0 0 16px; padding: 0; font-weight: 700; font-size: 18px }
+.store-layout .store-checks legend { font-size: 14px; margin-bottom: 8px }
+.store-layout .store-check { display: flex; align-items: center; gap: 7px; cursor: pointer; font-weight: 500 }
+.store-layout input[type=checkbox] { flex: none; width: 18px; height: 18px; margin: 0; accent-color: var(--purple) }
+.store-layout button { padding: 11px 13px; font-size: 14px }
+.store-layout .text-button { padding-inline: 0 }
+.store-inventory h2 { margin-bottom: 12px }
+.store-inventory h2:not(:first-child) { margin-top: 16px }
+.store-results { margin-top: 12px; max-height: 60vh; overflow-y: auto; padding: 5px }
+.store-inventory .store-item { text-align: left; color: #46281d; display: block; width: 100%; background: transparent; border-bottom: 1px solid var(--line); border-radius: 8px }
+.store-inventory .store-item:hover { background: #faf8f2 }
+.store-inventory .store-item[aria-pressed=true] { background: #fef3d4; color: var(--purple) }
+.store-layout small { font-size: 12px; font-weight: 450 }
+.store-fields, .store-links { display: grid; gap: 16px; margin: 16px 0; grid-template-columns: repeat(auto-fit, minmax(min(100%, 215px), 1fr)) }
+.store-links { grid-template-columns: minmax(0, 1fr) }
+.store-fields label, .store-links label { min-width: 0 }
+.store-preview { display: flex; gap: 16px; align-items: center; padding: 12px; border-radius: 12px; background: #faf8f2 }
+.store-preview img, .store-preview span { object-fit: contain; width: 92px; height: 92px; flex: none; background: white; display: grid; place-items: center; border-radius: 8px; font-size: 13px }
+.store-preview strong { display: block; margin: 6px 0 }
+.store-layout .store-publish { background: #f7cb2d; color: #46281d }
+.store-layout .store-success { color: #096146; margin-bottom: 12px }
+.store-layout .store-actions { margin-top: 10px }
+.store-layout details { margin-top: 20px; border-top: 1px solid var(--line) }
+.store-layout summary { padding: 16px 0; cursor: pointer; font-weight: 600 }
+.store-layout details p { margin-bottom: 12px }
+@media (max-width: 1010px) {
+  .store-layout { grid-template-columns: minmax(0, 1fr) }
+  .store-results { max-height: 28vh }
+  .store-inventory, .store-layout form { padding: 14px }
+}
+@media (max-width: 410px) {
+  .store-preview { flex-direction: column; align-items: start }
+}
