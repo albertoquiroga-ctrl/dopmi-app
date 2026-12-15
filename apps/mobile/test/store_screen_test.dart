@@ -550,6 +550,12 @@ void main() {
     expect(find.text(_affiliateDisclosure), findsNothing);
     expect(find.text('Gracias por tu apoyo.'), findsOneWidget);
     expect(
+      find.text(
+        'Como afiliado de Amazon, DopMi recibe comisiones por compras elegibles.',
+      ),
+      findsOneWidget,
+    );
+    expect(
       find.text('Tus compras ayudan a promocionar a las mascotas en Dopmi.'),
       findsOneWidget,
     );

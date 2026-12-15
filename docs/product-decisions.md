@@ -1,3 +1,15 @@
+## 14 de diciembre de 2026 — Aviso de comisiones en el detalle de producto
+
+El titular solicita este texto centrado debajo del botón «Ver producto en Amazon México» en el detalle de ambos perfiles, con el agradecimiento en negritas y cada frase en su propio párrafo.
+
+> Gracias por tu apoyo.
+>
+> Como afiliado de Amazon, DopMi recibe comisiones por compras elegibles.
+>
+> Tus compras ayudan a promocionar a las mascotas en Dopmi.
+
+Se conserva la salida directa a la presentación elegida. El catálogo y el kit siguen sin la frase anterior. Esta redacción es una decisión del titular y queda pendiente confirmar su aceptación por Amazon.
+
 ## 14 de diciembre de 2026 — Accesos ocultos en Inicio rescatista
 
 Por indicación del titular, ocultar «Mis pendientes» y «Completar mi perfil» en Inicio rescatista hasta que solicite mostrarlos de nuevo. Sin reactivación automática por fecha, conteos o estado de cuenta. Se conserva la insignia «Rescatista verificado» en cuentas aprobadas y siguen disponibles Casos, Mensajes y Perfil.

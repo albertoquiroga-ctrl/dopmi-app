@@ -1889,16 +1889,20 @@ class _StoreProductDetailState extends State<_StoreProductDetail> {
                           color: DopmiTokens.ink,
                         ),
                       ),
-                      const Text(
+                      for (final line in const [
+                        'Como afiliado de Amazon, DopMi recibe comisiones por compras elegibles.',
                         'Tus compras ayudan a promocionar a las mascotas en Dopmi.',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontFamily: DopmiTokens.bodyFont,
-                          fontSize: 13,
-                          height: 1.5,
-                          color: DopmiTokens.muted,
+                      ])
+                        Text(
+                          line,
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            fontFamily: DopmiTokens.bodyFont,
+                            fontSize: 13,
+                            height: 1.5,
+                            color: DopmiTokens.muted,
+                          ),
                         ),
-                      ),
                     ] else ...[
                       const SizedBox(height: 5),
                       Text(

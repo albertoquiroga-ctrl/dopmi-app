@@ -1,3 +1,9 @@
+## 14/dic/2026 CDMX — Texto del detalle de Tienda en ambos perfiles
+
+Seguimiento de [#46](https://github.com/albertoquiroga-ctrl/dopmi-operaciones/issues/46) sobre d805f822 de #50. Referencia de Irlanda del lote db5654c67ea85d35229019f0cf581b968196e790. La nueva instrucción del titular añade el aviso de comisiones entre el agradecimiento y la explicación del apoyo en el detalle. Se mantienen los textos del kit y el destino de la presentación elegida.
+
+Capturas con datos de prueba a 377, 360 y 320 px, con texto al 200 % en el último tamaño. La foto de red usa el estado de imagen no disponible en esta prueba. Revisión independiente del orden, la ortografía y el alcance. Pendientes la comprobación en el dispositivo y la confirmación de Amazon para la redacción específica. GitHub rechazó la creación de una ficha por falta de correo verificado.
+
 ## 14/dic/2026 CDMX — Inicio rescatista sin accesos pendientes
 
 [Entrega 50](https://github.com/albertoquiroga-ctrl/dopmi-operaciones/issues/50) sobre 35a805b0 de #49. Referencia consultada db5654c67ea85d35229019f0cf581b968196e790. El titular pide ocultar «Mis pendientes» y «Completar mi perfil» hasta nueva instrucción. Se retiran con su espaciado en Inicio rescatista y se mantiene la insignia de verificación aprobada.

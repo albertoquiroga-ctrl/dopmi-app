@@ -400,7 +400,13 @@ void main() {
         );
 
         final offer = find.text('Ver producto en Amazon México');
-        expect(find.textContaining('Como Afiliado de Amazon'), findsNothing);
+        expect(find.textContaining('percibo dinero'), findsNothing);
+        expect(
+          find.text(
+            'Como afiliado de Amazon, DopMi recibe comisiones por compras elegibles.',
+          ),
+          findsOneWidget,
+        );
         expect(find.text('Gracias por tu apoyo.'), findsOneWidget);
         expect(opened, isEmpty);
         expect(
@@ -562,6 +568,7 @@ void main() {
         '9.5 kg',
         'Ver producto en Amazon México',
         'Gracias por tu apoyo.',
+        'Como afiliado de Amazon, DopMi recibe comisiones por compras elegibles.',
         'Tus compras ayudan a promocionar a las mascotas en Dopmi.',
       ]);
       final pack = find.text('3.5 kg');

@@ -267,11 +267,12 @@ Future<void> _captureAmazonStore(WidgetTester tester) async {
     await tester.pumpAndSettle();
 
     Future<void> capture(String screen) async {
+      expect(find.textContaining('percibo dinero'), findsNothing);
       expect(
-        find.textContaining(
-          RegExp('como afiliado de amazon', caseSensitive: false),
+        find.text(
+          'Como afiliado de Amazon, DopMi recibe comisiones por compras elegibles.',
         ),
-        findsNothing,
+        screen.startsWith('detail') ? findsOneWidget : findsNothing,
       );
       expect(tester.takeException(), isNull);
       await tester.runAsync(
@@ -329,6 +330,13 @@ Future<void> _captureAmazonStore(WidgetTester tester) async {
     final detailAction = find.text('Ver producto en Amazon México');
     expect(find.text('Gracias por tu apoyo.'), findsOneWidget);
     await capture('detail');
+    final support = find.text(
+      'Tus compras ayudan a promocionar a las mascotas en Dopmi.',
+    );
+    await Scrollable.ensureVisible(tester.element(support), alignment: .95);
+    await tester.pumpAndSettle();
+    expect(support.hitTestable(), findsOneWidget);
+    await capture('detail-footer');
     if (detailAction.hitTestable().evaluate().isEmpty) {
       await tester.ensureVisible(detailAction);
       await tester.pumpAndSettle();
