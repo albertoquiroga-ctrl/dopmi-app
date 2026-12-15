@@ -624,7 +624,7 @@ workflows:
         cancel_previous_submissions: false
         release_type: AFTER_APPROVAL
 
-  ios-dopmi-read:
+  ios-dopmi-metadata:
     name: Dopmi iOS - App Store Connect build receipt
     instance_type: mac_mini_m2
     max_build_duration: 5
@@ -633,122 +633,11 @@ workflows:
     scripts:
       - name: Read build metadata only
         script: |
-          python3 - <<'PY'
-          import json, re, subprocess
-          from pathlib import Path
-          out = Path('dopmi-asc-receipt.json')
-          def save(**data):
-              out.write_text(json.dumps(data))
-          def read(*args):
-              result = subprocess.run(['app-store-connect', *args, '--log-stream', 'stderr',
-                  '--no-color', '--disable-jwt-cache', '--api-server-error-retries', '1', '--json'],
-                  capture_output=True, text=True, timeout=55)
-              if result.returncode:
-                  category = 'missing_auth' if re.search('issuer|private.key|key.identifier|authentication|credentials', result.stderr, re.I) else 'cli_or_provider'
-                  save(state=category, exit=result.returncode)
-                  raise SystemExit(0)
-              return json.loads(result.stdout)
-          save(state='started')
-          builds = read('apps','builds','6468691532','--platform','IOS','--pre-release-version','2.3.25',
-                        '--build-version-number','487','--processing-state','VALID','--not-expired')
-          if len(builds) != 1:
-              save(state='unmatched', count=len(builds))
-          else:
-              build = builds[0]
-              attrs = build['attributes']
-              assert attrs['version']=='487' and re.fullmatch('[a-fA-F0-9-]{36}',build['id'])
-              save(state='matched', id=build['id'], build=487, version='2.3.25',
-                   processing=attrs['processingState'], expired=attrs['expired'], audience=attrs.get('buildAudienceType'))
-          PY
-    artifacts:
-      - dopmi-asc-receipt.json
-
-  ios-dopmi-status:
-    name: Dopmi iOS - App Store Connect build receipt
-    instance_type: mac_mini_m2
-    max_build_duration: 5
-    integrations:
-      app_store_connect: dopmi_app_store
-    scripts:
-      - name: Read build metadata only
-        script: |
-          node - <<'NODE'
-          'use strict';
-          const crypto = require('node:crypto');
-          const fs = require('node:fs');
-          const result = {};
-          const save = () => fs.writeFileSync('dopmi-asc-receipt.json', JSON.stringify(result));
-          async function main() {
-            const root = 'https://api.appstoreconnect.apple.com/v1/';
-            const app = '6468691532';
-            const build = '8768bc36-5840-46d8-b088-2f71a05189d4';
-            const kid = process.env.APP_STORE_CONNECT_KEY_IDENTIFIER;
-            const key = process.env.APP_STORE_CONNECT_PRIVATE_KEY;
-            const iss = process.env.APP_STORE_CONNECT_ISSUER_ID;
-            if (!kid || !key || !iss) {result.state = 'integration_cli_only'; return;}
-            const iat = Math.floor(Date.now()/1000);
-            const encode = v => Buffer.from(JSON.stringify(v)).toString('base64url');
-            const input = encode({alg:'ES256',kid,typ:'JWT'})+'.'+encode({iss,iat,exp:iat+240,aud:'appstoreconnect-v1'});
-            const jwt = input+'.'+crypto.sign('sha256',Buffer.from(input),{key,dsaEncoding:'ieee-p1363'}).toString('base64url');
-            const read = async (route, kind) => {
-              const r = await fetch(root+route, {redirect:'error', headers:{Authorization:'Bearer '+jwt},signal:AbortSignal.timeout(9000)});
-              if (!r.ok) {result[kind+'Error']=r.status;return null;}
-              return r.json();
-            };
-            const rows = async (route,kind) => {
-              const doc = await read(route,kind);
-              if (doc?.links?.next) result[kind+'Truncated']=true;
-              return doc?.data || [];
-            };
-            const ref = await read('builds/'+build+'?include=app,preReleaseVersion,buildBetaDetail,betaGroups','build');
-            if(ref) {
-              const info=ref.data;
-              if(info.relationships.app.data.id!==app || info.attributes.version!=='487') throw Error();
-              result.build=487;
-              result.beta=[];
-              for(const x of ref.included||[]) {
-                const a=x.attributes;
-                if(x.type==='preReleaseVersions') result.version=a.version;
-                if(x.type==='buildBetaDetails') result.betaState=[a.internalBuildState,a.externalBuildState];
-                if(x.type==='betaGroups') {
-                  const members=await read('betaGroups/'+x.id+'/betaTesters?limit=1&fields[betaTesters]=state','testers');
-                  result.beta.push({internal:a.isInternalGroup,all:a.hasAccessToAllBuilds,id:x.id,
-                    members:members?.meta?.paging?.total,firstState:members?.data[0]?.attributes?.state});
-                }
-              }
-            }
-            const teams=await rows('apps/'+app+'/betaGroups','groups');
-            result.groups=teams.map(g=>({id:g.id,all:g.attributes.hasAccessToAllBuilds,internal:g.attributes.isInternalGroup}));
-            result.versions=[];
-            for (const v of await rows('apps/'+app+'/appStoreVersions?filter[platform]=IOS&limit=4','versions')) {
-              const a=v.attributes;
-              const item={id:v.id,version:a.versionString,state:a.appVersionState||a.appStoreState,gallery:[]};
-              result.versions.push(item);
-              if (!['2.3.25','2.3.22','2.3.23','2.3.24'].includes(item.version) && result.versions.length>1) continue;
-              const langs=await rows('appStoreVersions/'+v.id+'/appStoreVersionLocalizations','locales');
-              for (const lang of langs.filter(x=>x.attributes.locale.startsWith('es'))) {
-                const sets=await rows('appStoreVersionLocalizations/'+lang.id+'/appScreenshotSets?include=appScreenshots','sets');
-                item.gallery.push({locale:lang.attributes.locale,sets:sets.map(x=>[x.attributes.screenshotDisplayType,x.relationships?.appScreenshots?.data?.length])});
-              }
-            }
-            result.state='read';
-          }
-          main().catch(()=>{result.state='unavailable'}).finally(save);
-          NODE
-    artifacts:
-      - dopmi-asc-receipt.json
-
-  ios-dopmi-beta:
-    name: Dopmi iOS - App Store Connect build receipt
-    instance_type: mac_mini_m2
-    max_build_duration: 5
-    integrations:
-      app_store_connect: dopmi_app_store
-    scripts:
-      - name: Read build metadata only
-        script: |
-          tool="$(dirname "$(command -v app-store-connect)")/python3"
-          if [ ! -x "$tool" ]; then tool=python3; fi
+          set -eu
+          sandbox=$(mktemp -d)
+          python3 -m venv "$sandbox"
+          tool="$sandbox/bin/python"
+          env -i PATH="$PATH" HOME="$sandbox" "$tool" -m pip install --disable-pip-version-check --only-binary=:all: --no-input --retries 1 -q codemagic-cli-tools==0.73.2
           "$tool" - <<'PY'
           import os, json, subprocess
           from pathlib import Path
@@ -776,7 +665,7 @@ workflows:
               from codemagic.apple.app_store_connect.api_client import AppStoreConnectApiClient
               from codemagic.tools.app_store_connect.arguments import Types
               client = AppStoreConnectApiClient(os.environ['APP_STORE_CONNECT_KEY_IDENTIFIER'],
-                  os.environ['APP_STORE_CONNECT_ISSUER_ID'], Types.PrivateKeyArgument(os.environ['APP_STORE_CONNECT_PRIVATE_KEY']).value)
+                  os.environ['APP_STORE_CONNECT_ISSUER_ID'], Types.PrivateKeyArgument('@env:APP_STORE_CONNECT_PRIVATE_KEY').value)
               groups = read(app+'/betaGroups','groups')
               proof['groups'] = []
               for group in groups[:8]:
