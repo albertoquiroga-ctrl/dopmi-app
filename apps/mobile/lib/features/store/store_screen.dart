@@ -1897,7 +1897,7 @@ class _StoreProductDetailState extends State<_StoreProductDetail> {
                         textAlign: TextAlign.center,
                         style: TextStyle(
                           fontFamily: DopmiTokens.bodyFont,
-                          fontSize: 13,
+                          fontSize: 12,
                           height: 1.5,
                           color: DopmiTokens.muted,
                         ),

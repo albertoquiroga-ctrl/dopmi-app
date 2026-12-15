@@ -550,13 +550,12 @@ void main() {
       preview ? findsOneWidget : findsNothing,
     );
     expect(find.text(_affiliateDisclosure), findsNothing);
-    expect(find.text('Gracias por tu compra.'), findsOneWidget);
-    expect(
-      find.text(
-        'Como afiliado de Amazon, DopMi recibe comisiones por compras elegibles. Mismas que ayudan al mantenimiento de la app y promoción de las mascotas en busca de un hogar.',
-      ),
-      findsOneWidget,
+    final thanks = find.text('Gracias por tu compra.');
+    final disclosure = find.text(
+      'Como afiliado de Amazon, DopMi recibe comisiones por compras elegibles. Mismas que ayudan al mantenimiento de la app y promoción de las mascotas en busca de un hogar.',
     );
+    expect(tester.widget<Text>(thanks).style?.fontSize, 13);
+    expect(tester.widget<Text>(disclosure).style?.fontSize, 12);
     final size = find.byKey(
       const ValueKey('store-variant-pedigree-mini-0-10000'),
     );
