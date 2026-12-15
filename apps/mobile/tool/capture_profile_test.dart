@@ -60,6 +60,7 @@ import 'package:dopmi_mobile/features/adoption/community_repository.dart';
 import 'package:dopmi_mobile/core/navigation.dart';
 import 'package:dopmi_mobile/features/adoption/discovery_screen.dart';
 import 'package:dopmi_mobile/features/store/store_repository.dart';
+import 'package:dopmi_mobile/features/store/store_review_repository.dart';
 
 import '../test/store_screen_test.dart' show StoreFake;
 
@@ -1555,6 +1556,8 @@ void main() {
       ('profile-overview', '/profile'),
       ('profile-overview-active', '/profile'),
       ('profile-overview-large', '/profile'),
+      ('profile-overview-store', '/profile'),
+      ('profile-overview-store-large', '/profile'),
       ('profile-mode-dialog', '/profile'),
       ('profile-settings', '/settings'),
       ('profile-settings-back-held', '/settings'),
@@ -1844,7 +1847,8 @@ void main() {
           !spec.$1.startsWith('adoption-support');
       final large = spec.$1.endsWith('-large');
       final displayZoom = spec.$1.startsWith('adoption-display-zoom');
-      if (sourceAdoptionReference &&
+      if ((sourceAdoptionReference ||
+              spec.$1.startsWith('profile-overview-store')) &&
           const String.fromEnvironment('DOPMI_ENVIRONMENT') == 'production') {
         final profile = repo.profile;
         repo.profile = Profile(
@@ -2259,6 +2263,14 @@ void main() {
         overrides: [
           if (captureStore != null)
             storeRepositoryProvider.overrideWithValue(captureStore),
+          if (spec.$1.startsWith('profile-overview-store'))
+            storeRepositoryProvider.overrideWithValue(
+              StoreReviewRepository(
+                currentUser: () => 'one',
+                changes: const Stream.empty(),
+                preview: false,
+              ),
+            ),
           if (spec.$1 == 'publish-information-location' ||
               spec.$1 == 'case-publication-information-location')
             configProvider.overrideWithValue(
@@ -2980,6 +2992,25 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.text('Guardamos tu borrador.'), findsOneWidget);
         expect(tester.takeException(), isNull);
+      }
+      if (spec.$1.startsWith('profile-overview-store')) {
+        final title = find.text('Croquetas con causa');
+        if (spec.$1.endsWith('-large')) {
+          await tester.scrollUntilVisible(
+            title,
+            250,
+            scrollable: find.byType(Scrollable).first,
+          );
+          await Scrollable.ensureVisible(tester.element(title), alignment: .1);
+          await tester.pumpAndSettle();
+        } else if (find.text('Sé un Guardián').evaluate().isNotEmpty) {
+          expect(
+            tester.getTopLeft(title).dy,
+            greaterThan(tester.getBottomLeft(find.text('Sé un Guardián')).dy),
+          );
+        }
+        expect(title, findsOneWidget);
+        expect(find.text('Ver más').hitTestable(), findsOneWidget);
       }
       if (spec.$1.startsWith('basic-info-saved')) {
         final save = find.widgetWithText(FilledButton, 'Guardar cambios');

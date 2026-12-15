@@ -139,6 +139,125 @@ void expectRescuerNavigation(WidgetTester tester) {
 
 void main() {
   final enabledBuild = !adoptionOnlyBuild || storeAmazonAvailable;
+  const profileTitle = 'Croquetas con causa';
+  const profileCopy =
+      'Compra a través de Amazon MX y ayuda a que las mascotas en DopMi lleguen a más personas.';
+  for (final large in [false, true]) {
+    testWidgets(
+      'profile banner opens the internal catalog and returns to Mi perfil (large: $large)',
+      (tester) async {
+        final container = await startRescuerStore(
+          tester,
+          rescuer: false,
+          large: large,
+          store: StoreReviewRepository(
+            currentUser: () => 'one',
+            changes: const Stream.empty(),
+            preview: false,
+          ),
+        );
+        if (adoptionOnlyBuild) {
+          expect(find.text('Sé un Guardián'), findsNothing);
+          expect(find.text('Pagos y suscripciones'), findsNothing);
+        }
+        final action = find.text('Ver más');
+        if (large) {
+          await tester.scrollUntilVisible(
+            action,
+            250,
+            scrollable: find.byType(Scrollable).first,
+          );
+          await tester.pumpAndSettle();
+        }
+        expect(find.text(profileTitle), findsOneWidget);
+        expect(find.text(profileCopy), findsOneWidget);
+        expect(action.hitTestable(), findsOneWidget);
+        final photo = find.descendant(
+          of: find.byType(StorePromotion),
+          matching: find.byType(Image),
+        );
+        if (!large) {
+          expect(
+            tester.getTopLeft(photo).dx,
+            greaterThan(tester.getTopRight(find.text(profileTitle)).dx),
+          );
+          expect(
+            tester.getTopLeft(find.text(profileTitle)).dy,
+            greaterThan(
+              tester
+                  .getBottomLeft(find.byTooltip('Editar información básica'))
+                  .dy,
+            ),
+          );
+        }
+        final router = container.read(routerProvider);
+        for (final target in [action, if (!large) photo]) {
+          await tester.tap(target);
+          await tester.pumpAndSettle();
+          expect(router.state.uri.path, '/store');
+          expect(find.text('Compra con causa'), findsOneWidget);
+          expect(
+            container.read(experienceProvider).value,
+            AccountExperience.donor,
+          );
+          router.pop();
+          await tester.pumpAndSettle();
+          expect(router.state.uri.path, '/profile');
+          expect(find.text(profileTitle), findsOneWidget);
+          expect(tester.takeException(), isNull);
+        }
+      },
+      skip: !enabledBuild,
+    );
+  }
+
+  testWidgets('profile banner keeps the private preview warning', (
+    tester,
+  ) async {
+    final container = await startRescuerStore(
+      tester,
+      rescuer: false,
+      store: StoreReviewRepository(
+        currentUser: () => 'one',
+        changes: const Stream.empty(),
+      ),
+    );
+    expect(
+      find.text('Catálogo TEST privado. Los enlaces abren Amazon México.'),
+      findsOneWidget,
+    );
+    expect(find.text(profileCopy), findsNothing);
+    expect(find.text(profileTitle), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+    container.dispose();
+    await tester.pump();
+  }, skip: !enabledBuild);
+
+  for (final state in ['disabled', 'error', 'mismatched']) {
+    testWidgets('profile banner is hidden for $state catalog or account', (
+      tester,
+    ) async {
+      await startRescuerStore(
+        tester,
+        rescuer: false,
+        mismatchedActor: state == 'mismatched',
+        store: StoreFake()
+          ..enabled = state != 'disabled'
+          ..fail = state == 'error',
+      );
+      expect(find.text(profileTitle), findsNothing);
+      expect(find.text('Ver más'), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+  }
+  testWidgets('profile banner stays hidden in adoption builds without Amazon', (
+    tester,
+  ) async {
+    await startRescuerStore(tester, rescuer: false);
+    expect(find.byType(StorePromotion), findsNothing);
+    expect(find.text(profileTitle), findsNothing);
+  }, skip: enabledBuild);
+
   for (final (rescuer, fromApproval, query, name, expectedVariant, id, asin)
       in [
         (

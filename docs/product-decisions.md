@@ -1,3 +1,9 @@
+## 14 de diciembre de 2026 — Croquetas con causa en Mi perfil
+
+El titular solicita la tarjeta de acceso a Tienda en el perfil de adoptante. Va debajo de Guardián cuando está visible, o debajo de los datos personales en la versión de adopciones. El catálogo público de Amazon muestra «Croquetas con causa», «Compra a través de Amazon MX y ayuda a que las mascotas en DopMi lleguen a más personas.» y «Ver más». La foto se ubica a la derecha y puede pasar abajo con texto ampliado.
+
+Toda la tarjeta abre la Tienda de Dopmi y permite volver al perfil. Se conserva la disponibilidad por versión, cuenta y catálogo. La vista privada sigue identificada como TEST.
+
 ## 14 de diciembre de 2026 — Información básica de Mi perfil
 
 Por indicación del titular, la foto conserva «Editar» y pierde la insignia amarilla. El correo registrado queda bloqueado con la leyenda «Correo vinculado a tu cuenta registrada». Al guardar los demás datos se conserva el correo de la cuenta.

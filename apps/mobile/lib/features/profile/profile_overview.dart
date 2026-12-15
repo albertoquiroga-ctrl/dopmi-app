@@ -722,11 +722,13 @@ class DonorProfileView extends ConsumerWidget {
               ),
             ),
             const SizedBox(height: 12),
-            if (!adoptionOnlyBuild) ...[
-              if (ref.watch(guardianEnabledProvider))
-                const DonorGuardianFeature(),
+            if (!adoptionOnlyBuild && ref.watch(guardianEnabledProvider)) ...[
+              const DonorGuardianFeature(),
               const SizedBox(height: 12),
+            ],
+            if (!adoptionOnlyBuild || storeAmazonAvailable)
               const StorePromotion(),
+            if (!adoptionOnlyBuild) ...[
               DonorAccessGroup(
                 title: 'Pagos y suscripciones',
                 items: [

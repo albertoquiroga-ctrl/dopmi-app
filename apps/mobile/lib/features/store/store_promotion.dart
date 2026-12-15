@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 
 import 'store_screen.dart';
@@ -13,11 +12,11 @@ class StorePromotion extends ConsumerWidget {
   final bool rescuer;
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final preview =
-        ref.watch(storeCatalogProvider).asData?.value.preview == true;
+    final catalog = ref.watch(storeCatalogProvider).asData?.value;
+    final preview = catalog?.preview == true;
     return StoreEntry.visible(
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 12),
+        padding: EdgeInsets.only(top: rescuer ? 12 : 0, bottom: 12),
         child: Material(
           color: DopmiTokens.saffronSoft,
           borderRadius: BorderRadius.circular(24),
@@ -26,91 +25,126 @@ class StorePromotion extends ConsumerWidget {
             onTap: () => context.push('/store'),
             child: rescuer
                 ? _RescuerStoreCard(preview: preview)
-                : Padding(
-                    padding: const EdgeInsets.fromLTRB(18, 18, 8, 18),
-                    child: LayoutBuilder(
-                      builder: (context, constraints) {
-                        final copy = Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              preview
-                                  ? 'Vista previa de Tienda'
-                                  : 'Tienda Dopmi',
-                              style: const TextStyle(
-                                fontSize: 20,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                            const SizedBox(height: 8),
-                            Text(
-                              preview
-                                  ? 'Catálogo TEST privado. No permite compras reales.'
-                                  : 'Encuentra alimento para perros y gatos.',
-                            ),
-                            const SizedBox(height: 16),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 14,
-                                vertical: 8,
-                              ),
-                              decoration: BoxDecoration(
-                                color: DopmiTokens.orangeButton,
-                                borderRadius: BorderRadius.circular(999),
-                              ),
-                              child: const Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Text(
-                                    'Ver más',
-                                    style: TextStyle(
-                                      fontWeight: FontWeight.w700,
-                                      color: Colors.white,
-                                    ),
-                                  ),
-                                  Icon(
-                                    Icons.chevron_right,
-                                    size: 20,
-                                    color: Colors.white,
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        );
-                        final image = SvgPicture.asset(
-                          'assets/profile/croquetas-banner-pet.svg',
-                          width: 110,
-                          height: 138,
-                          excludeFromSemantics: true,
-                        );
-                        if (constraints.maxWidth < 300 ||
-                            MediaQuery.textScalerOf(context).scale(16) > 24) {
-                          return Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              copy,
-                              Align(
-                                alignment: Alignment.centerRight,
-                                child: image,
-                              ),
-                            ],
-                          );
-                        }
-                        return Row(
-                          children: [
-                            Expanded(child: copy),
-                            image,
-                          ],
-                        );
-                      },
-                    ),
-                  ),
+                : _ProfileStoreCard(catalog: catalog),
           ),
         ),
       ),
     );
   }
+}
+
+class _ProfileStoreCard extends StatelessWidget {
+  const _ProfileStoreCard({required this.catalog});
+  final StoreCatalog? catalog;
+
+  String get description {
+    final amazon = catalog?.amazonProductLinks == true;
+    if (catalog?.preview == true) {
+      return amazon && catalog?.externalLinksEnabled == true
+          ? 'Catálogo TEST privado. Los enlaces abren Amazon México.'
+          : 'Catálogo TEST privado. No permite compras reales.';
+    }
+    return amazon
+        ? 'Compra a través de Amazon MX y ayuda a que las mascotas en DopMi lleguen a más personas.'
+        : 'Encuentra alimento para perros y gatos.';
+  }
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, bounds) {
+      final stacked =
+          MediaQuery.textScalerOf(context).scale(16) > 22 ||
+          bounds.maxWidth < 270;
+      final photoWidth = stacked ? 0.0 : bounds.maxWidth * .36;
+      final photo = Image.asset(
+        'assets/welcome-pets.png',
+        fit: BoxFit.cover,
+        alignment: const Alignment(.24, 0),
+        excludeFromSemantics: true,
+      );
+      final copy = Padding(
+        padding: const EdgeInsets.fromLTRB(16, 16, 12, 16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              catalog?.preview == true
+                  ? 'Vista previa de Tienda'
+                  : 'Croquetas con causa',
+              style: const TextStyle(
+                fontFamily: DopmiTokens.bodyFont,
+                fontSize: 16,
+                height: 1.25,
+                letterSpacing: -.32,
+                fontWeight: FontWeight.w700,
+                color: DopmiTokens.ink,
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              description,
+              style: const TextStyle(
+                color: DopmiTokens.muted,
+                fontSize: 12,
+                height: 1.35,
+              ),
+            ),
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+              decoration: BoxDecoration(
+                color: DopmiTokens.orangeButton,
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: const Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Flexible(
+                    child: Text(
+                      'Ver más',
+                      style: TextStyle(
+                        fontSize: 13,
+                        height: 1.2,
+                        fontWeight: FontWeight.w700,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ),
+                  SizedBox(width: 4),
+                  Icon(Icons.chevron_right, size: 16, color: Colors.white),
+                ],
+              ),
+            ),
+          ],
+        ),
+      );
+      if (stacked) {
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            copy,
+            SizedBox(height: 150, child: photo),
+          ],
+        );
+      }
+      return SizedBox(
+        width: bounds.maxWidth,
+        child: Stack(
+          children: [
+            SizedBox(width: bounds.maxWidth - photoWidth, child: copy),
+            Positioned(
+              top: 0,
+              right: 0,
+              bottom: 0,
+              width: photoWidth,
+              child: photo,
+            ),
+          ],
+        ),
+      );
+    },
+  );
 }
 
 class _RescuerStoreCard extends StatelessWidget {

@@ -1,3 +1,11 @@
+## 14/dic/2026 CDMX — Croquetas con causa en Mi perfil
+
+[Entrega 42](https://github.com/albertoquiroga-ctrl/dopmi-operaciones/issues/42) sobre 6e6052b8 de #40. [Captura del titular](product-decisions.md#14-de-diciembre-de-2026--croquetas-con-causa-en-mi-perfil). Referencia de Irlanda consultada db5654c67ea85d35229019f0cf581b968196e790.
+
+La tarjeta de adoptante estaba dentro del bloque de pagos, oculto en la versión de adopciones. Ahora comparte la condición de disponibilidad de Tienda con la navegación. La revisión detectó que el aviso de pruebas podía indicar que no había compras cuando los enlaces abrían Amazon. La tarjeta de Perfil distingue esa vista de la prueba cerrada.
+
+Flutter local verificó el acceso por botón y foto, la vuelta al perfil, el texto ampliado y la ausencia del acceso sin catálogo o sin Amazon en adopciones. Se capturó el perfil con datos sintéticos. La ficha reúne comprobantes, SHA y CI. Pendiente de cotejo en la versión instalada en cada plataforma.
+
 ## 14/dic/2026 CDMX — Información básica de Mi perfil
 
 [Entrega 40](https://github.com/albertoquiroga-ctrl/dopmi-operaciones/issues/40) sobre 96b2dd23. Se aplicó la [captura del titular](product-decisions.md#14-de-diciembre-de-2026--información-básica-de-mi-perfil). Referencia de Irlanda consultada db5654c67ea85d35229019f0cf581b968196e790. La revisión independiente confirmó la separación entre la ciudad de perfil y el punto preciso para publicar mascotas.
