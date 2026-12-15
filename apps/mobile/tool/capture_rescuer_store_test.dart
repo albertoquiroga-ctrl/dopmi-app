@@ -115,7 +115,7 @@ void main() {
 
       await openRescuerStore(tester);
       expect(find.byType(StoreScreen), findsOneWidget);
-      expect(find.text('Tienda Dopmi'), findsOneWidget);
+      expect(find.text('Compra con causa'), findsOneWidget);
       expectRescuerNavigation(tester);
       await _capture(tester, key, '${out.path}/rescuer-store-$name.png');
     });

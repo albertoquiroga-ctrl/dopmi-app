@@ -181,6 +181,7 @@ Future<void> _captureAmazonStore(WidgetTester tester) async {
   await tester.runAsync(() => out.create(recursive: true));
   for (final (name, size, scale) in [
     ('normal', const Size(377, 852), 1.0),
+    ('compact', const Size(360, 800), 1.0),
     ('large', const Size(320, 640), 2.0),
   ]) {
     tester.view.physicalSize = size;
@@ -266,6 +267,8 @@ Future<void> _captureAmazonStore(WidgetTester tester) async {
     final affiliateNotice = find.textContaining('Como Afiliado de Amazon');
     expect(affiliateNotice, findsNothing);
     expect(find.byTooltip('Ordenar por peso'), findsNothing);
+    expect(find.text('Compra con causa'), findsOneWidget);
+    expect(find.text('Ayúdanos a llegar a más personas'), findsOneWidget);
     await capture('hero');
     final search = find.byKey(const ValueKey('store-search'));
     await tester.ensureVisible(search);

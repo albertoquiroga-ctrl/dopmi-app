@@ -9,6 +9,7 @@ import 'package:dopmi_mobile/features/store/store_review_repository.dart';
 import 'package:dopmi_mobile/features/store/store_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -260,11 +261,15 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text('Alimento para perros y gatos'), findsOneWidget);
-      expect(
-        find.text('Elige un producto y compra en Amazon México.'),
-        findsOneWidget,
+      final hero = find.byKey(const ValueKey('store-hero'));
+      final headline = find.text('Ayúdanos a llegar a más personas');
+      final copy = find.text(
+        'Elige un producto y compra con causa en Amazon MX.',
       );
+      expect(tester.getTopLeft(headline).dy - tester.getTopLeft(hero).dy, 20);
+      expect(tester.getBottomLeft(hero).dy - tester.getBottomLeft(copy).dy, 20);
+      final photo = find.descendant(of: hero, matching: find.byType(Image));
+      expect(tester.getSize(photo).height, tester.getSize(hero).height);
       expect(find.text('Precio y pago en Amazon México'), findsNothing);
       final affiliateNotice = find.text(_affiliateDisclosure);
       expect(affiliateNotice, findsNothing);
@@ -383,7 +388,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(
-      find.text(preview ? 'Vista previa de Tienda' : 'Tienda Dopmi'),
+      find.text(preview ? 'Vista previa de Tienda' : 'Compra con causa'),
       findsOneWidget,
     );
     await tester.enterText(
@@ -625,7 +630,7 @@ void main() {
         },
       );
       expect(find.text('Vista previa de Tienda'), findsOneWidget);
-      expect(find.text('Alimento para perros y gatos'), findsNothing);
+      expect(find.text('Ayúdanos a llegar a más personas'), findsNothing);
       expect(find.text(_affiliateLinkLabel), findsNothing);
       expect(
         find.textContaining('Catálogo TEST. No permite compras reales.'),
@@ -752,80 +757,83 @@ void main() {
       expect(repo.linked, isEmpty);
     },
   );
-  testWidgets(
-    'storefront keeps the approved wordmark and separate heading visible',
-    (tester) async {
-      await open(tester, StoreFake());
-      final title = tester.widget<Text>(find.text('Tienda Dopmi'));
-      expect(title.style?.fontFamily, 'Inter');
-      expect(title.style?.fontSize, 28);
-      final wordmark = find.byWidgetPredicate(
+  testWidgets('storefront keeps the profile paw and separate heading visible', (
+    tester,
+  ) async {
+    await open(tester, StoreFake());
+    final title = tester.widget<Text>(find.text('Compra con causa'));
+    expect(title.style?.fontFamily, 'Inter');
+    expect(title.style?.fontSize, 28);
+    final paw = find.byWidgetPredicate(
+      (widget) =>
+          widget is SvgPicture &&
+          widget.bytesLoader is SvgAssetLoader &&
+          (widget.bytesLoader as SvgAssetLoader).assetName ==
+              'assets/profile/logo-paw-naranja.svg',
+    );
+    expect(tester.getSize(paw), const Size(40, 40));
+    final wordmark = find.byWidgetPredicate(
+      (widget) =>
+          widget is Image &&
+          widget.image is AssetImage &&
+          (widget.image as AssetImage).assetName == 'assets/dopmi-wordmark.png',
+    );
+    expect(wordmark, findsNothing);
+    final bannerPhoto = find.byWidgetPredicate(
+      (widget) =>
+          widget is Image &&
+          widget.image is AssetImage &&
+          (widget.image as AssetImage).assetName == 'assets/welcome-pets.png',
+    );
+    expect(bannerPhoto, findsOneWidget);
+    expect(
+      tester.getTopLeft(find.text('Compra con causa')).dy,
+      greaterThan(tester.getBottomLeft(paw).dy),
+    );
+    expect(find.byTooltip('Regresar'), findsNothing);
+    expect(find.text('Perros'), findsOneWidget);
+    expect(find.text('Gatos'), findsOneWidget);
+    expect(
+      tester.getBottomLeft(find.text('Perros')).dy,
+      lessThan(
+        tester.getTopLeft(find.byKey(const ValueKey('store-search'))).dy,
+      ),
+    );
+    expect(find.byType(ChoiceChip), findsNothing);
+    final titlePosition = tester.getTopLeft(find.text('Compra con causa'));
+    final catalogScroll = tester
+        .state<ScrollableState>(find.byType(Scrollable).first)
+        .position;
+    expect(catalogScroll.maxScrollExtent, greaterThan(0));
+    catalogScroll.jumpTo(catalogScroll.maxScrollExtent);
+    await tester.pump();
+    expect(tester.getTopLeft(find.text('Compra con causa')), titlePosition);
+    expect(find.text('Compra con causa').hitTestable(), findsOneWidget);
+    expect(
+      find.byWidgetPredicate(
         (widget) =>
-            widget is Image &&
-            widget.image is AssetImage &&
-            (widget.image as AssetImage).assetName ==
-                'assets/dopmi-wordmark.png',
-      );
-      expect(wordmark, findsOneWidget);
-      final bannerPhoto = find.byWidgetPredicate(
-        (widget) =>
-            widget is Image &&
-            widget.image is AssetImage &&
-            (widget.image as AssetImage).assetName == 'assets/welcome-pets.png',
-      );
-      expect(bannerPhoto, findsOneWidget);
-      expect(
-        tester.getTopLeft(find.text('Tienda Dopmi')).dy,
-        greaterThan(tester.getBottomLeft(wordmark).dy),
-      );
-      expect(find.byTooltip('Regresar'), findsNothing);
-      expect(find.text('Perros'), findsOneWidget);
-      expect(find.text('Gatos'), findsOneWidget);
-      expect(
-        tester.getBottomLeft(find.text('Perros')).dy,
-        lessThan(
-          tester.getTopLeft(find.byKey(const ValueKey('store-search'))).dy,
-        ),
-      );
-      expect(find.byType(ChoiceChip), findsNothing);
-      final titlePosition = tester.getTopLeft(find.text('Tienda Dopmi'));
-      final catalogScroll = tester
-          .state<ScrollableState>(find.byType(Scrollable).first)
-          .position;
-      expect(catalogScroll.maxScrollExtent, greaterThan(0));
-      catalogScroll.jumpTo(catalogScroll.maxScrollExtent);
-      await tester.pump();
-      expect(tester.getTopLeft(find.text('Tienda Dopmi')), titlePosition);
-      expect(find.text('Tienda Dopmi').hitTestable(), findsOneWidget);
-      expect(
-        find.byWidgetPredicate(
-          (widget) =>
-              widget is ColoredBox && widget.color == const Color(0xfff5f5f5),
-        ),
-        findsWidgets,
-      );
-      catalogScroll.jumpTo(0);
-      await tester.pump();
-      await tester.tap(find.byTooltip('Filtros'));
-      await tester.pumpAndSettle();
-      expect(find.byType(Dialog), findsOneWidget);
-      expect(find.byType(BottomSheet), findsNothing);
-      expect(
-        tester.widget<Dialog>(find.byType(Dialog)).backgroundColor,
-        Colors.transparent,
-      );
-      expect(find.text('Tamaño de Raza'), findsOneWidget);
-      expect(find.text('Chico'), findsOneWidget);
-      expect(find.text('Grande'), findsOneWidget);
-      expect(
-        find.descendant(
-          of: find.byType(Dialog),
-          matching: find.text('Marca A'),
-        ),
-        findsOneWidget,
-      );
-    },
-  );
+            widget is ColoredBox && widget.color == const Color(0xfff5f5f5),
+      ),
+      findsWidgets,
+    );
+    catalogScroll.jumpTo(0);
+    await tester.pump();
+    await tester.tap(find.byTooltip('Filtros'));
+    await tester.pumpAndSettle();
+    expect(find.byType(Dialog), findsOneWidget);
+    expect(find.byType(BottomSheet), findsNothing);
+    expect(
+      tester.widget<Dialog>(find.byType(Dialog)).backgroundColor,
+      Colors.transparent,
+    );
+    expect(find.text('Tamaño de Raza'), findsOneWidget);
+    expect(find.text('Chico'), findsOneWidget);
+    expect(find.text('Grande'), findsOneWidget);
+    expect(
+      find.descendant(of: find.byType(Dialog), matching: find.text('Marca A')),
+      findsOneWidget,
+    );
+  });
   testWidgets(
     'clearing filters immediately clears applied values and closes the dialog',
     (tester) async {

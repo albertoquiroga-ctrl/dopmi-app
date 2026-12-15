@@ -11,7 +11,6 @@ import '../../core/donor_canvas.dart';
 import '../../core/donor_notification_button.dart';
 import '../../core/measurement.dart';
 import '../../core/navigation.dart';
-import '../../core/ui.dart' show Brand;
 import '../../core/warm_filter_dialog.dart';
 import 'store_kit_item.dart';
 import 'store_repository.dart';
@@ -203,12 +202,17 @@ class _StoreScreenState extends ConsumerState<StoreScreen> {
           child: Column(
             children: [
               Padding(
-                padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+                padding: const EdgeInsets.fromLTRB(18, 16, 18, 0),
                 child: Row(
                   children: [
                     if (approvalRouter != null && approvalRouter.canPop())
                       BackButton(onPressed: () => approvalRouter.pop()),
-                    const Brand(),
+                    SvgPicture.asset(
+                      'assets/profile/logo-paw-naranja.svg',
+                      width: 40,
+                      height: 40,
+                      semanticsLabel: 'Dopmi',
+                    ),
                     const Spacer(),
                     if (resolved?.revision != null && actorCurrent)
                       IconButton(
@@ -225,7 +229,7 @@ class _StoreScreenState extends ConsumerState<StoreScreen> {
               ),
               if (resolved != null && resolved.enabled && actorCurrent)
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(18, 18, 18, 8),
+                  padding: const EdgeInsets.fromLTRB(20, 20, 18, 16),
                   child: Align(
                     alignment: Alignment.centerLeft,
                     child: Semantics(
@@ -233,7 +237,7 @@ class _StoreScreenState extends ConsumerState<StoreScreen> {
                       child: Text(
                         resolved.preview
                             ? 'Vista previa de Tienda'
-                            : 'Tienda Dopmi',
+                            : 'Compra con causa',
                         style: const TextStyle(
                           fontFamily: DopmiTokens.bodyFont,
                           fontSize: 28,
@@ -890,7 +894,7 @@ class _StoreContentState extends ConsumerState<_StoreContent> {
           key: const ValueKey('store-hero'),
           amazonProductLinks: widget.catalog.amazonProductLinks,
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 10),
         if (!widget.catalog.amazonProductLinks) ...[
           _StoreCatalogNotice(
             preview: widget.catalog.preview,
@@ -913,8 +917,8 @@ class _StoreContentState extends ConsumerState<_StoreContent> {
                       horizontal: 18,
                       vertical: 8,
                     ),
-                    minimumSize: const Size(0, 44),
-                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    minimumSize: const Size(0, 34),
+                    tapTargetSize: MaterialTapTargetSize.padded,
                     backgroundColor: species == choice.$1
                         ? DopmiTokens.orangeButton
                         : Colors.white,
@@ -924,7 +928,7 @@ class _StoreContentState extends ConsumerState<_StoreContent> {
                     side: const BorderSide(color: Colors.transparent),
                     textStyle: const TextStyle(
                       fontFamily: DopmiTokens.bodyFont,
-                      fontSize: 14,
+                      fontSize: 15,
                       height: 1.1,
                       fontWeight: FontWeight.w600,
                     ),
@@ -935,7 +939,7 @@ class _StoreContentState extends ConsumerState<_StoreContent> {
               ),
           ],
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 6),
         Row(
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
@@ -988,16 +992,23 @@ class _StoreContentState extends ConsumerState<_StoreContent> {
                 backgroundColor: activeFilters
                     ? const Color(0xffe2e6eb)
                     : const Color(0xffeceff3),
-                foregroundColor: activeFilters
-                    ? DopmiTokens.orangeButton
-                    : const Color(0xff5c6570),
                 side: const BorderSide(color: Color(0xffd8dde3)),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(16),
                 ),
               ),
               onPressed: showFilters,
-              icon: const Icon(Icons.tune_rounded, size: 22),
+              icon: SvgPicture.asset(
+                'assets/navigation/icon-filters.svg',
+                width: 22,
+                height: 22,
+                colorFilter: ColorFilter.mode(
+                  activeFilters
+                      ? DopmiTokens.orangeButton
+                      : const Color(0xff5c6570),
+                  BlendMode.srcIn,
+                ),
+              ),
             ),
           ],
         ),
@@ -1040,11 +1051,11 @@ class _StoreContentState extends ConsumerState<_StoreContent> {
       controller: scroll,
       slivers: [
         SliverPadding(
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+          padding: const EdgeInsets.fromLTRB(18, 4, 18, 12),
           sliver: SliverToBoxAdapter(child: header),
         ),
         SliverPadding(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+          padding: const EdgeInsets.fromLTRB(18, 0, 18, 24),
           sliver: groups.isEmpty
               ? const SliverToBoxAdapter(
                   child: Padding(
@@ -1144,13 +1155,17 @@ class _StoreKitEntry extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
           child: Row(
             children: [
-              const CircleAvatar(
+              CircleAvatar(
                 radius: 20,
-                backgroundColor: Color(0xb8ffffff),
-                child: Icon(
-                  Icons.storefront_outlined,
-                  size: 20,
-                  color: DopmiTokens.skyInk,
+                backgroundColor: const Color(0xb8ffffff),
+                child: SvgPicture.asset(
+                  'assets/navigation/icon-shop.svg',
+                  width: 20,
+                  height: 20,
+                  colorFilter: const ColorFilter.mode(
+                    DopmiTokens.skyInk,
+                    BlendMode.srcIn,
+                  ),
                 ),
               ),
               const SizedBox(width: 12),
@@ -1382,6 +1397,7 @@ class _StoreHero extends StatelessWidget {
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, bounds) {
       final largeText = MediaQuery.textScalerOf(context).scale(14) > 21;
+      final photoWidth = largeText ? 0.0 : bounds.maxWidth * .42;
       return DecoratedBox(
         decoration: BoxDecoration(
           color: DopmiTokens.saffronSoft,
@@ -1397,65 +1413,62 @@ class _StoreHero extends StatelessWidget {
         ),
         child: ClipRRect(
           borderRadius: BorderRadius.circular(23),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 148),
-            child: IntrinsicHeight(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Expanded(
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(18, 16, 10, 16),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Semantics(
-                            header: true,
-                            child: Text(
-                              amazonProductLinks
-                                  ? 'Alimento para perros y gatos'
-                                  : 'Lo esencial para su nueva casa',
-                              style: const TextStyle(
-                                fontFamily: DopmiTokens.bodyFont,
-                                fontSize: 18,
-                                fontWeight: FontWeight.w600,
-                                letterSpacing: -.36,
-                                height: 1.2,
-                                color: DopmiTokens.ink,
-                              ),
-                            ),
+          child: Stack(
+            children: [
+              SizedBox(
+                width: bounds.maxWidth - photoWidth,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(18, 20, 12, 20),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Semantics(
+                        header: true,
+                        child: Text(
+                          amazonProductLinks
+                              ? 'Ayúdanos a llegar a más personas'
+                              : 'Lo esencial para su nueva casa',
+                          style: const TextStyle(
+                            fontFamily: DopmiTokens.bodyFont,
+                            fontSize: 17,
+                            fontWeight: FontWeight.w600,
+                            letterSpacing: -.36,
+                            height: 1.25,
+                            color: DopmiTokens.ink,
                           ),
-                          const SizedBox(height: 8),
-                          Text(
-                            amazonProductLinks
-                                ? 'Elige un producto y compra en Amazon México.'
-                                : 'Alimento para cada etapa.',
-                            style: const TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w600,
-                              height: 1.4,
-                              color: DopmiTokens.ink,
-                            ),
-                          ),
-                        ],
+                        ),
                       ),
-                    ),
+                      const SizedBox(height: 9),
+                      Text(
+                        amazonProductLinks
+                            ? 'Elige un producto y compra con causa en Amazon MX.'
+                            : 'Alimento para cada etapa.',
+                        style: const TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          height: 1.4,
+                          color: DopmiTokens.ink,
+                        ),
+                      ),
+                    ],
                   ),
-                  if (!largeText)
-                    SizedBox(
-                      width: bounds.maxWidth * .42,
-                      child: Image.asset(
-                        'assets/welcome-pets.png',
-                        fit: BoxFit.cover,
-                        alignment: const Alignment(.24, 0),
-                        excludeFromSemantics: true,
-                      ),
-                    ),
-                ],
+                ),
               ),
-            ),
+              if (!largeText)
+                Positioned(
+                  top: 0,
+                  right: 0,
+                  bottom: 0,
+                  width: photoWidth,
+                  child: Image.asset(
+                    'assets/welcome-pets.png',
+                    fit: BoxFit.cover,
+                    alignment: const Alignment(.24, 0),
+                    excludeFromSemantics: true,
+                  ),
+                ),
+            ],
           ),
         ),
       );

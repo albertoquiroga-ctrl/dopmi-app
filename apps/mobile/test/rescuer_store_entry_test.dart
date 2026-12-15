@@ -393,7 +393,7 @@ void main() {
       await openRescuerStore(tester);
       expect(container.read(routerProvider).state.uri.path, '/store');
       expect(find.byType(StoreScreen), findsOneWidget);
-      expect(find.text('Tienda Dopmi'), findsOneWidget);
+      expect(find.text('Compra con causa'), findsOneWidget);
       expectRescuerNavigation(tester);
       expect(
         container.read(experienceProvider).value,

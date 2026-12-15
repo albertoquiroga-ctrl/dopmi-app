@@ -1,3 +1,9 @@
+## 14/dic/2026 CDMX — Compra con causa
+
+[Entrega 35](https://github.com/albertoquiroga-ctrl/dopmi-operaciones/issues/35) sobre 060e2c59 de #34, según la [segunda captura del titular](product-decisions.md#14-de-diciembre-de-2026--compra-con-causa). Referencia de Irlanda consultada db5654c6. Se conservan los destinos, las imágenes de catálogo y la identidad de la vista TEST. La imagen de portada ya no impone una altura mínima a la tarjeta.
+
+Flutter local aprobó 73 casos de Tienda. Capturas de la pantalla a 360 y 377 px y a 320 px con texto al 200 %. A escala grande se conserva el espacio completo para el texto. R04 debe incluir #34 y #35 en el mismo sucesor compatible. En la prueba de ese sucesor comprobar «Compra con causa» al entrar y al regresar del kit. El detalle y la promoción de Inicio conservan «Tienda Dopmi». La ficha enlaza el SHA y el CI y distingue la verificación instalada.
+
 ## 14/dic/2026 CDMX — Tarjetas bajo el título de Tienda
 
 [Entrega 34](https://github.com/albertoquiroga-ctrl/dopmi-operaciones/issues/34) sobre f6919209 de #27. Rige la [decisión sobre la lista de Tienda](product-decisions.md#14-de-diciembre-de-2026--lista-de-tienda) a partir de la captura del titular. Referencia de Irlanda consultada db5654c6. Flutter local aprobó 73 casos de Tienda y la captura de catálogo y detalle con enlaces interceptados. A 320 px y texto al 200 %, la separación de 12 px entre título y primera tarjeta se verificó en las dos especies.

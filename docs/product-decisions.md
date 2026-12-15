@@ -1,3 +1,7 @@
+## 14 de diciembre de 2026 — Compra con causa
+
+La segunda captura del titular sustituye la marca completa de la cabecera de Tienda por la huella naranja de Perfil. El catálogo público se titula «Compra con causa». La portada de Amazon muestra «Ayúdanos a llegar a más personas» y «Elige un producto y compra con causa en Amazon MX.». La altura se adapta al texto y la foto de mascotas ocupa el lado derecho. Se conserva la lista acordada en la primera captura.
+
 ## 14 de diciembre de 2026 — Lista de Tienda
 
 Por indicación del titular sobre su captura, en Perros y Gatos las tarjetas siguen al título de alimento. Se retiran el conteo general de productos y variantes, el menú de orden y la declaración de afiliación de la lista. Se conserva el orden inicial por peso ascendente y la información de variantes de cada tarjeta. La declaración se muestra en el detalle junto al botón de Amazon y en el kit antes de los artículos.
