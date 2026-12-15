@@ -624,7 +624,7 @@ workflows:
         cancel_previous_submissions: false
         release_type: AFTER_APPROVAL
 
-  ios-dopmi-metadata:
+  ios-dopmi-access:
     name: Dopmi iOS - App Store Connect build receipt
     instance_type: mac_mini_m2
     max_build_duration: 5
@@ -664,8 +664,8 @@ workflows:
               proof['versions'] = [[a['attributes']['versionString'],a['attributes'].get('appStoreState')] for a in versions[:5]]
               from codemagic.apple.app_store_connect.api_client import AppStoreConnectApiClient
               from codemagic.tools.app_store_connect.arguments import Types
-              client = AppStoreConnectApiClient(os.environ['APP_STORE_CONNECT_KEY_IDENTIFIER'],
-                  os.environ['APP_STORE_CONNECT_ISSUER_ID'], Types.PrivateKeyArgument('@env:APP_STORE_CONNECT_PRIVATE_KEY').value)
+              client = AppStoreConnectApiClient(Types.KeyIdentifierArgument(os.environ['APP_STORE_CONNECT_KEY_IDENTIFIER']).value,
+                  Types.IssuerIdArgument(os.environ['APP_STORE_CONNECT_ISSUER_ID']).value, Types.PrivateKeyArgument(os.environ['APP_STORE_CONNECT_PRIVATE_KEY']).value)
               groups = read(app+'/betaGroups','groups')
               proof['groups'] = []
               for group in groups[:8]:
