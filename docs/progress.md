@@ -4,6 +4,8 @@ Seguimiento de [#49](https://github.com/albertoquiroga-ctrl/dopmi-operaciones/is
 
 Ajuste posterior sobre 3903a9bc para mostrar «Desde su bienvenida…» en peso regular. La prueba de portada distingue los pesos del encabezado y la descripción en la tienda compartida.
 
+Sobre 4f845612, el titular actualiza la descripción a «Desde su llegada hasta su cuidado diario, encuentra aquí lo que necesitas a través de Amazon MX.». Se conservan el peso regular y el encabezado. La prueba y la captura comprueban el texto completo.
+
 ## 14/dic/2026 CDMX — Tarjetas y portada de Tienda
 
 Seguimiento de [#49](https://github.com/albertoquiroga-ctrl/dopmi-operaciones/issues/49), #42 y #35 sobre 5871d6b3. Referencia de Irlanda del lote db5654c67ea85d35229019f0cf581b968196e790. Las dos tarjetas comparten «Croquetas con amor» y la portada usa «Todo para tu mascota» según la indicación nueva del titular.

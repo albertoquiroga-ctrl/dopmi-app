@@ -286,7 +286,7 @@ Future<void> _captureAmazonStore(WidgetTester tester) async {
     expect(find.text('El amor continúa en casa.'), findsOneWidget);
     expect(
       find.text(
-        'Desde su bienvenida hasta su cuidado diario, encuentra aquí lo que necesita tu mascota a través de Amazon MX.',
+        'Desde su llegada hasta su cuidado diario, encuentra aquí lo que necesitas a través de Amazon MX.',
       ),
       findsOneWidget,
     );

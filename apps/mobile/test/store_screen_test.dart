@@ -385,7 +385,7 @@ void main() {
       final hero = find.byKey(const ValueKey('store-hero'));
       final headline = find.text('El amor continúa en casa.');
       final copy = find.text(
-        'Desde su bienvenida hasta su cuidado diario, encuentra aquí lo que necesita tu mascota a través de Amazon MX.',
+        'Desde su llegada hasta su cuidado diario, encuentra aquí lo que necesitas a través de Amazon MX.',
       );
       expect(tester.widget<Text>(headline).style?.fontWeight, FontWeight.w600);
       expect(tester.widget<Text>(copy).style?.fontWeight, FontWeight.normal);

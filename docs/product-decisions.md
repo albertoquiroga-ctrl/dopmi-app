@@ -1,8 +1,8 @@
 ## 14 de diciembre de 2026 — El amor continúa en casa
 
-Por indicación del titular, la portada compartida por adoptantes y rescatistas muestra «Tienda DopMi». El encabezado de la tarjeta es «El amor continúa en casa.» y el cuerpo dice «Desde su bienvenida hasta su cuidado diario, encuentra aquí lo que necesita tu mascota a través de Amazon MX.». Se mantienen «Croquetas con amor» en ambos accesos y los textos del kit y del detalle.
+Por indicación del titular, la portada compartida por adoptantes y rescatistas muestra «Tienda DopMi». El encabezado de la tarjeta es «El amor continúa en casa.» y el cuerpo dice «Desde su llegada hasta su cuidado diario, encuentra aquí lo que necesitas a través de Amazon MX.». Se mantienen «Croquetas con amor» en ambos accesos y los textos del kit y del detalle.
 
-El párrafo «Desde su bienvenida…» lleva peso regular. El encabezado conserva su peso seminegrita.
+El párrafo «Desde su llegada…» lleva peso regular. El encabezado conserva su peso seminegrita.
 
 ## 14 de diciembre de 2026 — Croquetas con amor y Todo para tu mascota
 

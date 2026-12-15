@@ -1532,7 +1532,7 @@ class _StoreHero extends StatelessWidget {
                       const SizedBox(height: 9),
                       Text(
                         amazonProductLinks
-                            ? 'Desde su bienvenida hasta su cuidado diario, encuentra aquí lo que necesita tu mascota a través de Amazon MX.'
+                            ? 'Desde su llegada hasta su cuidado diario, encuentra aquí lo que necesitas a través de Amazon MX.'
                             : 'Alimento para cada etapa.',
                         style: TextStyle(
                           fontSize: 13,
