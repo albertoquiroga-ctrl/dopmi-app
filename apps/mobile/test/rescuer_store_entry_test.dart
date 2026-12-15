@@ -31,7 +31,11 @@ import 'rescuer_home_screen_test.dart' show HomeRescue;
 import 'store_screen_test.dart'
     show StoreFake, storeFixtureProducts, revealStoreProduct;
 
-const _copy = 'Explora alimento para perros y gatos.';
+StoreReviewRepository _publicStore() => StoreReviewRepository(
+  currentUser: () => 'one',
+  changes: const Stream.empty(),
+  preview: false,
+);
 
 Future<ProviderContainer> startRescuerStore(
   WidgetTester tester, {
@@ -119,10 +123,10 @@ Future<ProviderContainer> startRescuerStore(
 }
 
 Future<void> openRescuerStore(WidgetTester tester) async {
-  await tester.ensureVisible(find.text('Explorar Tienda'));
+  await tester.ensureVisible(find.text('Ver más'));
   await tester.pumpAndSettle();
-  expect(find.text('Explorar Tienda').hitTestable(), findsOneWidget);
-  await tester.tap(find.text('Explorar Tienda'));
+  expect(find.text('Ver más').hitTestable(), findsOneWidget);
+  await tester.tap(find.text('Ver más'));
   await tester.pumpAndSettle();
   expect(find.byType(StoreScreen), findsOneWidget);
 }
@@ -150,11 +154,7 @@ void main() {
           tester,
           rescuer: false,
           large: large,
-          store: StoreReviewRepository(
-            currentUser: () => 'one',
-            changes: const Stream.empty(),
-            preview: false,
-          ),
+          store: _publicStore(),
         );
         if (adoptionOnlyBuild) {
           expect(find.text('Sé un Guardián'), findsNothing);
@@ -485,9 +485,10 @@ void main() {
   testWidgets('Store is visible below the greeting without scrolling', (
     tester,
   ) async {
-    await startRescuerStore(tester);
-    expect(find.text('Explorar Tienda').hitTestable(), findsOneWidget);
-    expect(find.text(_copy), findsOneWidget);
+    await startRescuerStore(tester, store: _publicStore());
+    expect(find.text(profileTitle), findsOneWidget);
+    expect(find.text('Ver más').hitTestable(), findsOneWidget);
+    expect(find.text(profileCopy), findsOneWidget);
     expect(find.byType(StorePromotion), findsOneWidget);
     expect(
       tester.getTopLeft(find.byType(StorePromotion)).dy,
@@ -506,7 +507,7 @@ void main() {
     tester,
   ) async {
     await startRescuerStore(tester, rescue: HomeRescue()..failLoad = true);
-    expect(find.text('Explorar Tienda').hitTestable(), findsOneWidget);
+    expect(find.text('Ver más').hitTestable(), findsOneWidget);
     await openRescuerStore(tester);
     expectRescuerNavigation(tester);
     expect(tester.takeException(), isNull);
@@ -629,7 +630,7 @@ void main() {
   testWidgets(
     'rescuer home opens shared Store and Back retains home and five tabs',
     (tester) async {
-      final container = await startRescuerStore(tester);
+      final container = await startRescuerStore(tester, store: _publicStore());
       await openRescuerStore(tester);
       expect(container.read(routerProvider).state.uri.path, '/store');
       expect(find.byType(StoreScreen), findsOneWidget);
@@ -642,8 +643,8 @@ void main() {
       container.read(routerProvider).pop();
       await tester.pumpAndSettle();
       expect(container.read(routerProvider).state.uri.path, '/rescuer');
-      expect(find.text('Tienda Dopmi'), findsOneWidget);
-      expect(find.text(_copy), findsOneWidget);
+      expect(find.text(profileTitle), findsOneWidget);
+      expect(find.text(profileCopy), findsOneWidget);
       expectRescuerNavigation(tester);
       expect(tester.takeException(), isNull);
     },
@@ -684,8 +685,8 @@ void main() {
         store: store,
         mismatchedActor: state == 'mismatched',
       );
-      expect(find.text('Tienda Dopmi'), findsNothing);
-      expect(find.text('Explorar Tienda'), findsNothing);
+      expect(find.text(profileTitle), findsNothing);
+      expect(find.text('Ver más'), findsNothing);
       expect(tester.takeException(), isNull);
     });
   }
@@ -695,24 +696,24 @@ void main() {
   ) async {
     await startRescuerStore(tester);
     expect(find.byType(StorePromotion), findsNothing);
-    expect(find.text('Tienda Dopmi'), findsNothing);
+    expect(find.text(profileTitle), findsNothing);
   }, skip: enabledBuild);
 
   testWidgets('rescuer banner remains reachable at 320px and 200% text', (
     tester,
   ) async {
-    await startRescuerStore(tester, large: true);
+    await startRescuerStore(tester, large: true, store: _publicStore());
     await tester.scrollUntilVisible(
-      find.text('Tienda Dopmi'),
+      find.text(profileTitle),
       350,
       scrollable: find.byType(Scrollable).first,
     );
-    expect(find.text(_copy), findsOneWidget);
-    await tester.ensureVisible(find.text('Explorar Tienda'));
+    expect(find.text(profileCopy), findsOneWidget);
+    await tester.ensureVisible(find.text('Ver más'));
     await tester.pumpAndSettle();
-    expect(find.text('Explorar Tienda').hitTestable(), findsOneWidget);
+    expect(find.text('Ver más').hitTestable(), findsOneWidget);
     expect(tester.takeException(), isNull);
-    await tester.tap(find.text('Explorar Tienda'));
+    await tester.tap(find.text('Ver más'));
     await tester.pumpAndSettle();
     expect(find.byType(StoreScreen), findsOneWidget);
     expectRescuerNavigation(tester);
@@ -738,7 +739,7 @@ void main() {
       find.text('Catálogo TEST privado. No permite compras reales.'),
       findsOneWidget,
     );
-    expect(find.text(_copy), findsNothing);
+    expect(find.text(profileCopy), findsNothing);
     await tester.pumpWidget(const SizedBox());
     container.dispose();
     await tester.pump();

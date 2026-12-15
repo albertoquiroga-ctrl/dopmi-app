@@ -1,3 +1,9 @@
+## 14/dic/2026 CDMX — Texto de Tienda en Inicio rescatista
+
+[Entrega 49](https://github.com/albertoquiroga-ctrl/dopmi-operaciones/issues/49) sobre 22c21e0f de #46. La [decisión del titular](product-decisions.md#14-de-diciembre-de-2026--croquetas-con-causa-en-inicio-rescatista) toma como referencia el perfil adoptante de #42. Referencia de Irlanda consultada db5654c67ea85d35229019f0cf581b968196e790.
+
+Inicio rescatista y Mi perfil comparten el título, la descripción y la acción de Tienda. Se mantiene la navegación de cada modo. La ficha reúne el SHA, las pruebas y el CI. Para el recorrido instalado, pulsar «Ver más» debajo del saludo, comprobar que abre «Compra con causa» y volver al inicio rescatista.
+
 ## 14/dic/2026 CDMX — Retiro de la frase de afiliación
 
 [Entrega 46](https://github.com/albertoquiroga-ctrl/dopmi-operaciones/issues/46) sobre 9ce6f3ad de #44. [Decisión del titular](product-decisions.md#14-de-diciembre-de-2026--texto-de-afiliación-en-tienda). Referencia de Irlanda consultada db5654c67ea85d35229019f0cf581b968196e790.

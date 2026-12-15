@@ -1,3 +1,7 @@
+## 14 de diciembre de 2026 — Croquetas con causa en Inicio rescatista
+
+El titular pide que la tarjeta de Tienda de Inicio rescatista use los mismos textos que la del perfil adoptante. Ambas muestran «Croquetas con causa», «Compra a través de Amazon MX y ayuda a que las mascotas en DopMi lleguen a más personas.» y «Ver más» para el catálogo público de Amazon. Se conserva el diseño de cada tarjeta y el aviso correspondiente en la vista de prueba.
+
 ## 14 de diciembre de 2026 — Texto de afiliación en Tienda
 
 El titular retiró de todas las pantallas la frase de identificación que figuraba al pie del kit. Esta decisión sustituye la indicación anterior de conservarla en el kit. Se mantienen los botones, los destinos de compra y las etiquetas breves de accesibilidad de los enlaces. Antes de distribuir se debe revisar la identificación de afiliación permitida por la [sección 5 del acuerdo de Amazon México](https://afiliados.amazon.com.mx/help/operating/agreement).

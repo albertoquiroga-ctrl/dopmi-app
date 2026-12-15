@@ -90,22 +90,28 @@ void main() {
       expect(homeScroll.position.pixels, 0);
       expect(find.byType(StorePromotion), findsOneWidget);
       expect(find.byType(RescuerGreeting).hitTestable(), findsOneWidget);
-      expect(find.text('Tienda Dopmi').hitTestable(), findsOneWidget);
+      expect(find.text('Croquetas con causa').hitTestable(), findsOneWidget);
+      expect(
+        find.text(
+          'Compra a través de Amazon MX y ayuda a que las mascotas en DopMi lleguen a más personas.',
+        ),
+        findsOneWidget,
+      );
       expect(
         tester.getTopLeft(find.byType(StorePromotion)).dy,
         greaterThan(tester.getBottomLeft(find.byType(RescuerGreeting)).dy),
       );
       if (!large) {
-        expect(find.text('Explorar Tienda').hitTestable(), findsOneWidget);
+        expect(find.text('Ver más').hitTestable(), findsOneWidget);
       }
       expectRescuerNavigation(tester);
       // Capture the first viewport before moving to the action at large text.
       await _capture(tester, key, '${out.path}/rescuer-home-$name.png');
 
       if (large) {
-        await tester.ensureVisible(find.text('Explorar Tienda'));
+        await tester.ensureVisible(find.text('Ver más'));
         await tester.pumpAndSettle();
-        expect(find.text('Explorar Tienda').hitTestable(), findsOneWidget);
+        expect(find.text('Ver más').hitTestable(), findsOneWidget);
         await _capture(
           tester,
           key,

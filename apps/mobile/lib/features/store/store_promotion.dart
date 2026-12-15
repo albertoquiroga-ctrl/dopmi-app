@@ -12,8 +12,7 @@ class StorePromotion extends ConsumerWidget {
   final bool rescuer;
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final catalog = ref.watch(storeCatalogProvider).asData?.value;
-    final preview = catalog?.preview == true;
+    final text = _PromotionText(ref.watch(storeCatalogProvider).asData?.value);
     return StoreEntry.visible(
       child: Padding(
         padding: EdgeInsets.only(top: rescuer ? 12 : 0, bottom: 12),
@@ -23,9 +22,7 @@ class StorePromotion extends ConsumerWidget {
           clipBehavior: Clip.antiAlias,
           child: InkWell(
             onTap: () => context.push('/store'),
-            child: rescuer
-                ? _RescuerStoreCard(preview: preview)
-                : _ProfileStoreCard(catalog: catalog),
+            child: rescuer ? _RescuerStoreCard(text) : _ProfileStoreCard(text),
           ),
         ),
       ),
@@ -33,9 +30,14 @@ class StorePromotion extends ConsumerWidget {
   }
 }
 
-class _ProfileStoreCard extends StatelessWidget {
-  const _ProfileStoreCard({required this.catalog});
+class _PromotionText {
+  const _PromotionText(this.catalog);
   final StoreCatalog? catalog;
+
+  static const action = 'Ver más';
+  String get title => catalog?.preview == true
+      ? 'Vista previa de Tienda'
+      : 'Croquetas con causa';
 
   String get description {
     final amazon = catalog?.amazonProductLinks == true;
@@ -48,6 +50,11 @@ class _ProfileStoreCard extends StatelessWidget {
         ? 'Compra a través de Amazon MX y ayuda a que las mascotas en DopMi lleguen a más personas.'
         : 'Encuentra alimento para perros y gatos.';
   }
+}
+
+class _ProfileStoreCard extends StatelessWidget {
+  const _ProfileStoreCard(this.text);
+  final _PromotionText text;
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
@@ -69,9 +76,7 @@ class _ProfileStoreCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              catalog?.preview == true
-                  ? 'Vista previa de Tienda'
-                  : 'Croquetas con causa',
+              text.title,
               style: const TextStyle(
                 fontFamily: DopmiTokens.bodyFont,
                 fontSize: 16,
@@ -83,7 +88,7 @@ class _ProfileStoreCard extends StatelessWidget {
             ),
             const SizedBox(height: 6),
             Text(
-              description,
+              text.description,
               style: const TextStyle(
                 color: DopmiTokens.muted,
                 fontSize: 12,
@@ -102,7 +107,7 @@ class _ProfileStoreCard extends StatelessWidget {
                 children: [
                   Flexible(
                     child: Text(
-                      'Ver más',
+                      _PromotionText.action,
                       style: TextStyle(
                         fontSize: 13,
                         height: 1.2,
@@ -148,8 +153,8 @@ class _ProfileStoreCard extends StatelessWidget {
 }
 
 class _RescuerStoreCard extends StatelessWidget {
-  const _RescuerStoreCard({required this.preview});
-  final bool preview;
+  const _RescuerStoreCard(this.text);
+  final _PromotionText text;
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
@@ -161,7 +166,7 @@ class _RescuerStoreCard extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              preview ? 'Vista previa de Tienda' : 'Tienda Dopmi',
+              text.title,
               style: const TextStyle(
                 color: DopmiTokens.ink,
                 fontSize: 17,
@@ -170,9 +175,7 @@ class _RescuerStoreCard extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             Text(
-              preview
-                  ? 'Catálogo TEST privado. No permite compras reales.'
-                  : 'Explora alimento para perros y gatos.',
+              text.description,
               style: const TextStyle(
                 color: DopmiTokens.muted,
                 fontSize: 12,
@@ -192,7 +195,7 @@ class _RescuerStoreCard extends StatelessWidget {
                 children: [
                   Flexible(
                     child: Text(
-                      'Explorar Tienda',
+                      _PromotionText.action,
                       style: TextStyle(
                         color: Colors.white,
                         fontWeight: FontWeight.w700,
