@@ -1,3 +1,9 @@
+## 14/dic/2026 CDMX — Información básica de Mi perfil
+
+[Entrega 40](https://github.com/albertoquiroga-ctrl/dopmi-operaciones/issues/40) sobre 96b2dd23. Se aplicó la [captura del titular](product-decisions.md#14-de-diciembre-de-2026--información-básica-de-mi-perfil). Referencia de Irlanda consultada db5654c67ea85d35229019f0cf581b968196e790. La revisión independiente confirmó la separación entre la ciudad de perfil y el punto preciso para publicar mascotas.
+
+Flutter local aprobó 118 pruebas de identidad, perfil, fotos, ubicación y navegación, análisis y un recorrido de seis capturas con datos sintéticos. Se probó la sugerencia con ubicación simulada de ambos perfiles, permiso ausente o revocado, ciudad guardada, borrado manual y respuesta posterior al guardado. El recorrido de validación comprueba el bloqueo del correo y su leyenda. La ficha reúne el SHA y el CI. Falta comprobar la geolocalización nativa en la versión instalada por plataforma.
+
 ## 14/dic/2026 CDMX — Detalle de producto de Tienda
 
 [Entrega 38](https://github.com/albertoquiroga-ctrl/dopmi-operaciones/issues/38) sobre 820e5137 de #36 con #34 y #35. [Cuarta captura del titular](product-decisions.md#14-de-diciembre-de-2026--detalle-de-producto-de-tienda). Referencia de Irlanda consultada db5654c6. El detalle comparte navegación con el kit. La revisión de contraste motivó aclarar el fondo del selector y se cotejaron los empaques de Pro Plan de 1 y 3.5 kg. La ficha reúne las pruebas, el SHA y el CI.

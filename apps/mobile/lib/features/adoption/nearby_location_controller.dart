@@ -61,6 +61,10 @@ class NearbyLocationController extends ChangeNotifier {
   DateTime? _selectionObtainedAt;
   SelectedLocation? get selection =>
       isAdopter && _isForeground() ? _selection : null;
+  // City suggestions can reuse either role's foreground fix. Publishing a
+  // precise location still requires a fresh rescuer fix.
+  SelectedLocation? get profileCitySource =>
+      canUseLocation && _isForeground() ? _selection : null;
   SelectedLocation? get publicationDefault =>
       isRescuer && _isForeground() && _hasFreshPublicationFix
       ? _selection

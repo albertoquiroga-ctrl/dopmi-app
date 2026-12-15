@@ -40,62 +40,36 @@ class AccountPhotoCard extends StatelessWidget {
     final avatar = SizedBox(
       width: 64,
       height: 64,
-      child: Stack(
-        clipBehavior: Clip.none,
-        children: [
-          Positioned.fill(
-            child: ClipOval(
-              child: ColoredBox(
-                color: const Color(0xfffff2b8),
-                child: bytes != null
-                    ? Image.memory(
-                        bytes!,
-                        fit: BoxFit.cover,
-                        excludeFromSemantics: true,
-                      )
-                    : source != null
-                    ? RemotePhoto(
-                        source: source!,
-                        width: 64,
-                        height: 64,
-                        excludeFromSemantics: true,
-                        loading: fallback,
-                        unavailable: (retry) => Tooltip(
-                          message: 'Reintentar foto de perfil',
-                          child: InkWell(onTap: retry, child: fallback),
-                        ),
-                      )
-                    : url != null
-                    ? Image.network(
-                        url!,
-                        fit: BoxFit.cover,
-                        excludeFromSemantics: true,
-                        errorBuilder: (_, _, _) => fallback,
-                      )
-                    : fallback,
-              ),
-            ),
-          ),
-          Positioned(
-            right: -2,
-            bottom: -2,
-            child: Container(
-              width: 22,
-              height: 22,
-              decoration: BoxDecoration(
-                color: yellow,
-                shape: BoxShape.circle,
-                border: Border.all(color: Colors.white, width: 2),
-              ),
-              alignment: Alignment.center,
-              child: SvgPicture.asset(
-                'assets/profile/onb-camera.svg',
-                width: 12,
-                height: 12,
-              ),
-            ),
-          ),
-        ],
+      child: ClipOval(
+        child: ColoredBox(
+          color: const Color(0xfffff2b8),
+          child: bytes != null
+              ? Image.memory(
+                  bytes!,
+                  fit: BoxFit.cover,
+                  excludeFromSemantics: true,
+                )
+              : source != null
+              ? RemotePhoto(
+                  source: source!,
+                  width: 64,
+                  height: 64,
+                  excludeFromSemantics: true,
+                  loading: fallback,
+                  unavailable: (retry) => Tooltip(
+                    message: 'Reintentar foto de perfil',
+                    child: InkWell(onTap: retry, child: fallback),
+                  ),
+                )
+              : url != null
+              ? Image.network(
+                  url!,
+                  fit: BoxFit.cover,
+                  excludeFromSemantics: true,
+                  errorBuilder: (_, _, _) => fallback,
+                )
+              : fallback,
+        ),
       ),
     );
     final details = Column(

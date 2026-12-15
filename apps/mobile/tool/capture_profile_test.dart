@@ -2994,16 +2994,12 @@ void main() {
         await tester.pump();
         final save = find.widgetWithText(FilledButton, 'Guardar cambios');
         expect(tester.widget<FilledButton>(save).onPressed, isNull);
-        await tester.enterText(find.byType(TextFormField).first, 'Ana');
-        await tester.enterText(
-          find.byType(TextFormField).at(2),
-          'correo inválido',
-        );
-        await tester.ensureVisible(save);
-        await tester.tap(save);
-        await tester.pumpAndSettle();
         expect(
-          find.text('Escribe un correo electrónico válido.'),
+          tester.widget<TextField>(find.byType(TextField).at(2)).readOnly,
+          isTrue,
+        );
+        expect(
+          find.text('Correo vinculado a tu cuenta registrada'),
           findsOneWidget,
         );
         expect(find.text('Cambios guardados'), findsNothing);

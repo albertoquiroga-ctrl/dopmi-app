@@ -16,6 +16,8 @@ import '../../core/ui.dart';
 import '../../core/donor_canvas.dart';
 import '../../core/media/media_store.dart';
 import '../../core/media/photo_runtime.dart';
+import '../adoption/location_selection.dart';
+import '../adoption/nearby_location_controller.dart';
 import 'account_photo_card.dart';
 import 'account_photo_repository.dart';
 import '../identity/identity_controller.dart';
@@ -51,11 +53,12 @@ class _BasicInfoScreenState extends ConsumerState<BasicInfoScreen>
   Profile? profile;
   bool loading = true, busy = false;
   String mode = 'donor';
-  String? error, message;
+  String? error;
   Uint8List? photoBytes;
   String? photoUrl, photoPath, pendingPhotoPath, photoError;
   bool photoLoading = false, photoDirty = false;
-  String? pendingEmail;
+  NearbyLocationController? citySource;
+  SelectedLocation? pendingCity;
   Timer? savedTimer;
   bool showSaved = false;
   bool get requiredFieldsComplete =>
@@ -72,6 +75,7 @@ class _BasicInfoScreenState extends ConsumerState<BasicInfoScreen>
   @override
   void dispose() {
     savedTimer?.cancel();
+    stopCitySuggestion();
     WidgetsBinding.instance.removeObserver(this);
     name.dispose();
     lastName.dispose();
@@ -170,7 +174,8 @@ class _BasicInfoScreenState extends ConsumerState<BasicInfoScreen>
       final names = result.status == 'active'
           ? await ref.read(identityRepositoryProvider).loadAccountNames()
           : AccountNames(result.name, '', saved: false);
-      if (mounted) {
+      if (mounted &&
+          ref.read(identityRepositoryProvider).current?.id == result.id) {
         ref.read(experienceProvider).applyProfile(result);
         setState(() {
           profile = result;
@@ -182,12 +187,59 @@ class _BasicInfoScreenState extends ConsumerState<BasicInfoScreen>
           city.text = result.city;
           mode = result.mode;
         });
-        if (result.status == 'active') unawaited(loadPhoto());
+        if (result.status == 'active') {
+          unawaited(loadPhoto());
+          if (result.city.trim().isEmpty &&
+              ref.read(configProvider).mapsEnabled) {
+            citySource = ref.read(nearbyLocationControllerProvider);
+            citySource!.addListener(suggestCity);
+            suggestCity();
+          }
+        }
       }
     } catch (cause) {
       if (mounted) setState(() => error = identityError(cause));
     } finally {
       if (mounted) setState(() => loading = false);
+    }
+  }
+
+  void stopCitySuggestion() {
+    citySource?.removeListener(suggestCity);
+    citySource = null;
+    pendingCity = null;
+  }
+
+  // Only use a device fix from this account's foreground location gate.
+  // Editing or saving ends the suggestion, even if the user cleared the field.
+  Future<void> suggestCity() async {
+    final source = citySource;
+    if (source == null || source.ownerId != profile?.id) return;
+    final point = source.profileCitySource;
+    if (point == null || !point.followDevice) {
+      pendingCity = null;
+      return;
+    }
+    if (identical(pendingCity, point)) return;
+    pendingCity = point;
+    try {
+      final place = await ref
+          .read(placeLookupProvider)
+          .describe(point.coordinates)
+          .timeout(const Duration(seconds: 8));
+      if (!mounted ||
+          !identical(pendingCity, point) ||
+          !identical(source.profileCitySource, point) ||
+          ref.read(identityRepositoryProvider).current?.id != profile?.id ||
+          city.text.trim().isNotEmpty ||
+          place.city.trim().isEmpty) {
+        return;
+      }
+      final label = place.label;
+      if (label.characters.length <= 100) city.text = label;
+      stopCitySuggestion();
+    } catch (_) {
+      // A failed lookup leaves the optional field available for manual entry.
     }
   }
 
@@ -198,7 +250,6 @@ class _BasicInfoScreenState extends ConsumerState<BasicInfoScreen>
       showSaved = false;
       busy = true;
       error = null;
-      message = null;
     });
     try {
       await action();
@@ -211,6 +262,7 @@ class _BasicInfoScreenState extends ConsumerState<BasicInfoScreen>
 
   Future<void> save() async {
     if (!form.currentState!.validate()) return;
+    stopCitySuggestion();
     await perform(() async {
       final result = await ref
           .read(identityRepositoryProvider)
@@ -240,27 +292,14 @@ class _BasicInfoScreenState extends ConsumerState<BasicInfoScreen>
         if (identities.current?.id != result.id) {
           throw StateError('profile_owner_changed');
         }
-        final targetEmail = email.text.trim();
-        if (targetEmail.toLowerCase() !=
-                identities.current?.email.toLowerCase() &&
-            targetEmail.toLowerCase() != pendingEmail?.toLowerCase()) {
-          final status = await identities.changeEmail(targetEmail);
-          if (!mounted || identities.current?.id != result.id) return;
-          pendingEmail = status == EmailChangeStatus.pendingConfirmation
-              ? targetEmail
-              : null;
-        }
         ref.read(experienceProvider).applyProfile(result);
         setState(() {
           profile = result;
-          showSaved = pendingEmail == null;
-          message = pendingEmail == null ? null : 'Guardamos tu perfil. Revisa los correos de confirmación para completar el cambio de correo electrónico.';
+          showSaved = true;
         });
-        if (showSaved) {
-          savedTimer = Timer(const Duration(milliseconds: 2600), () {
-            if (mounted) setState(() => showSaved = false);
-          });
-        }
+        savedTimer = Timer(const Duration(milliseconds: 2600), () {
+          if (mounted) setState(() => showSaved = false);
+        });
       }
     });
   }
@@ -441,11 +480,9 @@ class _BasicInfoScreenState extends ConsumerState<BasicInfoScreen>
                             label: 'Correo electrónico *',
                             child: TextFormField(
                               controller: email,
-                              onChanged: (_) => setState(() {}),
-                              enabled: !suspended && !busy,
-                              keyboardType: TextInputType.emailAddress,
-                              autocorrect: false,
-                              maxLength: 254,
+                              readOnly: true,
+                              enableInteractiveSelection: false,
+                              enabled: false,
                               style: const TextStyle(
                                 fontSize: 12,
                                 fontWeight: FontWeight.w600,
@@ -453,7 +490,14 @@ class _BasicInfoScreenState extends ConsumerState<BasicInfoScreen>
                                 color: ink,
                               ),
                               decoration: const InputDecoration(
-                                counterText: '',
+                                helperText:
+                                    'Correo vinculado a tu cuenta registrada',
+                                helperMaxLines: 3,
+                                helperStyle: TextStyle(
+                                  fontSize: 12,
+                                  height: 1.3,
+                                  color: muted,
+                                ),
                                 isDense: true,
                                 contentPadding: EdgeInsets.symmetric(
                                   horizontal: 14,
@@ -461,11 +505,6 @@ class _BasicInfoScreenState extends ConsumerState<BasicInfoScreen>
                                 ),
                                 constraints: BoxConstraints(minHeight: 44),
                               ),
-                              validator: (value) =>
-                                  RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$')
-                                      .hasMatch((value ?? '').trim())
-                                  ? null
-                                  : 'Escribe un correo electrónico válido.',
                             ),
                           ),
                           const SizedBox(height: 16),
@@ -498,6 +537,7 @@ class _BasicInfoScreenState extends ConsumerState<BasicInfoScreen>
                             label: 'Ciudad / estado',
                             child: TextFormField(
                               controller: city,
+                              onChanged: (_) => stopCitySuggestion(),
                               enabled: !suspended && !busy,
                               maxLength: 100,
                               textCapitalization: TextCapitalization.words,
@@ -520,7 +560,6 @@ class _BasicInfoScreenState extends ConsumerState<BasicInfoScreen>
                           ),
                           const SizedBox(height: 16),
                           if (error != null) Notice(error!, isError: true),
-                          if (message != null) Notice(message!),
                           ConstrainedBox(
                             constraints: const BoxConstraints(minHeight: 48),
                             child: FilledButton(

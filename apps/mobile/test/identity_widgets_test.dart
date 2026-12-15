@@ -4,6 +4,8 @@ import 'package:dopmi_mobile/app.dart';
 import 'package:dopmi_mobile/core/config.dart';
 import 'package:dopmi_mobile/core/ui.dart';
 import 'package:dopmi_mobile/features/adoption/community_repository.dart';
+import 'package:dopmi_mobile/features/adoption/location_selection.dart';
+import 'package:dopmi_mobile/features/adoption/location_service.dart';
 import 'package:dopmi_mobile/features/identity/identity_controller.dart';
 import 'package:dopmi_mobile/features/identity/auth_screens.dart';
 import 'package:dopmi_mobile/features/identity/auth_ui.dart';
@@ -11,13 +13,17 @@ import 'package:dopmi_mobile/features/identity/privacy_notice_screen.dart';
 import 'package:dopmi_mobile/features/identity/identity_repository.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show AuthException;
 
 import 'auth_test_actions.dart';
 import 'community_test.dart' show FakeCommunity;
 import 'fake_identity_repository.dart';
 import 'fake_account_photo_repository.dart';
+import 'nearby_location_test.dart'
+    show FakeNearbyService, PendingPlaceLookup, mapConfig, locationProfile;
 
 import 'package:dopmi_mobile/features/profile/account_photo_repository.dart';
 
@@ -42,6 +48,8 @@ void main() {
     FakeIdentityRepository repo, {
     String? initialLocation,
     AppConfig? config,
+    LocationService? locationService,
+    PlaceLookup? lookup,
     bool settle = true,
   }) async {
     tester.view.physicalSize = const Size(390, 844);
@@ -55,6 +63,9 @@ void main() {
           emptyAccountPhotoRepository(repo),
         ),
         if (config != null) configProvider.overrideWithValue(config),
+        if (locationService != null)
+          locationServiceProvider.overrideWithValue(locationService),
+        if (lookup != null) placeLookupProvider.overrideWithValue(lookup),
         communityRepositoryProvider.overrideWithValue(FakeCommunity()),
         routerInitialLocationProvider.overrideWithValue(
           initialLocation ??
@@ -439,6 +450,7 @@ void main() {
         'Ciudad de México, CDMX',
       ];
       for (var i = 0; i < values.length; i++) {
+        if (i == 2) continue; // Registered email is read-only.
         await tester.ensureVisible(fields.at(i));
         await tester.enterText(fields.at(i), values[i]);
         await tester.pumpAndSettle();
@@ -473,32 +485,161 @@ void main() {
     },
   );
   testWidgets(
-    'email request preserves draft on failure and requires confirmation',
+    'basic info shows only the registered email and keeps photo editing',
     (tester) async {
       final repo = FakeIdentityRepository()
         ..user = const Identity('one', 'ana@example.test', verified: true)
-        ..accountNames = const AccountNames('Ana', 'López', saved: true)
-        ..failEmailChange = true;
+        ..accountNames = const AccountNames('Ana', 'López', saved: true);
       await start(tester, repo);
-      await tester.enterText(
-        find.byType(TextFormField).at(2),
-        'nueva@example.test',
-      );
-      await tap(tester, 'Guardar cambios');
-      expect(find.text('nueva@example.test'), findsOneWidget);
-      expect(find.text('Cambios guardados'), findsNothing);
-      repo.failEmailChange = false;
-      await tap(tester, 'Guardar cambios');
-      expect(repo.requestedEmail, 'nueva@example.test');
-      expect(repo.current!.email, 'ana@example.test');
+      expect(find.byTooltip('Editar foto de perfil'), findsOneWidget);
       expect(
-        find.textContaining('Revisa los correos de confirmación'),
+        find.byWidgetPredicate(
+          (widget) =>
+              widget is SvgPicture &&
+              widget.bytesLoader is SvgAssetLoader &&
+              (widget.bytesLoader as SvgAssetLoader).assetName ==
+                  'assets/profile/onb-camera.svg',
+        ),
+        findsNothing,
+      );
+      final field = tester.widget<TextField>(find.byType(TextField).at(2));
+      expect(field.readOnly, isTrue);
+      expect(field.enabled, isFalse);
+      expect(field.controller!.text, repo.user!.email);
+      expect(
+        find.text('Correo vinculado a tu cuenta registrada'),
         findsOneWidget,
       );
+      await tester.enterText(find.byType(TextFormField).first, 'Anabel');
       await tap(tester, 'Guardar cambios');
-      expect(repo.emailChangeRequests, 2);
+      expect(repo.accountNames!.firstName, 'Anabel');
+      expect(repo.emailChangeRequests, 0);
+      expect(find.text('Cambios guardados'), findsOneWidget);
     },
   );
+
+  group('basic info city', () {
+    late FakeIdentityRepository repo;
+    late FakeNearbyService gps;
+    late PendingPlaceLookup lookup;
+    final city = find.byType(TextFormField).last;
+    String value(WidgetTester tester) =>
+        tester.widget<TextFormField>(city).controller!.text;
+    final place = SelectedLocation(
+      latitude: 25.69,
+      longitude: -100.32,
+      city: 'Monterrey',
+      region: 'Nuevo León',
+    );
+
+    setUp(() {
+      repo = FakeIdentityRepository()
+        ..user = const Identity('one', 'ana@example.test', verified: true)
+        ..accountNames = const AccountNames('Ana', 'López', saved: true);
+      gps = FakeNearbyService();
+      lookup = PendingPlaceLookup();
+    });
+    tearDown(() => SharedPreferences.setMockInitialValues({}));
+
+    Future<void> open(
+      WidgetTester tester, {
+      bool accepted = true,
+      bool revoked = false,
+    }) async {
+      if (!revoked) gps.pending = Future.value(place.coordinates);
+      final rescuer = repo.profile.mode == 'rescuer';
+      final prefix = rescuer ? 'dopmi.rescuer-location' : 'dopmi.nearby';
+      final scope = rescuer
+          ? 'v1:test:example.test:one'
+          : 'v2:test:example.test:one';
+      SharedPreferences.setMockInitialValues({
+        if (accepted) '$prefix.prompt.$scope': true,
+        if (accepted) '$prefix.follow-device.$scope': true,
+      });
+      await start(
+        tester,
+        repo,
+        config: mapConfig,
+        locationService: gps,
+        lookup: lookup,
+      );
+    }
+
+    for (final mode in ['donor', 'rescuer']) {
+      testWidgets(
+        'suggests an authorized $mode city and saves only on request',
+        (tester) async {
+          repo.profile = locationProfile(mode);
+          await open(tester);
+          expect(gps.permissionRequests, [false]);
+          lookup.requests.single.complete(place);
+          await tester.pumpAndSettle();
+          expect(value(tester), 'Monterrey, Nuevo León');
+          expect(repo.profile.city, isEmpty);
+          await tap(tester, 'Guardar cambios');
+          expect(repo.profile.city, 'Monterrey, Nuevo León');
+        },
+      );
+    }
+    testWidgets(
+      'revoked device permission leaves city available without a new prompt',
+      (tester) async {
+        await open(tester, revoked: true);
+        expect(gps.permissionRequests, [false]);
+        expect(lookup.requests, isEmpty);
+        expect(value(tester), isEmpty);
+        await tester.enterText(city, 'Puebla');
+        expect(value(tester), 'Puebla');
+      },
+    );
+    testWidgets('a lookup ending after save leaves city unchanged', (
+      tester,
+    ) async {
+      await open(tester);
+      await tap(tester, 'Guardar cambios');
+      lookup.requests.single.complete(place);
+      await tester.pumpAndSettle();
+      expect(value(tester), isEmpty);
+      expect(repo.profile.city, isEmpty);
+    });
+    testWidgets('leaves a saved city in place', (tester) async {
+      await repo.saveProfile(name: 'Ana López', phone: '', city: 'Puebla');
+      await open(tester);
+      expect(lookup.requests, isEmpty);
+      expect(value(tester), 'Puebla');
+    });
+    testWidgets('never prompts or looks up a city without consent', (
+      tester,
+    ) async {
+      await open(tester, accepted: false);
+      expect(gps.permissionRequests, isEmpty);
+      expect(lookup.requests, isEmpty);
+      await tester.enterText(city, 'Puebla');
+      await tap(tester, 'Guardar cambios');
+      expect(repo.profile.city, 'Puebla');
+    });
+    testWidgets('a late result respects manual edits even after clearing', (
+      tester,
+    ) async {
+      await open(tester);
+      await tester.enterText(city, 'Puebla');
+      await tester.enterText(city, '');
+      lookup.requests.single.complete(place);
+      await tester.pumpAndSettle();
+      expect(value(tester), isEmpty);
+    });
+    testWidgets('a failed lookup allows manual entry', (tester) async {
+      await open(tester);
+      lookup.requests.single.completeError(
+        const LocationException('Sin datos.'),
+      );
+      await tester.pumpAndSettle();
+      expect(value(tester), isEmpty);
+      await tester.enterText(city, 'Puebla');
+      await tap(tester, 'Guardar cambios');
+      expect(repo.profile.city, 'Puebla');
+    });
+  });
   testWidgets('settings opens basic info without a rendering exception', (
     tester,
   ) async {
@@ -519,9 +660,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('basic info requires the three visible mandatory fields', (
-    tester,
-  ) async {
+  testWidgets('basic info requires first and last names', (tester) async {
     final repo = FakeIdentityRepository()
       ..user = const Identity('one', 'ana@example.test', verified: true);
     await start(tester, repo);
@@ -530,7 +669,7 @@ void main() {
     await tester.enterText(find.byType(TextFormField).at(1), 'López');
     await tester.pump();
     expect(tester.widget<FilledButton>(save).onPressed, isNotNull);
-    await tester.enterText(find.byType(TextFormField).at(2), '');
+    await tester.enterText(find.byType(TextFormField).first, '');
     await tester.pump();
     expect(tester.widget<FilledButton>(save).onPressed, isNull);
     expect(repo.accountNames, isNull);

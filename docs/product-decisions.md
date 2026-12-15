@@ -1,3 +1,9 @@
+## 14 de diciembre de 2026 — Información básica de Mi perfil
+
+Por indicación del titular, la foto conserva «Editar» y pierde la insignia amarilla. El correo registrado queda bloqueado con la leyenda «Correo vinculado a tu cuenta registrada». Al guardar los demás datos se conserva el correo de la cuenta.
+
+Para una ciudad vacía se sugiere la ciudad y el estado de la ubicación ya autorizada en la sesión. El campo sigue siendo editable. Una edición manual, incluso borrar el contenido, tiene prioridad sobre una respuesta tardía. Sólo se guarda el texto al pulsar «Guardar cambios». Si falta el permiso o la ubicación, se permite escribir la ciudad sin pedir permisos adicionales.
+
 ## 14 de diciembre de 2026 — Detalle de producto de Tienda
 
 La cuarta captura del titular fija la tipografía Inter, el título centrado «Tienda Dopmi» y el texto y contorno naranjas de las opciones seleccionadas. Después de «Ver producto en Amazon México» sólo aparecen «Gracias por tu apoyo.» y «Tus compras ayudan a promocionar a las mascotas en Dopmi.». Esta decisión sustituye la declaración visible en el detalle de la primera captura. La selección se comunica también al lector de pantalla. Se conserva la declaración del kit, la identificación de las vistas TEST y el manejo de errores. Cada presentación conserva su imagen y enlace.
