@@ -38,5 +38,5 @@ begin
     or (select count(*) from private.dopmi_store_live where data->>'kind'='kit')<>8
     or exists(select value from jsonb_array_elements(manifest->'items') except select data from private.dopmi_store_live)
     then raise exception 'No coincide el inventario comercial'; end if;
-  update private.dopmi_store_settings set revision=1;
+  update private.dopmi_store_settings set revision=1 where singleton is true;
 end $bootstrap$;

@@ -24,6 +24,7 @@ async function database() {
   assert.ok(sql, 'Store is verified from the tracked migration');
   await db.exec(sql);
   await db.exec(await readFile(new URL('20261215013114_store_amazon_catalog_v2.sql',dir),'utf8'));
+  await db.exec(await readFile(new URL('20261215020020_store_singleton_publication.sql',dir),'utf8'));
   return db;
 }
 async function asUser(db,id) {await db.exec(`reset role; select set_config('request.jwt.claim.sub','${id}',false); set role authenticated;`);}
