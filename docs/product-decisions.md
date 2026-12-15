@@ -1,3 +1,7 @@
+## 14 de diciembre de 2026 — Lista de Tienda
+
+Por indicación del titular sobre su captura, en Perros y Gatos las tarjetas siguen al título de alimento. Se retiran el conteo general de productos y variantes, el menú de orden y la declaración de afiliación de la lista. Se conserva el orden inicial por peso ascendente y la información de variantes de cada tarjeta. La declaración se muestra en el detalle junto al botón de Amazon y en el kit antes de los artículos.
+
 ## 1 de diciembre de 2026 — Elecciones al acceder a Dopmi
 
 El titular decidió que las casillas de Analítica de uso y de aceptación de los Términos y el Aviso de Privacidad empiecen desmarcadas. Aceptar los documentos es obligatorio para iniciar sesión o crear cuenta. La analítica es opcional y se puede cambiar desde Cuenta y privacidad. El formulario inicializa la preferencia únicamente para una cuenta sin elección previa. La decisión abarca el acceso con correo, Google y Apple y conserva la distribución geográfica actual de ambas tiendas.

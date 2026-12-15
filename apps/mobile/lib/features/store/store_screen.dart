@@ -346,7 +346,6 @@ class _StoreSelection {
   String? age, size, flavor;
   double? weightKg;
   Set<String> brands = {};
-  bool descending = false;
   double offset = 0;
 }
 
@@ -382,8 +381,6 @@ class _StoreContentState extends ConsumerState<_StoreContent> {
   set weightKg(double? value) => widget.selection.weightKg = value;
   Set<String> get brands => widget.selection.brands;
   set brands(Set<String> value) => widget.selection.brands = value;
-  bool get descending => widget.selection.descending;
-  set descending(bool value) => widget.selection.descending = value;
   String? opening;
   @override
   void initState() {
@@ -869,7 +866,6 @@ class _StoreContentState extends ConsumerState<_StoreContent> {
       age: age,
       size: species == 'dog' ? size : null,
       brands: brands,
-      descending: descending,
       query: widget.selection.query,
       flavor: flavor,
       weightKg: weightKg,
@@ -881,10 +877,6 @@ class _StoreContentState extends ConsumerState<_StoreContent> {
         brands.isNotEmpty ||
         flavor != null ||
         weightKg != null;
-    final resultLabel = groups.length == 1
-        ? '1 producto'
-        : '${groups.length} productos';
-    final showVariantCount = groups.any(_hasStoreFamily);
     final kitItems = widget.catalog.kitItems
         .where((item) => item.species.contains(species))
         .toList(growable: false);
@@ -1039,36 +1031,6 @@ class _StoreContentState extends ConsumerState<_StoreContent> {
             ),
           ),
         ),
-        const SizedBox(height: 4),
-        Wrap(
-          alignment: WrapAlignment.spaceBetween,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          spacing: 12,
-          runSpacing: 4,
-          children: [
-            Text(
-              showVariantCount
-                  ? '$resultLabel · ${products.length == 1 ? '1 variante' : '${products.length} variantes'}'
-                  : resultLabel,
-              style: const TextStyle(fontSize: 12, color: DopmiTokens.muted),
-            ),
-            _StoreWeightSortMenu(
-              descending: descending,
-              onSelected: (value) => setState(() => descending = value),
-            ),
-          ],
-        ),
-        if (widget.catalog.amazonProductLinks) ...[
-          const SizedBox(height: 6),
-          const Text(
-            _amazonAffiliateDisclosure,
-            style: TextStyle(
-              fontSize: 12,
-              height: 1.4,
-              color: DopmiTokens.muted,
-            ),
-          ),
-        ],
       ],
     );
     return CustomScrollView(
@@ -1147,76 +1109,6 @@ class _StoreContentState extends ConsumerState<_StoreContent> {
                 ),
         ),
       ],
-    );
-  }
-}
-
-class _StoreWeightSortMenu extends StatelessWidget {
-  const _StoreWeightSortMenu({
-    required this.descending,
-    required this.onSelected,
-  });
-
-  final bool descending;
-  final ValueChanged<bool> onSelected;
-
-  @override
-  Widget build(BuildContext context) {
-    const radius = BorderRadius.all(Radius.circular(12));
-    return PopupMenuButton<bool>(
-      key: const ValueKey('store-sort'),
-      tooltip: 'Ordenar por peso',
-      position: PopupMenuPosition.under,
-      borderRadius: radius,
-      initialValue: descending,
-      onSelected: onSelected,
-      itemBuilder: (_) => [
-        CheckedPopupMenuItem(
-          value: false,
-          checked: !descending,
-          child: const Text('Menor a mayor peso'),
-        ),
-        CheckedPopupMenuItem(
-          value: true,
-          checked: descending,
-          child: const Text('Mayor a menor peso'),
-        ),
-      ],
-      child: Ink(
-        decoration: BoxDecoration(
-          border: Border.all(color: _storeBorder),
-          borderRadius: radius,
-        ),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 48),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Flexible(
-                  child: Text(
-                    descending
-                        ? 'Peso de mayor a menor'
-                        : 'Peso de menor a mayor',
-                    style: const TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                      color: DopmiTokens.ink,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 4),
-                const Icon(
-                  Icons.keyboard_arrow_down_rounded,
-                  size: 20,
-                  color: DopmiTokens.ink,
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
     );
   }
 }
@@ -1354,6 +1246,15 @@ class _StoreKitScreenState extends State<_StoreKitScreen> {
                   const Text(
                     'Cada artículo se compra por separado en Amazon México.',
                     style: TextStyle(height: 1.4, color: DopmiTokens.muted),
+                  ),
+                  const SizedBox(height: 6),
+                  const Text(
+                    _amazonAffiliateDisclosure,
+                    style: TextStyle(
+                      fontSize: 12,
+                      height: 1.4,
+                      color: DopmiTokens.muted,
+                    ),
                   ),
                   for (final item in widget.items)
                     Padding(
@@ -1866,7 +1767,7 @@ class _StoreProductDetailState extends State<_StoreProductDetail> {
                   const SizedBox(height: 5),
                   Text(
                     widget.amazonProductLinks
-                        ? _amazonAffiliateLinkLabel
+                        ? _amazonAffiliateDisclosure
                         : widget.preview
                         ? 'Catálogo TEST. No permite compras reales.'
                         : 'Consulta el precio y compra en ${selected.merchantName}.',

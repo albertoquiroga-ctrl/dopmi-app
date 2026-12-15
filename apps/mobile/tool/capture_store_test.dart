@@ -99,36 +99,6 @@ void main() {
       await tester.runAsync(
         () => saveCapture(key, '${out.path}/store-${variant.$1}-fixture.png'),
       );
-      if (variant.$1 == 'normal' || variant.$1 == 'large') {
-        final sort = find.byKey(const ValueKey('store-sort'));
-        await tester.ensureVisible(sort);
-        await tester.pumpAndSettle();
-        expect(
-          find.text('Peso de menor a mayor').hitTestable(),
-          findsOneWidget,
-        );
-        await tester.tap(sort);
-        await tester.pumpAndSettle();
-        final ascending = find.widgetWithText(
-          CheckedPopupMenuItem<bool>,
-          'Menor a mayor peso',
-        );
-        expect(ascending.hitTestable(), findsOneWidget);
-        expect(
-          find
-              .widgetWithText(CheckedPopupMenuItem<bool>, 'Mayor a menor peso')
-              .hitTestable(),
-          findsOneWidget,
-        );
-        await tester.runAsync(
-          () => saveCapture(
-            key,
-            '${out.path}/store-sort-${variant.$1}-fixture.png',
-          ),
-        );
-        Navigator.of(tester.element(ascending)).pop();
-        await tester.pumpAndSettle();
-      }
       await tester.ensureVisible(find.byTooltip('Filtros'));
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Filtros').hitTestable());
@@ -294,14 +264,8 @@ Future<void> _captureAmazonStore(WidgetTester tester) async {
     }
 
     final affiliateNotice = find.textContaining('Como Afiliado de Amazon');
-    expect(affiliateNotice, findsOneWidget);
-    expect(
-      find.descendant(
-        of: find.byKey(const ValueKey('store-hero')),
-        matching: affiliateNotice,
-      ),
-      findsNothing,
-    );
+    expect(affiliateNotice, findsNothing);
+    expect(find.byTooltip('Ordenar por peso'), findsNothing);
     await capture('hero');
     final search = find.byKey(const ValueKey('store-search'));
     await tester.ensureVisible(search);
@@ -320,8 +284,7 @@ Future<void> _captureAmazonStore(WidgetTester tester) async {
     final detailAction = find.text('Ver producto en Amazon México');
     await tester.ensureVisible(detailAction);
     await tester.pumpAndSettle();
-    expect(affiliateNotice, findsNothing);
-    expect(find.text('Enlace de afiliado').hitTestable(), findsOneWidget);
+    expect(affiliateNotice.hitTestable(), findsOneWidget);
     await capture('detail');
     await tester.tap(detailAction.hitTestable());
     await tester.pumpAndSettle();

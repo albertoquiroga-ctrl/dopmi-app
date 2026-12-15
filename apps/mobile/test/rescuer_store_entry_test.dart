@@ -278,7 +278,7 @@ void main() {
         expect(tester.widget<Text>(selectedVariant).data, expectedVariant);
 
         final offer = find.text('Ver producto en Amazon México');
-        expect(find.text('Enlace de afiliado'), findsOneWidget);
+        expect(find.textContaining('Como Afiliado de Amazon'), findsOneWidget);
         expect(opened, isEmpty);
         expect(
           analytics.events,

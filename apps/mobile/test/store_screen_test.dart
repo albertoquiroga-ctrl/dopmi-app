@@ -267,18 +267,8 @@ void main() {
       );
       expect(find.text('Precio y pago en Amazon México'), findsNothing);
       final affiliateNotice = find.text(_affiliateDisclosure);
-      expect(affiliateNotice, findsOneWidget);
-      final hero = find.byKey(const ValueKey('store-hero'));
-      expect(
-        find.descendant(of: hero, matching: affiliateNotice),
-        findsNothing,
-      );
-      expect(
-        tester.getTopLeft(affiliateNotice).dy,
-        greaterThan(
-          tester.getBottomLeft(find.byKey(const ValueKey('store-search'))).dy,
-        ),
-      );
+      expect(affiliateNotice, findsNothing);
+      expect(find.textContaining('productos ·'), findsNothing);
       final cats = find.byKey(const ValueKey('store-species-cat'));
       await tester.ensureVisible(cats);
       await tester.tap(cats);
@@ -289,7 +279,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('store-kit-screen')), findsOneWidget);
       expect(find.text('Kit de adopción para gatos'), findsOneWidget);
-      expect(find.textContaining(_affiliateDisclosure), findsNothing);
+      expect(affiliateNotice, findsOneWidget);
       expect(opened, isEmpty);
       expect(
         find.byKey(const ValueKey('store-kit-amazon-kit-dog-leash')),
@@ -410,8 +400,7 @@ void main() {
       find.text('Vista previa TEST'),
       preview ? findsOneWidget : findsNothing,
     );
-    expect(find.text(_affiliateDisclosure), findsNothing);
-    expect(find.text(_affiliateLinkLabel), findsOneWidget);
+    expect(find.text(_affiliateDisclosure), findsOneWidget);
     final size = find.byKey(
       const ValueKey('store-variant-pedigree-mini-0-10000'),
     );
@@ -434,7 +423,7 @@ void main() {
     await tester.pumpAndSettle();
     final openAmazon = find.text('Ver producto en Amazon México');
     expect(openAmazon.hitTestable(), findsOneWidget);
-    expect(find.text(_affiliateLinkLabel).hitTestable(), findsOneWidget);
+    expect(find.text(_affiliateDisclosure).hitTestable(), findsOneWidget);
     await tester.tap(openAmazon);
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('store-product-detail')), findsOneWidget);
@@ -925,7 +914,7 @@ void main() {
     },
   );
   testWidgets(
-    'weight sort exposes both choices on a narrow screen with large text',
+    'products follow each heading on a narrow screen with large text',
     (tester) async {
       tester.view.devicePixelRatio = 1;
       tester.view.physicalSize = const Size(320, 640);
@@ -933,43 +922,30 @@ void main() {
       addTearDown(tester.view.resetPhysicalSize);
       await open(tester, StoreFake(), scale: 2);
 
-      final sort = find.byKey(const ValueKey('store-sort'));
-      await tester.ensureVisible(sort);
-      await tester.pumpAndSettle();
-      expect(find.text('Peso de menor a mayor').hitTestable(), findsOneWidget);
-      await tester.tap(sort);
-      await tester.pumpAndSettle();
-      final ascending = find.widgetWithText(
-        CheckedPopupMenuItem<bool>,
-        'Menor a mayor peso',
-      );
-      final descending = find.widgetWithText(
-        CheckedPopupMenuItem<bool>,
-        'Mayor a menor peso',
-      );
-      expect(ascending.hitTestable(), findsOneWidget);
-      expect(descending.hitTestable(), findsOneWidget);
-      expect(
-        tester.widget<CheckedPopupMenuItem<bool>>(ascending).checked,
-        true,
-      );
-      expect(
-        tester.widget<CheckedPopupMenuItem<bool>>(descending).checked,
-        false,
-      );
-      await tester.binding.handlePopRoute();
-      await tester.pumpAndSettle();
-      expect(find.text('Peso de menor a mayor'), findsOneWidget);
-      await tester.tap(sort);
-      await tester.pumpAndSettle();
-      await tester.tap(descending);
-      await tester.pumpAndSettle();
-      expect(find.text('Peso de mayor a menor').hitTestable(), findsOneWidget);
+      for (final (species, id) in [('perros', 'b'), ('gatos', 'c')]) {
+        if (species == 'gatos') {
+          final cats = find.byKey(const ValueKey('store-species-cat'));
+          await tester.ensureVisible(cats);
+          await tester.pumpAndSettle();
+          await tester.tap(cats);
+          await tester.pumpAndSettle();
+        }
+        final heading = find.text('Alimento para $species');
+        await tester.ensureVisible(heading);
+        await tester.pumpAndSettle();
+        final firstCard = find.byKey(ValueKey('store-family-$id'));
+        expect(
+          tester.getTopLeft(firstCard).dy - tester.getBottomLeft(heading).dy,
+          closeTo(12, 0.1),
+        );
+        expect(find.byTooltip('Ordenar por peso'), findsNothing);
+        expect(find.textContaining(RegExp(r'^\d+ productos?\b')), findsNothing);
+      }
       expect(tester.takeException(), isNull);
     },
   );
   testWidgets(
-    'brand filters and sort survive external merchant return without claiming a purchase',
+    'brand filters survive external merchant return without claiming a purchase',
     (tester) async {
       final repo = StoreFake();
       final opened = <Uri>[];
@@ -987,20 +963,6 @@ void main() {
       expect(
         tester.getTopLeft(lighter).dx,
         lessThan(tester.getTopLeft(heavier).dx),
-      );
-      final sort = find.byKey(const ValueKey('store-sort'));
-      await tester.ensureVisible(sort);
-      await tester.pumpAndSettle();
-      await tester.tap(sort);
-      await tester.pumpAndSettle();
-      await tester.tap(
-        find.widgetWithText(CheckedPopupMenuItem<bool>, 'Mayor a menor peso'),
-      );
-      await tester.pumpAndSettle();
-      await revealStoreProduct(tester, heavier);
-      expect(
-        tester.getTopLeft(heavier).dx,
-        lessThan(tester.getTopLeft(lighter).dx),
       );
       final filters = find.byTooltip('Filtros');
       await tester.ensureVisible(filters);
@@ -1026,7 +988,6 @@ void main() {
       await tester.tap(find.byTooltip('Cerrar opciones'));
       await tester.pumpAndSettle();
       expect(find.byTooltip('Filtros activos'), findsOneWidget);
-      expect(find.text('Peso de mayor a menor'), findsOneWidget);
       expect(position.pixels, beforeOpening);
       expect(find.textContaining('Compra confirmada'), findsNothing);
       expect(find.textContaining('5%'), findsNothing);
