@@ -1,3 +1,15 @@
+## 14 de diciembre de 2026 — Introducción de los kits de adopción
+
+El titular sustituye el texto debajo del título fijo de los kits de perros y gatos. Cada frase empieza en una línea nueva.
+
+> Cada artículo se compra por separado.
+>
+> Como afiliado de Amazon, DopMi recibe comisiones por compras elegibles.
+>
+> Mismas que ayudan al mantenimiento de la app y promoción de las mascotas en busca de un hogar.
+
+Se conserva el tamaño de la introducción. El aviso de la ficha de producto permanece en 10. La aceptación de la redacción por Amazon sigue pendiente.
+
 ## 14 de diciembre de 2026 — Agradecimiento y uso de las comisiones
 
 El titular sustituye el pie anterior del detalle de producto en ambos perfiles. El agradecimiento queda en negritas debajo del botón y las dos oraciones restantes forman un solo párrafo en peso regular. A petición del titular, el párrafo se muestra en tamaño 10 y el agradecimiento en 13.

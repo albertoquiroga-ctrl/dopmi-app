@@ -18,6 +18,10 @@ import 'store_review_amazon_listings.dart';
 
 const _storeBorder = Color(0xffeaded3);
 const _amazonAffiliateLinkLabel = 'Enlace de afiliado';
+const _amazonCommission =
+    'Como afiliado de Amazon, DopMi recibe comisiones por compras elegibles.';
+const _amazonCommissionUse =
+    'Mismas que ayudan al mantenimiento de la app y promoción de las mascotas en busca de un hogar.';
 
 /// Gate for every navigation entry/banner. This does not authorize the route:
 /// StoreScreen and the link RPC independently enforce current availability.
@@ -1294,7 +1298,7 @@ class _StoreKitScreenState extends State<_StoreKitScreen> {
                           children: [
                             const Text(
                               'Cada artículo se compra por separado.\n'
-                              'Tus compras ayudan a que las mascotas en DopMi lleguen a más personas.',
+                              '$_amazonCommission\n$_amazonCommissionUse',
                               style: TextStyle(
                                 fontSize: 14,
                                 height: 1.42,
@@ -1892,8 +1896,7 @@ class _StoreProductDetailState extends State<_StoreProductDetail> {
                         ),
                       ),
                       const Text(
-                        'Como afiliado de Amazon, DopMi recibe comisiones por compras elegibles. '
-                        'Mismas que ayudan al mantenimiento de la app y promoción de las mascotas en busca de un hogar.',
+                        '$_amazonCommission $_amazonCommissionUse',
                         textAlign: TextAlign.center,
                         style: TextStyle(
                           fontFamily: DopmiTokens.bodyFont,

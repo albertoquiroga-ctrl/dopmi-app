@@ -20,6 +20,11 @@ const _affiliateLinkLabel = 'Enlace de afiliado';
 const _affiliateDisclosure =
     'Como Afiliado de Amazon, percibo dinero con las compras elegibles.';
 
+const _kitIntroduction =
+    'Cada artículo se compra por separado.\n'
+    'Como afiliado de Amazon, DopMi recibe comisiones por compras elegibles.\n'
+    'Mismas que ayudan al mantenimiento de la app y promoción de las mascotas en busca de un hogar.';
+
 const storeFixtureProducts = [
   StoreProduct(
     id: 'a',
@@ -268,6 +273,7 @@ void main() {
       await tester.tap(entry);
       await tester.pumpAndSettle();
       final title = find.text('Kit de adopción para perros');
+      expect(find.text(_kitIntroduction), findsOneWidget);
       expect(tester.widget<Text>(title).style?.fontFamily, 'Inter');
       final position = tester.getTopLeft(title);
       for (final label in [
@@ -408,13 +414,7 @@ void main() {
       expect(find.byKey(const ValueKey('store-kit-screen')), findsOneWidget);
       expect(find.text('Kit de adopción para gatos'), findsOneWidget);
       expect(affiliateNotice, findsNothing);
-      expect(
-        find.text(
-          'Cada artículo se compra por separado.\n'
-          'Tus compras ayudan a que las mascotas en DopMi lleguen a más personas.',
-        ),
-        findsOneWidget,
-      );
+      expect(find.text(_kitIntroduction), findsOneWidget);
       expect(opened, isEmpty);
       expect(
         find.byKey(const ValueKey('store-kit-amazon-kit-dog-leash')),

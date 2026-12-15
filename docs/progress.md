@@ -1,3 +1,7 @@
+## 14/dic/2026 CDMX — Aviso en los kits de perros y gatos
+
+Seguimiento de [#36](https://github.com/albertoquiroga-ctrl/dopmi-operaciones/issues/36) sobre 3aba9700, referencia del lote db5654c67ea85d35229019f0cf581b968196e790. La introducción de ambos kits comparte el texto del aviso con el detalle y respeta los saltos de línea solicitados. Las pruebas comprueban el texto literal para cada especie. Con texto al 200 % la captura debe desplazarse hasta la primera acción si la introducción ocupa la vista. Se conserva el título fijo. Pendientes la prueba en dispositivo y la validación comercial.
+
 ## 14/dic/2026 CDMX — Agradecimiento en el detalle de Tienda
 
 Seguimiento de [#46](https://github.com/albertoquiroga-ctrl/dopmi-operaciones/issues/46) sobre fa0c6c5a, referencia del lote db5654c67ea85d35229019f0cf581b968196e790. Se conserva literalmente la redacción del titular sobre mantenimiento de la app y promoción de mascotas. Revisión independiente del cambio compartido, capturas de producto de perros y gatos y comprobación del pie al 200 %. Sin cambio en la salida directa ni en el kit. La ficha conserva el estado de integración. Quedan pendientes la validación en el dispositivo y la confirmación comercial de Amazon.

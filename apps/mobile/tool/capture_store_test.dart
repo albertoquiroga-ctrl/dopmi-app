@@ -379,10 +379,32 @@ Future<void> _captureAmazonStore(WidgetTester tester) async {
     await tester.pumpAndSettle();
     final title = find.text('Kit de adopción para perros');
     final before = tester.getTopLeft(title);
-    expect(find.text('Comprar ahora'), findsWidgets);
+    expect(
+      find.textContaining('Cada artículo se compra por separado.'),
+      findsOneWidget,
+    );
     await capture('kit');
-    await tester.drag(find.byType(ListView), const Offset(0, -450));
-    await tester.pumpAndSettle();
+    if (name == 'large') {
+      // At 200% the introduction can fill the first viewport.
+      final firstAction = find.byKey(
+        const ValueKey('store-kit-amazon-kit-dog-collar'),
+      );
+      await tester.scrollUntilVisible(
+        firstAction,
+        180,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await Scrollable.ensureVisible(
+        tester.element(firstAction),
+        alignment: .65,
+      );
+      await tester.pumpAndSettle();
+      expect(firstAction.hitTestable(), findsOneWidget);
+    } else {
+      await tester.drag(find.byType(ListView), const Offset(0, -450));
+      await tester.pumpAndSettle();
+    }
+    expect(find.text('Comprar ahora'), findsWidgets);
     expect(tester.getTopLeft(title), before);
     await capture('kit-scroll');
     // At 200% text the last card must be laid out before the final
