@@ -199,36 +199,8 @@ void main() {
       await tester.pumpAndSettle();
       final row = find.byType(AuthConsentRow);
       final analytics = find.byKey(const ValueKey('access-usage-analytics'));
-      final analyticsBox = find.descendant(
-        of: analytics,
-        matching: find.byType(Checkbox),
-      );
-      final termsBox = find.descendant(
-        of: row,
-        matching: find.byType(Checkbox),
-      );
-      final analyticsTitle = find.text(AuthMeasurementChoice.analyticsTitle);
-      final termsLabel = find
-          .descendant(of: row, matching: find.byType(Text))
-          .first;
-      expect(
-        tester.getTopLeft(termsBox).dx,
-        tester.getTopLeft(analyticsBox).dx,
-      );
-      expect(
-        tester.getTopLeft(termsLabel).dx,
-        tester.getTopLeft(analyticsTitle).dx,
-      );
-      expect(
-        (tester.getTopLeft(analyticsBox).dy -
-                tester.getTopLeft(analyticsTitle).dy)
-            .abs(),
-        lessThanOrEqualTo(3),
-      );
-      expect(tester.getSize(analytics).height, greaterThanOrEqualTo(48));
-      await tester.ensureVisible(analytics);
-      await tester.tap(analytics);
-      await tester.pumpAndSettle();
+      expect(analytics, findsNothing);
+      expect(find.text('Aceptar todo'), findsNothing);
       await tester.ensureVisible(row);
       expect(tester.getSize(row).height, greaterThanOrEqualTo(48));
       await tester.tapAt(tester.getRect(row).topLeft + const Offset(2, 3));
@@ -249,7 +221,7 @@ void main() {
             .text,
         'ana@example.test',
       );
-      expect(tester.widget<Checkbox>(analyticsBox).value, isTrue);
+      expect(analytics, findsNothing);
       await tester.ensureVisible(row);
       await tester.tapAt(tester.getRect(row).topLeft + const Offset(2, 3));
       await tester.pumpAndSettle();
@@ -319,6 +291,7 @@ void main() {
       await tap(tester, 'Continuar');
       await tap(tester, 'Continuar');
       await tap(tester, 'Empezar');
+      await tap(tester, 'Continuar sin medición');
       await tap(tester, 'Crea una cuenta');
       await tester.enterText(find.byType(TextFormField).at(0), 'Ana');
       await tester.enterText(

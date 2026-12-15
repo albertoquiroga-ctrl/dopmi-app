@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:dopmi_mobile/app.dart';
+import 'package:dopmi_mobile/core/design_tokens.dart';
 import 'package:dopmi_mobile/features/adoption/community_repository.dart';
 import 'package:dopmi_mobile/features/adoption/discovery_card_motion.dart';
 import 'package:dopmi_mobile/features/identity/identity_controller.dart';
@@ -170,6 +171,45 @@ void main() {
   }
 
   testWidgets(
+    'swipe swaps orange between paw and either side and resets on cancel',
+    (tester) async {
+      await open(tester);
+      AnimatedContainer button(String tooltip) =>
+          tester.widget<AnimatedContainer>(
+            find
+                .ancestor(
+                  of: find.byTooltip(tooltip).hitTestable(),
+                  matching: find.byType(AnimatedContainer),
+                )
+                .first,
+          );
+      Color? fill(String tooltip) =>
+          (button(tooltip).decoration as BoxDecoration).color;
+      const paw = 'Ver detalle de la mascota';
+      expect(fill(paw), DopmiTokens.orange);
+      for (final direction in [-1.0, 1.0]) {
+        final drag = await tester.startGesture(
+          tester.getCenter(find.text('Luna')),
+        );
+        await drag.moveBy(Offset(48 * direction, 0));
+        await tester.pump();
+        expect(fill(paw), Colors.white);
+        expect(button(paw).constraints!.maxWidth, closeTo(61, .1));
+        expect(fill(direction > 0 ? 'Me gusta' : 'Pasar'), DopmiTokens.orange);
+        expect(fill(direction < 0 ? 'Me gusta' : 'Pasar'), Colors.white);
+        await drag.moveBy(Offset(48 * direction, 0));
+        await tester.pump();
+        expect(button(paw).constraints!.maxWidth, 58);
+        await drag.cancel();
+        await tester.pumpAndSettle();
+        expect(fill(paw), DopmiTokens.orange);
+        expect(fill('Pasar'), Colors.white);
+        expect(fill('Me gusta'), Colors.white);
+      }
+    },
+  );
+
+  testWidgets(
     'guest save requests login without advancing or writing favorite',
     (tester) async {
       final repo = GuestCommunity();
@@ -258,7 +298,13 @@ void main() {
     'guest contact opens login before confirmation and preserves card',
     (tester) async {
       await open(tester, repository: GuestCommunity(), guest: true);
-      await tester.tap(find.byTooltip('Contactar').hitTestable());
+      await tester.tap(
+        find.byTooltip('Ver detalle de la mascota').hitTestable(),
+      );
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Quiero saber más'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Quiero saber más').hitTestable());
       await tester.pumpAndSettle();
       expect(find.text('Inicia sesión'), findsWidgets);
       expect(find.text('Sí, contactar rescatista'), findsNothing);

@@ -18,7 +18,8 @@ import '../../core/donor_notification_button.dart';
 import '../../core/ui.dart';
 import '../../core/design_tokens.dart';
 import '../../core/donor_canvas.dart';
-import 'adopt_start_dialog.dart';
+import 'discovery_controls.dart';
+import 'swipe_tutorial_store.dart';
 import 'community_repository.dart';
 import 'community_ui.dart';
 import '../rescue/rescue_repository.dart';
@@ -556,7 +557,6 @@ class _DiscoveryScreenState extends ConsumerState<DiscoveryScreen> {
         },
         pass: () => advance(save: false),
         like: () => advance(save: true),
-        contact: () => contact(item),
         open: () async {
           await context.push(
             '/adoptions/${item.id}',
@@ -589,32 +589,6 @@ class _DiscoveryScreenState extends ConsumerState<DiscoveryScreen> {
       pass: () => advance(save: false),
       open: () => context.push('/rescue-cases/${opportunity.id}'),
     );
-  }
-
-  Future<void> contact(Adoption card) async {
-    if (acting) return;
-    if (ref.read(communityRepositoryProvider).userId == null) {
-      await context.push('/login');
-      return;
-    }
-    final confirm = await confirmAdoptionContact(
-      context,
-      petName: card.name,
-      rescuerName: card.text('publisher_name'),
-    );
-    if (confirm != true || !mounted) return;
-    setState(() => acting = true);
-    try {
-      final thread = await ref
-          .read(communityRepositoryProvider)
-          .startThread(card.id);
-      await ref.read(measurementControllerProvider)?.event('contact_started');
-      if (mounted) context.push('/messages/$thread');
-    } catch (cause) {
-      if (mounted) setState(() => error = communityError(cause));
-    } finally {
-      if (mounted) setState(() => acting = false);
-    }
   }
 
   Future<void> refreshCard(String id) async {
@@ -661,6 +635,7 @@ class _DiscoveryScreenState extends ConsumerState<DiscoveryScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final practiceSeen = ref.watch(swipeTutorialStoreProvider)?.seen == true;
     final items = deck;
     final locating = nearby != null && (!nearby!.ready || nearby!.busy);
     final current =
@@ -897,7 +872,11 @@ class _DiscoveryScreenState extends ConsumerState<DiscoveryScreen> {
                             child: DiscoveryStack(
                               key: deckKey,
                               hintRevision: hintRevision,
-                              hintEnabled: !acting && !dragging && exiting == 0,
+                              hintEnabled:
+                                  !acting &&
+                                  !dragging &&
+                                  exiting == 0 &&
+                                  practiceSeen,
                               currentIdentity: cardIdentity(current),
                               nextIdentity: next == null
                                   ? null
@@ -1382,7 +1361,6 @@ class _SwipeCard extends StatelessWidget {
     required this.onEnd,
     required this.pass,
     required this.like,
-    required this.contact,
     required this.open,
   });
   final Adoption post;
@@ -1395,7 +1373,7 @@ class _SwipeCard extends StatelessWidget {
   final VoidCallback? onDisplayed;
   final bool busy;
   final ValueChanged<double> onDragDelta;
-  final VoidCallback onStart, onCancel, onEnd, pass, like, contact, open;
+  final VoidCallback onStart, onCancel, onEnd, pass, like, open;
   @override
   Widget build(BuildContext context) => DiscoveryDragSurface(
     dragStartBehavior: DragStartBehavior.down,
@@ -1574,31 +1552,12 @@ class _SwipeCard extends StatelessWidget {
                 ),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 16, 16, 20),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      DiscoveryControl(
-                        label: 'Pasar',
-                        icon: Icons.close,
-                        hot: dragX < -12 || exiting < 0,
-                        pass: true,
-                        onPressed: busy ? null : pass,
-                      ),
-                      const SizedBox(width: 18),
-                      DiscoveryControl(
-                        label: 'Contactar',
-                        icon: Icons.chat_bubble_outline,
-                        message: true,
-                        onPressed: busy ? null : contact,
-                      ),
-                      const SizedBox(width: 18),
-                      DiscoveryControl(
-                        label: 'Me gusta',
-                        icon: Icons.favorite_border,
-                        hot: dragX > 12 || exiting > 0,
-                        onPressed: busy ? null : like,
-                      ),
-                    ],
+                  child: DiscoveryControls(
+                    dragX: dragX,
+                    exiting: exiting,
+                    onPass: busy ? null : pass,
+                    onLike: busy ? null : like,
+                    onDetail: busy ? null : open,
                   ),
                 ),
               ],
@@ -1608,80 +1567,6 @@ class _SwipeCard extends StatelessWidget {
       ),
     ),
   );
-}
-
-class DiscoveryControl extends StatelessWidget {
-  const DiscoveryControl({
-    super.key,
-    required this.label,
-    required this.icon,
-    required this.onPressed,
-    this.hot = false,
-    this.pass = false,
-    this.message = false,
-  });
-  final String label;
-  final IconData icon;
-  final VoidCallback? onPressed;
-  final bool hot, pass, message;
-  @override
-  Widget build(BuildContext context) {
-    final reduce = MediaQuery.disableAnimationsOf(context);
-    final fill = message ? DopmiTokens.orange : Colors.white;
-    final foreground = message
-        ? Colors.white
-        : hot
-        ? (pass ? ink : yellow)
-        : DopmiTokens.navigationInactive;
-    return AnimatedScale(
-      scale: hot ? 1.14 : 1,
-      duration: reduce ? Duration.zero : const Duration(milliseconds: 180),
-      curve: const Cubic(.22, 1, .36, 1),
-      child: AnimatedContainer(
-        width: message ? 64 : 58,
-        height: message ? 64 : 58,
-        duration: reduce ? Duration.zero : const Duration(milliseconds: 180),
-        curve: Curves.ease,
-        decoration: BoxDecoration(
-          color: fill,
-          shape: BoxShape.circle,
-          border: Border.all(
-            width: hot && !message ? 2 : 1,
-            color: message
-                ? Colors.transparent
-                : hot
-                ? (pass ? ink : yellow)
-                : DopmiTokens.line,
-          ),
-          boxShadow: message
-              ? const [
-                  BoxShadow(
-                    color: Color(0x47eb6425),
-                    offset: Offset(0, 8),
-                    blurRadius: 20,
-                  ),
-                ]
-              : null,
-        ),
-        child: IconButton(
-          tooltip: label,
-          onPressed: onPressed,
-          icon: SvgPicture.asset(
-            !message && !pass && hot
-                ? 'assets/navigation/nav-heart-solid.svg'
-                : 'assets/profile/${message
-                      ? 'discovery-message.svg'
-                      : pass
-                      ? 'icon-x-muted.svg'
-                      : 'icon-heart.svg'}',
-            width: message ? 24 : 26,
-            height: message ? 24 : 26,
-            colorFilter: ColorFilter.mode(foreground, BlendMode.srcIn),
-          ),
-        ),
-      ),
-    );
-  }
 }
 
 class _NearbyLocationRequired extends StatelessWidget {

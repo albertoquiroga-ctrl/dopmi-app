@@ -217,22 +217,15 @@ class AuthMeasurementChoice extends StatelessWidget {
     super.key,
     required this.value,
     required this.onChanged,
-    this.includesMeta = false,
   });
 
   final bool value;
   final ValueChanged<bool>? onChanged;
-  final bool includesMeta;
 
   static const analyticsTitle = 'Permitir analítica de uso (opcional)';
   static const analyticsDescription =
       'Google Analytics recibe eventos de uso para mejorar la app. '
       'Cambia tu elección en Cuenta y privacidad.';
-  static const combinedTitle = 'Permitir medición de uso y anuncios (opcional)';
-  static const combinedDescription =
-      'Google Analytics recibe eventos de uso. Compartimos instalaciones y '
-      'aperturas con Meta, el ID publicitario permitido y las versiones de la '
-      'app y del sistema para medir campañas. Cambia tu elección en Cuenta y privacidad.';
   static const titleStyle = TextStyle(
     fontSize: 14,
     fontWeight: FontWeight.w600,
@@ -246,10 +239,8 @@ class AuthMeasurementChoice extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final title = includesMeta ? combinedTitle : analyticsTitle;
-    final description = includesMeta
-        ? combinedDescription
-        : analyticsDescription;
+    const title = analyticsTitle;
+    const description = analyticsDescription;
     return _AuthCheckboxRow(
       label: title,
       hint: description,

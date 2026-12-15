@@ -26,7 +26,7 @@ void main() {
         );
       await tester.runAsync(loader.load);
     }
-    final output = Directory('../../.tools/swipe-tutorial-20261124/captures');
+    final output = Directory('../../.tools/practica-20261215');
     await tester.runAsync(() => output.create(recursive: true));
     for (final variant in [
       ('normal', 377.0, 852.0, 1.0),
@@ -64,19 +64,28 @@ void main() {
           );
         }
       });
+      await tester.pump(const Duration(seconds: 3));
+      await tester.runAsync(
+        () => precacheImage(
+          const AssetImage('assets/onboarding/luna-card.png'),
+          context,
+        ),
+      );
       await tester.pumpAndSettle();
       for (final step in [
-        ('right', 'Probar guardar'),
-        ('left', 'Probar pasar'),
-        ('done', 'Empezar a descubrir'),
+        ('rocky', find.byTooltip('Guardar')),
+        ('luna', find.byTooltip('Descartar')),
+        ('huella', find.byTooltip('Ver perfil de la mascota')),
+        ('detalle', find.text('Finalizar')),
       ]) {
+        await tester.pump(const Duration(milliseconds: 1200));
         await tester.runAsync(
           () => saveCapture(
             key,
             '${output.path}/${variant.$1}-${step.$1}-top.png',
           ),
         );
-        final action = find.text(step.$2);
+        final action = step.$2;
         await tester.ensureVisible(action);
         await tester.pumpAndSettle();
         expect(action.hitTestable(), findsOneWidget);

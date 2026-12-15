@@ -2,195 +2,112 @@ import 'package:dopmi_mobile/features/adoption/swipe_tutorial.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-Future<void> showTutorial(
-  WidgetTester tester, {
-  required VoidCallback onDone,
-  bool reducedMotion = true,
-  double textScale = 1,
-  Size size = const Size(377, 852),
-}) async {
-  await tester.binding.setSurfaceSize(size);
-  addTearDown(() => tester.binding.setSurfaceSize(null));
-  await tester.pumpWidget(
-    MaterialApp(
-      builder: (context, child) => MediaQuery(
-        data: MediaQuery.of(context).copyWith(
-          disableAnimations: reducedMotion,
-          textScaler: TextScaler.linear(textScale),
-        ),
-        child: child!,
-      ),
-      home: SwipeTutorial(onDone: onDone),
-    ),
-  );
-}
-
 void main() {
-  testWidgets('buttons teach save then pass before finishing once', (
+  int closes = 0;
+  final card = find.byKey(const ValueKey('swipe-tutorial-card'));
+  Future<void> start(
+    WidgetTester tester, {
+    bool large = false,
+    bool reduced = false,
+  }) async {
+    closes = 0;
+    tester.view.physicalSize = large
+        ? const Size(320, 640)
+        : const Size(377, 852);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: MediaQuery(
+          data: MediaQueryData(
+            disableAnimations: reduced,
+            textScaler: TextScaler.linear(large ? 2 : 1),
+          ),
+          child: SwipeTutorial(onDone: () => closes++),
+        ),
+      ),
+    );
+    expect(find.text('¡Bienvenido a la manada!'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 3));
+    expect(find.text('Paso 1 de 2'), findsOneWidget);
+    expect(find.text('Rocky'), findsOneWidget);
+  }
+
+  Future<void> tap(WidgetTester t, Finder target) async {
+    await t.ensureVisible(target);
+    await t.pump();
+    await t.tap(target);
+    await t.pump(const Duration(milliseconds: 350));
+    await t.pump();
+  }
+
+  testWidgets('short swipe stays, two swipes then photo, back to Rocky', (
     tester,
   ) async {
-    var completed = 0;
-    await showTutorial(tester, onDone: () => completed++);
-    expect(find.text('Desliza a la derecha'), findsOneWidget);
-    expect(find.textContaining('Mis matches'), findsOneWidget);
-    expect(find.byIcon(Icons.favorite_rounded), findsWidgets);
-    expect(completed, 0);
-
-    await tester.tap(find.text('Probar guardar'));
+    await start(tester);
+    final hand = find.byKey(const ValueKey('swipe-tutorial-hand'));
+    final x = tester.getCenter(hand).dx;
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(tester.getCenter(hand).dx, isNot(x));
+    await tester.drag(card, const Offset(65, 0));
     await tester.pump();
-    expect(find.text('Desliza a la izquierda'), findsOneWidget);
-    expect(find.byIcon(Icons.close_rounded), findsWidgets);
-    expect(find.textContaining('otra mascota'), findsOneWidget);
-    expect(completed, 0);
-
-    await tester.tap(find.text('Probar pasar'));
-    await tester.pump();
-    expect(find.text('Empezar a descubrir'), findsOneWidget);
-    expect(completed, 0);
-    await tester.tap(find.text('Empezar a descubrir'));
-    await tester.tap(find.text('Empezar a descubrir'));
-    expect(completed, 1);
+    expect(find.text('Rocky'), findsOneWidget);
+    for (final dx in [120.0, -120.0]) {
+      final gesture = await tester.startGesture(tester.getCenter(card));
+      await gesture.moveBy(Offset(dx.sign * 20, 0));
+      await gesture.moveBy(Offset(dx.sign * 100, 0));
+      await gesture.up();
+      await tester.pump(const Duration(milliseconds: 350));
+      expect(find.text('Luna'), findsOneWidget);
+    }
+    expect(find.text('Paso 2 de 2'), findsOneWidget);
+    await tap(tester, find.text('Luna'));
+    expect(find.text('Detalle de práctica'), findsOneWidget);
+    await tap(tester, find.byTooltip('Regresar al paso anterior'));
+    expect(find.text('Rocky'), findsOneWidget);
+    expect(closes, 0);
   });
 
-  testWidgets('practice accepts only the taught swipe direction', (
-    tester,
-  ) async {
-    var completed = 0;
-    await showTutorial(tester, onDone: () => completed++);
-    final card = find.byKey(const ValueKey('swipe-tutorial-card'));
-    await tester.drag(card, const Offset(-150, 0));
-    await tester.pump();
-    expect(find.text('Desliza a la derecha'), findsOneWidget);
-    await tester.drag(card, const Offset(150, 0));
-    await tester.pump();
-    expect(find.text('Desliza a la izquierda'), findsOneWidget);
-    await tester.drag(card, const Offset(150, 0));
-    await tester.pump();
-    expect(find.text('Desliza a la izquierda'), findsOneWidget);
-    await tester.drag(card, const Offset(-150, 0));
-    await tester.pump();
-    expect(find.text('Empezar a descubrir'), findsOneWidget);
-    expect(completed, 0);
-  });
-
-  for (final step in [0, 1, 2]) {
-    testWidgets('skip is available and closes once at step $step', (
+  for (final large in [false, true]) {
+    testWidgets('buttons and paw open practice detail once. Large $large', (
       tester,
     ) async {
-      var completed = 0;
-      await showTutorial(tester, onDone: () => completed++);
-      if (step > 0) {
-        await tester.tap(find.text('Probar guardar'));
-        await tester.pump();
-      }
-      if (step > 1) {
-        await tester.tap(find.text('Probar pasar'));
-        await tester.pump();
-      }
-      await tester.tap(find.text('Omitir'));
-      await tester.tap(find.text('Omitir'));
-      await tester.pump(const Duration(minutes: 1));
-      expect(completed, 1);
+      await start(tester, large: large, reduced: true);
+      final hand = find.byKey(const ValueKey('swipe-tutorial-hand'));
+      final x = tester.getCenter(hand);
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(tester.getCenter(hand), x);
+      await tap(tester, find.byTooltip('Descartar'));
+      expect(find.text('Luna'), findsOneWidget);
+      await tap(tester, find.byTooltip('Guardar'));
+      expect(
+        find.text('Toca la foto o el botón de la huellita'),
+        findsOneWidget,
+      );
+      await tap(tester, find.byTooltip('Ver perfil de la mascota'));
+      expect(find.text('¡Estás listo!'), findsOneWidget);
+      await tap(tester, find.text('Finalizar'));
+      await tester.binding.handlePopRoute();
+      expect(closes, 1);
+      expect(tester.takeException(), isNull);
     });
   }
 
-  testWidgets('hand moves directionally without advancing on a timer', (
-    tester,
-  ) async {
-    var completed = 0;
-    await showTutorial(tester, onDone: () => completed++, reducedMotion: false);
-    final hand = find.byKey(const ValueKey('swipe-tutorial-hand'));
-    final rightStart = tester.getCenter(hand).dx;
-    await tester.pump(const Duration(milliseconds: 500));
-    expect(tester.getCenter(hand).dx, greaterThan(rightStart));
-    await tester.tap(find.text('Probar guardar'));
-    await tester.pump();
-    final leftStart = tester.getCenter(hand).dx;
-    await tester.pump(const Duration(milliseconds: 500));
-    expect(tester.getCenter(hand).dx, lessThan(leftStart));
-    await tester.pump(const Duration(minutes: 1));
-    expect(find.text('Desliza a la izquierda'), findsOneWidget);
-    expect(completed, 0);
-    await tester.pumpWidget(const SizedBox());
-    expect(tester.binding.transientCallbackCount, 0);
+  testWidgets('pulling instructions down closes once', (tester) async {
+    await start(tester);
+    await tester.drag(find.text('Paso 1 de 2'), const Offset(0, 100));
+    expect(closes, 1);
   });
 
-  testWidgets('reduced motion leaves a static accessible gesture cue', (
-    tester,
-  ) async {
-    await showTutorial(tester, onDone: () {});
-    final semantics = tester.ensureSemantics();
-    try {
-      final hand = find.byKey(const ValueKey('swipe-tutorial-hand'));
-      final start = tester.getCenter(hand);
-      await tester.pump(const Duration(seconds: 5));
-      expect(tester.getCenter(hand), start);
-      expect(tester.binding.transientCallbackCount, 0);
-      expect(
-        find.bySemanticsLabel(
-          'Tarjeta de práctica. Desliza a la derecha para guardar.',
-        ),
-        findsOneWidget,
-      );
-    } finally {
-      semantics.dispose();
-    }
-  });
-
-  testWidgets('system back skips the tutorial exactly once', (tester) async {
-    var completed = 0;
-    await showTutorial(tester, onDone: () => completed++);
-    await tester.binding.handlePopRoute();
-    await tester.pump();
-    await tester.binding.handlePopRoute();
-    await tester.pump();
-    expect(completed, 1);
-    expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('motion preference changes stop and resume the current cue', (
-    tester,
-  ) async {
-    var completed = 0;
-    await showTutorial(tester, onDone: () => completed++, reducedMotion: false);
-    await tester.pump(const Duration(milliseconds: 400));
-    await showTutorial(tester, onDone: () => completed++);
-    final hand = find.byKey(const ValueKey('swipe-tutorial-hand'));
-    final still = tester.getCenter(hand);
-    await tester.pump(const Duration(seconds: 3));
-    expect(tester.getCenter(hand), still);
-    expect(tester.binding.transientCallbackCount, 0);
-    await showTutorial(tester, onDone: () => completed++, reducedMotion: false);
-    final restart = tester.getCenter(hand);
-    await tester.pump(const Duration(milliseconds: 400));
-    expect(tester.getCenter(hand), isNot(restart));
-    expect(find.text('Desliza a la derecha'), findsOneWidget);
-    expect(completed, 0);
-    await tester.pumpWidget(const SizedBox());
-    expect(tester.binding.transientCallbackCount, 0);
-  });
-
-  testWidgets('320px with 200% text keeps all controls reachable', (
-    tester,
-  ) async {
-    var completed = 0;
-    await showTutorial(
-      tester,
-      onDone: () => completed++,
-      textScale: 2,
-      size: const Size(320, 640),
+  testWidgets('system back during welcome cancels all timers', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(home: SwipeTutorial(onDone: () => closes++)),
     );
-    for (final label in [
-      'Probar guardar',
-      'Probar pasar',
-      'Empezar a descubrir',
-    ]) {
-      expect(find.text('Omitir').hitTestable(), findsOneWidget);
-      await tester.ensureVisible(find.text(label));
-      await tester.tap(find.text(label));
-      await tester.pump();
-      expect(tester.takeException(), isNull);
-    }
-    expect(completed, 1);
+    final before = closes;
+    await tester.binding.handlePopRoute();
+    await tester.pump(const Duration(seconds: 4));
+    expect(closes, before + 1);
+    expect(find.text('Rocky'), findsNothing);
   });
 }

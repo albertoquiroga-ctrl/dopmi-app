@@ -6,7 +6,6 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:dopmi_mobile/core/meta_lifecycle_measurement.dart';
 import 'package:dopmi_mobile/core/ui.dart';
 import 'package:dopmi_mobile/features/identity/onboarding_screen.dart';
 import 'package:dopmi_mobile/features/identity/onboarding_art.dart';
@@ -28,17 +27,6 @@ import '../test/payments_test.dart' show FakePayments;
 import '../test/guardian_test.dart' show FakeGuardian, activePlan;
 
 import 'design_gallery.dart';
-
-class _WelcomeMetaNative implements MetaLifecycleNative {
-  @override
-  bool get available => true;
-
-  @override
-  void cancel() {}
-
-  @override
-  Future<MetaLifecycleContext?> readContext() async => null;
-}
 
 void main() {
   testWidgets('capture actual Flutter components for visual review', (
@@ -162,26 +150,13 @@ void main() {
     }
     tester.view.physicalSize = const Size(377, 852);
     final welcomeKey = GlobalKey();
-    // ignore: invalid_use_of_visible_for_testing_member
-    SharedPreferences.setMockInitialValues({});
-    final welcomeMeta = MetaLifecycleController(
-      await SharedPreferences.getInstance(),
-      'welcome.visual.fixture',
-      configured: true,
-      appId: '1156849688851390',
-      clientToken: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
-      readGate: () async => false,
-      native: _WelcomeMetaNative(),
-    );
-    addTearDown(welcomeMeta.dispose);
-    await welcomeMeta.initialize();
     await tester.pumpWidget(
       RepaintBoundary(
         key: welcomeKey,
         child: MaterialApp(
           debugShowCheckedModeBanner: false,
           theme: dopmiTheme(),
-          home: WelcomeScreen(metaLifecycle: welcomeMeta),
+          home: const WelcomeScreen(),
         ),
       ),
     );
@@ -217,7 +192,7 @@ void main() {
     await tester.pump(const Duration(seconds: 2));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
-    // Reserve space for the optional measurement choice and the primary action.
+    // Measurement now lives on the last onboarding slide.
     final summaryRect = tester.getRect(
       find.byKey(const ValueKey('welcome-summary-region')),
     );
@@ -227,9 +202,7 @@ void main() {
         matching: find.byType(FilledButton),
       ),
     );
-    final measurementRect = tester.getRect(
-      find.byKey(const ValueKey('welcome-measurement')),
-    );
+    expect(find.byKey(const ValueKey('welcome-measurement')), findsNothing);
     final footnoteRect = tester.getRect(
       find.text(
         'Puedes cambiar tu selección en cualquier momento desde la configuración de tu perfil.',
@@ -241,9 +214,7 @@ void main() {
       summaryRect.top,
       greaterThanOrEqualTo(tester.getRect(adoptOrb).bottom),
     );
-    expect(summaryRect.bottom, lessThanOrEqualTo(measurementRect.top));
-    expectInside(measurementRect, viewport());
-    expect(measurementRect.bottom, lessThanOrEqualTo(continueRect.top));
+    expect(summaryRect.bottom, lessThanOrEqualTo(continueRect.top));
     expect(continueRect.height, greaterThanOrEqualTo(52));
     expectInside(continueRect, viewport());
     expect(continueRect.bottom, lessThanOrEqualTo(footnoteRect.top));

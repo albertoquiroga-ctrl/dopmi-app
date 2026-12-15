@@ -13,6 +13,7 @@ import 'package:dopmi_mobile/features/adoption/community_repository.dart';
 import 'package:dopmi_mobile/features/adoption/community_ui.dart';
 import 'package:dopmi_mobile/features/adoption/discovery_card_motion.dart';
 import 'package:dopmi_mobile/features/adoption/discovery_screen.dart';
+import 'package:dopmi_mobile/features/adoption/discovery_controls.dart';
 import 'package:dopmi_mobile/features/identity/identity_controller.dart';
 import 'package:dopmi_mobile/features/identity/identity_repository.dart';
 import 'package:dopmi_mobile/features/rescue/rescue_public_photo.dart';
@@ -264,11 +265,17 @@ void main() {
     final navigation = find.byType(DopmiBottomBar);
     expect(navigation, findsOneWidget);
     final navRect = tester.getRect(navigation);
-    final controls = within(card(postId), find.byType(DiscoveryControl));
+    final controls = within(
+      card(postId),
+      find.descendant(
+        of: find.byType(DiscoveryControls),
+        matching: find.byType(IconButton),
+      ),
+    );
     expect(controls, findsNWidgets(3));
     for (var index = 0; index < 3; index++) {
       final control = controls.at(index);
-      final label = tester.widget<DiscoveryControl>(control).label;
+      final label = tester.widget<IconButton>(control).tooltip!;
       final bounds = tester.getRect(control);
       expect(bounds.isEmpty, isFalse);
       expect(bounds.left, greaterThanOrEqualTo(0), reason: label);
@@ -409,12 +416,13 @@ void main() {
       final sequence = [
         ('post', 'Luna', 'adoption/luna.jpg', 'Cariñosa'),
         ('second', 'Milo', 'adoption/milo.jpg', 'Juguetón'),
-        (
-          'support-expense-one',
-          'Choco',
-          'rescue/choco.jpg',
-          'Tratamiento azul de Choco.',
-        ),
+        if (!adoptionOnlyBuild)
+          (
+            'support-expense-one',
+            'Choco',
+            'rescue/choco.jpg',
+            'Tratamiento azul de Choco.',
+          ),
         ('third', 'Nube', 'adoption/nube.jpg', 'Tranquila'),
       ];
       for (var i = 0; i < sequence.length - 1; i++) {
@@ -573,14 +581,18 @@ void main() {
     expect(card('post'), findsNothing);
     expect(card('second'), findsOneWidget);
     expect(renderedMotion(tester, card('second')).transform.storage[12], 0);
+    final preview = card(adoptionOnlyBuild ? 'third' : 'support-expense-one');
+    if (adoptionOnlyBuild) expect(card('support-expense-one'), findsNothing);
     expect(
-      within(card('support-expense-one'), find.text('Choco')),
+      within(preview, find.text(adoptionOnlyBuild ? 'Nube' : 'Choco')),
       findsOneWidget,
     );
     expect(
       within(
-        card('support-expense-one'),
-        find.text('Apoya con sus necesidades'),
+        preview,
+        find.text(
+          adoptionOnlyBuild ? 'Tranquila' : 'Apoya con sus necesidades',
+        ),
       ),
       findsOneWidget,
     );
@@ -590,7 +602,7 @@ void main() {
     await tester.pump();
     await tester.pump();
     expect(card('second'), findsNothing);
-    expect(card('support-expense-one'), findsOneWidget);
+    expect(preview, findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

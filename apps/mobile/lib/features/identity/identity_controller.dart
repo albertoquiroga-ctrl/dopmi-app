@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/config.dart';
 import 'identity_repository.dart';
@@ -245,3 +246,10 @@ class IdentityController extends ChangeNotifier {
     super.dispose();
   }
 }
+
+/// Hydrated before the router mounts. Never use installation preferences
+/// to grant consent for an authenticated account.
+final installationPreferencesProvider = Provider<SharedPreferences?>((ref) {
+  final repo = ref.watch(identityRepositoryProvider);
+  return repo is SupabaseIdentityRepository ? repo.preferences : null;
+});

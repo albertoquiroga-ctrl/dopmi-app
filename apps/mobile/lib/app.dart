@@ -22,7 +22,6 @@ import 'core/config/adoption_only_build.dart';
 import 'core/splash.dart';
 import 'core/navigation.dart';
 import 'core/measurement.dart';
-import 'core/meta_lifecycle_provider.dart';
 import 'core/external_access_review.dart';
 import 'core/ios_cpp_acquisition.dart';
 import 'features/identity/experience_controller.dart';
@@ -653,15 +652,11 @@ final routerProvider = Provider<GoRouter>((ref) {
             ),
           ),
           GoRoute(path: '/loading', builder: (_, _) => const DopmiSplash()),
-          GoRoute(
-            path: '/welcome',
-            builder: (_, _) => WelcomeScreen(
-              metaLifecycle: ref.read(metaLifecycleControllerProvider),
-            ),
-          ),
+          GoRoute(path: '/welcome', builder: (_, _) => const WelcomeScreen()),
           GoRoute(
             path: '/onboarding',
             builder: (_, state) => OnboardingScreen(
+              key: ValueKey(state.uri.queryParameters['intent']),
               intent: safeIntent(state.uri.queryParameters['intent']),
               experienceIntent: authenticationExperienceIntent(
                 state.uri.queryParameters['intent'],

@@ -6,6 +6,7 @@ import 'package:dopmi_mobile/core/meta_lifecycle_measurement.dart';
 import 'package:dopmi_mobile/core/meta_lifecycle_provider.dart';
 import 'package:dopmi_mobile/features/adoption/community_repository.dart';
 import 'package:dopmi_mobile/features/identity/auth_screens.dart';
+import 'package:dopmi_mobile/features/identity/onboarding_analytics.dart';
 import 'package:dopmi_mobile/features/identity/auth_ui.dart';
 import 'package:dopmi_mobile/features/identity/experience_controller.dart';
 import 'package:dopmi_mobile/features/identity/identity_controller.dart';
@@ -90,6 +91,7 @@ void main() {
     FakeIdentityRepository repo,
     String location, {
     MetaLifecycleController? meta,
+    SharedPreferences? prefs,
   }) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
@@ -98,6 +100,8 @@ void main() {
     final container = ProviderContainer(
       overrides: [
         configProvider.overrideWithValue(_socialConfig),
+        if (prefs != null)
+          installationPreferencesProvider.overrideWithValue(prefs),
         identityRepositoryProvider.overrideWithValue(repo),
         accountPhotoRepositoryProvider.overrideWithValue(
           emptyAccountPhotoRepository(repo),
@@ -119,14 +123,17 @@ void main() {
     return container;
   }
 
-  for (final (allow, savedMeta) in [
-    (false, null),
-    (true, null),
-    (true, false),
-    (false, true),
+  for (final (allow, savedMeta, google, metaChoice) in [
+    (false, null, true, true),
+    (true, null, true, true),
+    (true, null, false, true),
+    (true, null, true, false),
+    (true, null, false, false),
+    (true, false, true, true),
+    (false, true, true, true),
   ]) {
     testWidgets(
-      'welcome measurement $allow preserves previous Meta choice $savedMeta',
+      'step 3 $allow Google $google Meta $metaChoice preserves previous Meta choice $savedMeta',
       (tester) async {
         tester.binding.handleAppLifecycleStateChanged(
           AppLifecycleState.resumed,
@@ -146,7 +153,14 @@ void main() {
         await meta.initialize();
         if (savedMeta != null) await meta.setConsent(savedMeta);
         final repo = _SocialIdentity();
-        final container = await start(tester, repo, '/welcome', meta: meta);
+        final prefs = await SharedPreferences.getInstance();
+        final container = await start(
+          tester,
+          repo,
+          '/welcome',
+          meta: meta,
+          prefs: prefs,
+        );
 
         Future<void> tap(Finder target) async {
           await tester.ensureVisible(target);
@@ -157,28 +171,47 @@ void main() {
         expect(find.text('Ayúdanos a medir los anuncios'), findsNothing);
         await tap(find.byKey(const ValueKey('welcome-orb-adopt')));
         final measurement = find.byKey(const ValueKey('welcome-measurement'));
-        expect(measurement, findsOneWidget);
-        final check = find.descendant(
-          of: measurement,
-          matching: find.byType(Checkbox),
-        );
-        expect(tester.widget<Checkbox>(check).value, isFalse);
-        expect(
-          find.textContaining('instalaciones y aperturas con Meta'),
-          savedMeta == null ? findsOneWidget : findsNothing,
-        );
-        if (allow) await tap(measurement);
-        expect(
-          native.reads,
-          0,
-          reason: 'the welcome choice has not been saved',
-        );
+        expect(measurement, findsNothing);
         await tap(find.text('Continuar'));
-        expect(meta.consent, savedMeta ?? allow);
-        expect(native.reads, allow && savedMeta == null ? 1 : 0);
-
         await tap(find.text('Continuar'));
         await tap(find.text('Quiero adoptar'));
+        expect(find.text('Ayúdanos a llegar a más personas'), findsOneWidget);
+        await tap(find.text('Ver detalles y personalizar'));
+        if (!google) await tap(find.byKey(const ValueKey('onboarding-google')));
+        if (!metaChoice) {
+          await tap(find.byKey(const ValueKey('onboarding-meta')));
+        }
+        await tap(find.byTooltip('Volver'));
+        await tap(find.text('Quiero adoptar'));
+        final googleCheck = find.byKey(const ValueKey('onboarding-google'));
+        expect(tester.widget<CheckboxListTile>(googleCheck).value, google);
+        expect(
+          tester
+              .widget<CheckboxListTile>(
+                find.byKey(const ValueKey('onboarding-meta')),
+              )
+              .value,
+          savedMeta ?? metaChoice,
+        );
+        expect(native.reads, 0);
+        expect(meta.consent, savedMeta ?? false);
+        await tap(
+          find.text(allow ? 'Aceptar y continuar' : 'Continuar sin medición'),
+        );
+        expect(meta.consent, savedMeta ?? (allow && metaChoice));
+        await prefs.reload();
+        expect(
+          prefs.getBool(usageAnalyticsOptInKey),
+          allow && (google || (savedMeta == null && metaChoice)),
+        );
+        if (allow && !google && metaChoice) {
+          await tester.binding.handlePopRoute();
+          await tester.pumpAndSettle();
+          await tap(find.text('Continuar sin medición'));
+          expect(meta.consent, isFalse);
+          expect(prefs.getBool(usageAnalyticsOptInKey), isFalse);
+        }
+        expect(native.reads, allow && metaChoice && savedMeta == null ? 1 : 0);
         expect(container.read(routerProvider).state.uri.path, '/start');
         expect(
           find.byKey(const ValueKey('access-usage-analytics')),
@@ -193,7 +226,7 @@ void main() {
         await acceptAccessTerms(tester);
         await tap(find.byTooltip('Continuar con Google'));
         expect(repo.providers, ['google']);
-        expect(repo.analyticsChoices, [allow]);
+        expect(repo.analyticsChoices, [allow && google]);
         expect(tester.takeException(), isNull);
       },
     );
@@ -317,6 +350,8 @@ void main() {
         await tester.ensureVisible(finish);
         await tester.tap(finish);
         await tester.pumpAndSettle();
+        await tester.tap(find.text('Continuar sin medición'));
+        await tester.pumpAndSettle();
         expect(container.read(routerProvider).state.uri.path, '/start');
         final signIn = find.widgetWithText(TextButton, 'Inicia sesión');
         await tester.ensureVisible(signIn);
@@ -396,15 +431,16 @@ void main() {
         find.byType(Scrollable).first,
       );
       expect(scroll.position.maxScrollExtent, greaterThan(0));
-      final analytics = find.byKey(const ValueKey('access-usage-analytics'));
-      await tester.ensureVisible(analytics);
-      await tester.tap(analytics);
-      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('access-usage-analytics')),
+        findsNothing,
+      );
+      await acceptAccessTerms(tester);
       expect(
         tester
             .widget<AuthAccessFields>(find.byType(AuthAccessFields))
             .selection,
-        (terms: false, analytics: true),
+        (terms: true, analytics: false),
       );
       expect(tester.takeException(), isNull);
     },
@@ -417,10 +453,10 @@ void main() {
       final repo = _SocialIdentity();
       await start(tester, repo, '/start?intent=rescue');
       await acceptAccessTerms(tester);
-      final analytics = find.byKey(const ValueKey('access-usage-analytics'));
-      await tester.ensureVisible(analytics);
-      await tester.tap(analytics);
-      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('access-usage-analytics')),
+        findsNothing,
+      );
       final link = route == '/login'
           ? find.widgetWithText(TextButton, 'Inicia sesión')
           : find.widgetWithText(FilledButton, 'Crea una cuenta');
@@ -431,7 +467,7 @@ void main() {
         tester
             .widget<AuthAccessFields>(find.byType(AuthAccessFields))
             .selection,
-        (terms: true, analytics: true),
+        (terms: true, analytics: false),
       );
       expect(repo.providers, isEmpty);
     });
@@ -455,12 +491,16 @@ void main() {
       ));
       expect(tester.widget<IconButton>(button).onPressed, isNull);
       final analytics = find.byKey(const ValueKey('access-usage-analytics'));
-      await tester.ensureVisible(analytics);
-      await tester.tap(analytics);
-      await tester.pumpAndSettle();
+      if (route == '/login') {
+        await tester.ensureVisible(analytics);
+        await tester.tap(analytics);
+        await tester.pumpAndSettle();
+      } else {
+        expect(analytics, findsNothing);
+      }
       expect(tester.widget<AuthAccessFields>(fields).selection, (
         terms: false,
-        analytics: true,
+        analytics: route == '/login',
       ));
       expect(tester.widget<IconButton>(button).onPressed, isNull);
       if (route != '/start') {
@@ -477,7 +517,7 @@ void main() {
       await tester.tap(google);
       await tester.pumpAndSettle();
       expect(repo.providers, ['google']);
-      expect(repo.analyticsChoices, [true]);
+      expect(repo.analyticsChoices, [route == '/login']);
       expect(repo.current, isNull);
       expect(repo.experienceRequests, isEmpty);
       repo.emit(const IdentityEvent(_account));

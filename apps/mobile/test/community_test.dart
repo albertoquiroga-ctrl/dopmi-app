@@ -1338,7 +1338,12 @@ void main() {
       '/adoptions',
       measurement: measurement,
     );
-    await tester.tap(find.byTooltip('Contactar'));
+    await tester.ensureVisible(find.byTooltip('Ver detalle de la mascota'));
+    await tester.tap(find.byTooltip('Ver detalle de la mascota'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Quiero saber más'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Quiero saber más'));
     await tester.pumpAndSettle();
     expect(analytics.events, isEmpty);
     await tester.tap(find.text('Sí, contactar rescatista'));

@@ -1,3 +1,9 @@
+## 15/dic/2026 — Adoptar y acceso
+
+Referencia congelada `irlanda/apoyar-detalle-perfil` en `db5654c67ea85d35229019f0cf581b968196e790`. Base móvil `fb3a929e`. [Alcance del titular](product-decisions.md) aplicado a Flutter. La práctica aislada usa las fotos y el SVG idénticos a la fuente. La app hidrata preferencias antes de montar el enrutador. Los dos indicadores locales reproducen la persistencia v48 sin introducir un almacén web. Se conservan las validaciones de acceso y la medición por proveedor de la app. Se excluyen Tienda y el rediseño de Cuenta y privacidad.
+
+Las pruebas cubren interrupción, nuevo acceso, cambio de cuenta, reinicio TEST, gestos, foto, huella, contacto, texto al 200 %, ambos perfiles y personalización. La galería local usa datos de prueba. Queda pendiente revisar los gestos y los permisos nativos en dispositivo.
+
 ## 1/dic/2026 — Banner de Tienda arriba de Inicio Rescatista
 
 Encargo acotado del titular sobre base documental312e72d3/producto3363437f;

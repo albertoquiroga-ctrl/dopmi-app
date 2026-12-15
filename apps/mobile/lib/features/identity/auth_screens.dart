@@ -423,7 +423,7 @@ class _AuthFormScreenState extends ConsumerState<AuthFormScreen> {
                   if (login || signup)
                     AuthAccessFields(
                       selection: access,
-                      showAnalytics: widget.initialAccess == null,
+                      showAnalytics: login && widget.initialAccess == null,
                       onChanged: busy
                           ? null
                           : (value) => setState(() => access = value),
@@ -828,7 +828,7 @@ class TermsScreen extends StatelessWidget {
         ),
         const LegalDocumentSection(
           'Medición de uso opcional',
-          'La bienvenida ofrece una opción desmarcada para medir el uso de Dopmi con Google Analytics y, en dispositivos compatibles, las instalaciones y aperturas con Meta. Puedes crear una cuenta o iniciar sesión sin activarla. Aceptar estos términos no activa la analítica ni la medición de anuncios. Respetamos las preferencias ya guardadas. En Cuenta y privacidad puedes cambiar Analítica de uso e Instalaciones y aperturas con Meta por separado sin perder las funciones principales. El Aviso de Privacidad explica qué datos recibe cada proveedor, los permisos del sistema y los reportes automáticos de adopciones.',
+          'En el tercer paso de la introducción puedes elegir si permites medir el uso de Dopmi con Google Analytics y, en dispositivos compatibles, las instalaciones y aperturas con Meta. Puedes crear una cuenta o iniciar sesión sin activarla. Aceptar estos términos no activa la analítica ni la medición de anuncios. Respetamos las preferencias ya guardadas. En Cuenta y privacidad puedes cambiar Analítica de uso e Instalaciones y aperturas con Meta por separado sin perder las funciones principales. El Aviso de Privacidad explica qué datos recibe cada proveedor, los permisos del sistema y los reportes automáticos de adopciones.',
         ),
         const LegalDocumentSection(
           'Adopciones, casos y moderación',

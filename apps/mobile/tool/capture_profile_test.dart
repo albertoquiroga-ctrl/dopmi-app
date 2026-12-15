@@ -59,6 +59,7 @@ import 'package:dopmi_mobile/core/config.dart';
 import 'package:dopmi_mobile/features/adoption/community_repository.dart';
 import 'package:dopmi_mobile/core/navigation.dart';
 import 'package:dopmi_mobile/features/adoption/discovery_screen.dart';
+import 'package:dopmi_mobile/features/adoption/discovery_controls.dart';
 import 'package:dopmi_mobile/features/store/store_repository.dart';
 import 'package:dopmi_mobile/features/store/store_review_repository.dart';
 
@@ -3700,7 +3701,10 @@ void main() {
         final nav = tester.getRect(find.byType(DopmiBottomBar));
         final controls = find.descendant(
           of: find.byKey(const ValueKey('discovery-motion-post')),
-          matching: find.byType(DiscoveryControl),
+          matching: find.descendant(
+            of: find.byType(DiscoveryControls),
+            matching: find.byType(IconButton),
+          ),
         );
         expect(controls, findsNWidgets(3));
         final metrics = <String, Object>{
@@ -3709,9 +3713,7 @@ void main() {
           'actions': [
             for (var index = 0; index < 3; index++)
               {
-                'label': tester
-                    .widget<DiscoveryControl>(controls.at(index))
-                    .label,
+                'label': tester.widget<IconButton>(controls.at(index)).tooltip,
                 'top': tester.getRect(controls.at(index)).top,
                 'bottom': tester.getRect(controls.at(index)).bottom,
                 'overlaps_navigation': tester
@@ -3768,7 +3770,11 @@ void main() {
         for (final label in ['Hembra', 'Mediana', 'Juguetona']) {
           expect(find.text(label).hitTestable(), findsOneWidget);
         }
-        for (final action in ['Pasar', 'Contactar', 'Me gusta']) {
+        for (final action in [
+          'Pasar',
+          'Ver detalle de la mascota',
+          'Me gusta',
+        ]) {
           expect(find.byTooltip(action).hitTestable(), findsOneWidget);
         }
       }
@@ -3814,11 +3820,20 @@ void main() {
       }
       if (spec.$1.startsWith('adoption-contact')) {
         await Scrollable.ensureVisible(
-          tester.element(find.byTooltip('Contactar').last),
+          tester.element(find.byTooltip('Ver detalle de la mascota').last),
           alignment: .25,
         );
         await tester.pumpAndSettle();
-        await tester.tap(find.byTooltip('Contactar').hitTestable());
+        await tester.tap(
+          find.byTooltip('Ver detalle de la mascota').hitTestable(),
+        );
+        await tester.pumpAndSettle();
+        await Scrollable.ensureVisible(
+          tester.element(find.text('Quiero saber más')),
+          alignment: .25,
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Quiero saber más'));
         await tester.pumpAndSettle();
       }
       if (spec.$1.startsWith('adoption-filters')) {
@@ -3961,7 +3976,11 @@ void main() {
         outer.jumpTo(outer.maxScrollExtent);
         await tester.pumpAndSettle();
         expect(find.text('Alegre').hitTestable(), findsOneWidget);
-        for (final label in ['Pasar', 'Contactar', 'Me gusta']) {
+        for (final label in [
+          'Pasar',
+          'Ver detalle de la mascota',
+          'Me gusta',
+        ]) {
           final control = find.byTooltip(label).hitTestable();
           expect(control, findsOneWidget);
           expect(

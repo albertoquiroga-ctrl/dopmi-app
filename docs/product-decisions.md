@@ -1,3 +1,12 @@
+## 15 de diciembre de 2026 — Práctica de Adoptar y medición en el tercer paso
+
+El titular limita la integración de Irlanda a los cuatro bloques de [db5654c](https://github.com/albertoquiroga-ctrl/dopmi-functional-mockup/commit/db5654c67ea85d35229019f0cf581b968196e790). Esta decisión sustituye la explicación del 24 de noviembre y la opción conjunta en bienvenida.
+
+- Adoptar presenta a Rocky y Luna una sola vez por instalación. Deslizar o usar los botones de práctica no altera favoritos, vistas ni mensajes. La foto y la huellita enseñan el detalle de Luna. El cierre manual completa la guía. Una interrupción conserva la marca de vista. Se respeta un recibo local previo de finalización. Sólo TEST permite reiniciar las dos marcas desde Cuenta y privacidad.
+- En el catálogo, la derecha destaca el corazón y la izquierda la X. La huella se vuelve neutra al arrastrar. Foto y huella abren el mismo detalle, desde donde se conserva la confirmación de contacto. La pista de deslizamiento espera la primera práctica vista o completada.
+- Ambos perfiles comparten el paso 3 de medición. Las opciones de Google y Meta se pueden personalizar antes de aceptar o continuar sin medición. La selección del dispositivo no otorga permiso a una cuenta. Google conserva el flujo autenticado y Meta respeta compatibilidad, preferencias anteriores y permisos del sistema. Los permisos existentes se administran en Cuenta y privacidad.
+- Registro y bienvenida conservan términos y privacidad. Los botones sociales requieren aceptación. El ingreso directo por la pantalla de inicio de sesión conserva su comportamiento.
+
 ## 14 de diciembre de 2026 — Introducción de los kits de adopción
 
 El titular sustituye el texto debajo del título fijo de los kits de perros y gatos. Cada frase empieza en una línea nueva.

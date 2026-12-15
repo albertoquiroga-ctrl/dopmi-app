@@ -15,6 +15,7 @@ import 'identity_controller.dart';
 import 'identity_repository.dart';
 import 'experience_controller.dart';
 import 'onboarding_art.dart';
+import 'onboarding_analytics.dart';
 
 void _openOnboardingAccess(
   BuildContext context,
@@ -42,7 +43,9 @@ class OnboardingScreen extends StatefulWidget {
 
 class _OnboardingScreenState extends State<OnboardingScreen> {
   int step = 0;
+  final measurement = OnboardingMeasurementDraft();
   void back() {
+    if (measurement.busy) return;
     if (step > 0) {
       setState(() => step--);
     } else if (context.canPop()) {
@@ -98,6 +101,26 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               'Quiero adoptar',
             ),
           ];
+    if (!donate && step == slides.length) {
+      return PopScope(
+        canPop: false,
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop) back();
+        },
+        child: OnboardingAnalytics(
+          draft: measurement,
+          header: _IntroductionHeader(
+            onBack: back,
+            experienceIntent: widget.experienceIntent,
+            showLogin: false,
+          ),
+          onContinue: (google) => context.push(
+            '/start?intent=${widget.experienceIntent ?? ''}',
+            extra: (terms: false, analytics: google),
+          ),
+        ),
+      );
+    }
     final slide = slides[step];
     if (rescue) {
       return PopScope(
@@ -112,13 +135,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           description: slide.$2,
           cta: slide.$3,
           onBack: back,
-          onNext: () {
-            if (step == slides.length - 1) {
-              _openOnboardingAccess(context, '/start', widget.experienceIntent);
-            } else {
-              setState(() => step++);
-            }
-          },
+          onNext: () => setState(() => step++),
         ),
       );
     }
@@ -135,13 +152,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           description: slide.$2,
           cta: slide.$3,
           onBack: back,
-          onNext: () {
-            if (step == slides.length - 1) {
-              _openOnboardingAccess(context, '/start', widget.experienceIntent);
-            } else {
-              setState(() => step++);
-            }
-          },
+          onNext: () => setState(() => step++),
         ),
       );
     }
@@ -645,14 +656,14 @@ class AdoptionIntroduction extends StatelessWidget {
                               ),
                               const SizedBox(height: 12),
                               Semantics(
-                                label: 'Paso ${step + 1} de 2',
+                                label: 'Paso ${step + 1} de 3',
                                 child: SizedBox(
                                   width: width,
                                   height: 16,
                                   child: Row(
                                     mainAxisAlignment: MainAxisAlignment.center,
                                     children: [
-                                      for (var index = 0; index < 2; index++)
+                                      for (var index = 0; index < 3; index++)
                                         AnimatedContainer(
                                           duration:
                                               MediaQuery.disableAnimationsOf(
@@ -716,11 +727,13 @@ class AdoptionIntroduction extends StatelessWidget {
 
 class _IntroductionHeader extends StatelessWidget {
   const _IntroductionHeader({
+    this.showLogin = true,
     required this.onBack,
     required this.experienceIntent,
   });
   final String? experienceIntent;
   final VoidCallback onBack;
+  final bool showLogin;
   static const double headerHeight = 44;
   @override
   Widget build(BuildContext context) => Wrap(
@@ -757,30 +770,31 @@ class _IntroductionHeader extends StatelessWidget {
           ),
         ),
       ),
-      TextButton(
-        onPressed: () =>
-            _openOnboardingAccess(context, '/login', experienceIntent),
-        style: TextButton.styleFrom(
-          foregroundColor: ink,
-          minimumSize: Size(0, headerHeight),
-          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-          splashFactory: NoSplash.splashFactory,
-          padding: EdgeInsets.symmetric(
-            horizontal: headerHeight == 40 ? 0 : 4,
-            vertical: 8,
+      if (showLogin)
+        TextButton(
+          onPressed: () =>
+              _openOnboardingAccess(context, '/login', experienceIntent),
+          style: TextButton.styleFrom(
+            foregroundColor: ink,
+            minimumSize: Size(0, headerHeight),
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            splashFactory: NoSplash.splashFactory,
+            padding: EdgeInsets.symmetric(
+              horizontal: headerHeight == 40 ? 0 : 4,
+              vertical: 8,
+            ),
+          ),
+          child: const Text(
+            'Ya tengo cuenta',
+            style: TextStyle(
+              fontFamily: 'Inter',
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              decoration: TextDecoration.underline,
+              letterSpacing: 0,
+            ),
           ),
         ),
-        child: const Text(
-          'Ya tengo cuenta',
-          style: TextStyle(
-            fontFamily: 'Inter',
-            fontSize: 13,
-            fontWeight: FontWeight.w600,
-            decoration: TextDecoration.underline,
-            letterSpacing: 0,
-          ),
-        ),
-      ),
     ],
   );
 }
@@ -973,7 +987,7 @@ class _AccountSocialActionsState extends ConsumerState<AccountSocialActions> {
         ),
         AuthAccessFields(
           selection: access,
-          showAnalytics: widget.initialAccess == null,
+          showAnalytics: false,
           onChanged: busy ? null : (value) => setState(() => access = value),
         ),
         const SizedBox(height: 8),

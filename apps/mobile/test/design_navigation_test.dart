@@ -198,6 +198,7 @@ void main() {
         expect(next, findsOneWidget);
         await tap(next);
         await tap(finish);
+        if (intent != 'donate') await tap(find.text('Continuar sin medición'));
         await tap(find.widgetWithText(FilledButton, 'Crea una cuenta'));
         final uri = container.read(routerProvider).state.uri;
         expect(uri.path, '/signup');

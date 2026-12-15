@@ -277,6 +277,19 @@ class _AccountPrivacyScreenState extends ConsumerState<AccountPrivacyScreen> {
           ),
           const SizedBox(height: 20),
           if (error != null) Notice(error!, isError: true),
+          if (config.environment == 'test')
+            if (ref.watch(swipeTutorialStoreProvider) case final store?)
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('Práctica Adoptar completada'),
+                value: store.done,
+                onChanged: busy
+                    ? null
+                    : (value) => perform(() async {
+                        await store.setDone(value);
+                        if (mounted) ref.invalidate(swipeTutorialStoreProvider);
+                      }),
+              ),
           if (message != null) Notice(message!),
           TextButton(
             onPressed: () => context.push('/terms'),

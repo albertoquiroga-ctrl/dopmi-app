@@ -50,11 +50,18 @@ void main() {
     );
     await tester.pumpAndSettle();
     await Scrollable.ensureVisible(
-      tester.element(find.byTooltip('Contactar')),
+      tester.element(find.byTooltip('Ver detalle de la mascota')),
       alignment: .25,
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Contactar'));
+    await tester.tap(find.byTooltip('Ver detalle de la mascota'));
+    await tester.pumpAndSettle();
+    await Scrollable.ensureVisible(
+      tester.element(find.text('Quiero saber más')),
+      alignment: .25,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Quiero saber más'));
     await tester.pumpAndSettle();
     return repository;
   }
@@ -67,7 +74,7 @@ void main() {
     await tester.tap(find.text('Todavía no'));
     await tester.pumpAndSettle();
     expect(repository.starts, 0);
-    await tester.tap(find.byTooltip('Contactar'));
+    await tester.tap(find.text('Quiero saber más'));
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Cerrar'));
     await tester.pumpAndSettle();
@@ -90,11 +97,11 @@ void main() {
       );
       repository.fail = false;
       await Scrollable.ensureVisible(
-        tester.element(find.byTooltip('Contactar')),
+        tester.element(find.text('Quiero saber más')),
         alignment: .25,
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Contactar'));
+      await tester.tap(find.text('Quiero saber más'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Sí, contactar rescatista'));
       await tester.pumpAndSettle();
