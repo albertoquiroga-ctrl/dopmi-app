@@ -1,6 +1,6 @@
 ## 14 de diciembre de 2026 — Agradecimiento y uso de las comisiones
 
-El titular sustituye el pie anterior del detalle de producto en ambos perfiles. El agradecimiento queda en negritas debajo del botón y las dos oraciones restantes forman un solo párrafo en peso regular. A petición del titular, el párrafo se muestra más pequeño que el agradecimiento.
+El titular sustituye el pie anterior del detalle de producto en ambos perfiles. El agradecimiento queda en negritas debajo del botón y las dos oraciones restantes forman un solo párrafo en peso regular. A petición del titular, el párrafo se muestra en tamaño 11 y el agradecimiento en 13.
 
 > Gracias por tu compra.
 >

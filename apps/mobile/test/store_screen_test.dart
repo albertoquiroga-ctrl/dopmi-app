@@ -555,7 +555,7 @@ void main() {
       'Como afiliado de Amazon, DopMi recibe comisiones por compras elegibles. Mismas que ayudan al mantenimiento de la app y promoción de las mascotas en busca de un hogar.',
     );
     expect(tester.widget<Text>(thanks).style?.fontSize, 13);
-    expect(tester.widget<Text>(disclosure).style?.fontSize, 12);
+    expect(tester.widget<Text>(disclosure).style?.fontSize, 11);
     final size = find.byKey(
       const ValueKey('store-variant-pedigree-mini-0-10000'),
     );

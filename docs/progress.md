@@ -4,6 +4,8 @@ Seguimiento de [#46](https://github.com/albertoquiroga-ctrl/dopmi-operaciones/is
 
 Ajuste sobre 8c15856a. El aviso de afiliación pasa de 13 a 12 y el agradecimiento se mantiene en 13. La prueba de detalle comprueba ambos tamaños.
 
+Sobre 414354c1, el titular solicita una segunda reducción. El párrafo de afiliación baja de 12 a 11 en ambos perfiles. La prueba comprueba que el agradecimiento sigue en 13.
+
 ## 14/dic/2026 CDMX — Nueva portada de Tienda DopMi
 
 Seguimiento de [#49](https://github.com/albertoquiroga-ctrl/dopmi-operaciones/issues/49) sobre 1938d9e2, referencia del lote db5654c67ea85d35229019f0cf581b968196e790. La última indicación del titular sustituye únicamente el título, el encabezado y la descripción de la portada. Se actualizaron los casos de prueba y las capturas para ambos perfiles. La revisión independiente confirmó el alcance y la ortografía. La ficha conserva el estado de integración y queda pendiente la verificación en el teléfono.
