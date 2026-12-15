@@ -1,3 +1,7 @@
+## 14 de diciembre de 2026 — Texto de afiliación en Tienda
+
+El titular retiró de todas las pantallas la frase de identificación que figuraba al pie del kit. Esta decisión sustituye la indicación anterior de conservarla en el kit. Se mantienen los botones, los destinos de compra y las etiquetas breves de accesibilidad de los enlaces. Antes de distribuir se debe revisar la identificación de afiliación permitida por la [sección 5 del acuerdo de Amazon México](https://afiliados.amazon.com.mx/help/operating/agreement).
+
 ## 14 de diciembre de 2026 — Tamaño y personalidad en adopciones
 
 El titular indicó que el tamaño y la personalidad de las hembras se muestren en femenino. Por ejemplo, «Hembra», «Mediana» y «Juguetona». La tarjeta muestra el primer rasgo y el detalle aplica la misma concordancia a todos. «Grande», «Alegre» y los demás adjetivos invariables conservan su forma. Se mantienen las opciones de búsqueda y las claves de las publicaciones actuales y anteriores.

@@ -17,8 +17,6 @@ import 'store_repository.dart';
 import 'store_review_amazon_listings.dart';
 
 const _storeBorder = Color(0xffeaded3);
-const _amazonAffiliateDisclosure =
-    'Como Afiliado de Amazon, percibo dinero con las compras elegibles.';
 const _amazonAffiliateLinkLabel = 'Enlace de afiliado';
 
 /// Gate for every navigation entry/banner. This does not authorize the route:
@@ -1315,15 +1313,6 @@ class _StoreKitScreenState extends State<_StoreKitScreen> {
                                       : null,
                                 ),
                               ),
-                            const SizedBox(height: 16),
-                            const Text(
-                              _amazonAffiliateDisclosure,
-                              style: TextStyle(
-                                fontSize: 12,
-                                height: 1.4,
-                                color: DopmiTokens.muted,
-                              ),
-                            ),
                           ],
                         );
                       },

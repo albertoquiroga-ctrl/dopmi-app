@@ -1,3 +1,9 @@
+## 14/dic/2026 CDMX — Retiro de la frase de afiliación
+
+[Entrega 46](https://github.com/albertoquiroga-ctrl/dopmi-operaciones/issues/46) sobre 9ce6f3ad de #44. [Decisión del titular](product-decisions.md#14-de-diciembre-de-2026--texto-de-afiliación-en-tienda). Referencia de Irlanda consultada db5654c67ea85d35229019f0cf581b968196e790.
+
+Se retiró la última aparición de la interfaz, en el pie común de los kits de perros y gatos, junto con el espacio asociado. La comprobación recorre el catálogo, el detalle y los kits hasta la última acción. Los enlaces se interceptan en pruebas. La ficha registra el SHA y CI. R04 y R05 deben distinguir el criterio del sucesor de la comprobación histórica de #25, revisar la identificación comercial y verificar el resultado instalado por plataforma.
+
 ## 14/dic/2026 CDMX — Concordancia en las etiquetas de adopción
 
 [Entrega 44](https://github.com/albertoquiroga-ctrl/dopmi-operaciones/issues/44) sobre 6bfce2dd de #42. [Captura del titular](product-decisions.md#14-de-diciembre-de-2026--tamaño-y-personalidad-en-adopciones). Referencia de Irlanda consultada db5654c67ea85d35229019f0cf581b968196e790.

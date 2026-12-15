@@ -177,7 +177,12 @@ Future<void> _prepareStoreCapture(WidgetTester tester) async {
 
 Future<void> _captureAmazonStore(WidgetTester tester) async {
   await _prepareStoreCapture(tester);
-  final out = Directory('../../.tools/store-amazon-review');
+  final out = Directory(
+    const String.fromEnvironment(
+      'STORE_CAPTURE_OUT',
+      defaultValue: '../../.tools/store-amazon-review',
+    ),
+  );
   await tester.runAsync(() => out.create(recursive: true));
   for (final (name, size, scale) in [
     ('normal', const Size(377, 852), 1.0),
@@ -262,14 +267,18 @@ Future<void> _captureAmazonStore(WidgetTester tester) async {
     await tester.pumpAndSettle();
 
     Future<void> capture(String screen) async {
+      expect(
+        find.textContaining(
+          RegExp('como afiliado de amazon', caseSensitive: false),
+        ),
+        findsNothing,
+      );
       expect(tester.takeException(), isNull);
       await tester.runAsync(
         () => saveCapture(key, '${out.path}/$screen-$name.png'),
       );
     }
 
-    final affiliateNotice = find.textContaining('Como Afiliado de Amazon');
-    expect(affiliateNotice, findsNothing);
     expect(find.byTooltip('Ordenar por peso'), findsNothing);
     expect(find.text('Compra con causa'), findsOneWidget);
     expect(find.text('Ayúdanos a llegar a más personas'), findsOneWidget);
@@ -287,6 +296,19 @@ Future<void> _captureAmazonStore(WidgetTester tester) async {
     await tester.pumpAndSettle();
     expect(tester.getTopLeft(title), before);
     await capture('kit-scroll');
+    // At 200% text the last card must be laid out before the final
+    // scroll extent is known.
+    final last = find.byKey(const ValueKey('store-kit-amazon-kit-dog-carrier'));
+    final scrollable = find.byType(Scrollable).first;
+    await tester.scrollUntilVisible(last, 240, scrollable: scrollable);
+    await tester.pumpAndSettle();
+    final list = tester.state<ScrollableState>(scrollable).position;
+    list.jumpTo(list.maxScrollExtent);
+    await tester.pumpAndSettle();
+    expect(list.extentAfter, 0);
+    expect(tester.getTopLeft(title), before);
+    expect(last.hitTestable(), findsOneWidget);
+    await capture('kit-bottom');
     await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();
     expect(find.text('Compra con causa'), findsOneWidget);
@@ -305,7 +327,6 @@ Future<void> _captureAmazonStore(WidgetTester tester) async {
     await tester.tap(product.hitTestable());
     await tester.pumpAndSettle();
     final detailAction = find.text('Ver producto en Amazon México');
-    expect(affiliateNotice, findsNothing);
     expect(find.text('Gracias por tu apoyo.'), findsOneWidget);
     await capture('detail');
     if (detailAction.hitTestable().evaluate().isEmpty) {

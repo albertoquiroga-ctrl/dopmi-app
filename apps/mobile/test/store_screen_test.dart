@@ -318,7 +318,13 @@ void main() {
       list.jumpTo(list.maxScrollExtent);
       await tester.pumpAndSettle();
       expect(tester.getTopLeft(title), position);
-      expect(find.text(_affiliateDisclosure).hitTestable(), findsOneWidget);
+      expect(find.text(_affiliateDisclosure), findsNothing);
+      expect(
+        find
+            .byKey(const ValueKey('store-kit-amazon-kit-dog-carrier'))
+            .hitTestable(),
+        findsOneWidget,
+      );
       tester.view.physicalSize = const Size(320, 640);
       tester.platformDispatcher.textScaleFactorTestValue = 2;
       await tester.pumpAndSettle();
@@ -399,6 +405,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('store-kit-screen')), findsOneWidget);
       expect(find.text('Kit de adopción para gatos'), findsOneWidget);
+      expect(affiliateNotice, findsNothing);
       expect(
         find.text(
           'Cada artículo se compra por separado.\n'
@@ -411,6 +418,20 @@ void main() {
         find.byKey(const ValueKey('store-kit-amazon-kit-dog-leash')),
         findsNothing,
       );
+      final list = tester
+          .state<ScrollableState>(find.byType(Scrollable).first)
+          .position;
+      list.jumpTo(list.maxScrollExtent);
+      await tester.pumpAndSettle();
+      expect(
+        find
+            .byKey(const ValueKey('store-kit-amazon-kit-cat-litter-box'))
+            .hitTestable(),
+        findsOneWidget,
+      );
+      expect(affiliateNotice, findsNothing);
+      list.jumpTo(0);
+      await tester.pumpAndSettle();
       final collar = find.byKey(
         const ValueKey('store-kit-amazon-kit-cat-collar'),
       );
