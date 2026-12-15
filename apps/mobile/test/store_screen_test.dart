@@ -550,15 +550,11 @@ void main() {
       preview ? findsOneWidget : findsNothing,
     );
     expect(find.text(_affiliateDisclosure), findsNothing);
-    expect(find.text('Gracias por tu apoyo.'), findsOneWidget);
+    expect(find.text('Gracias por tu compra.'), findsOneWidget);
     expect(
       find.text(
-        'Como afiliado de Amazon, DopMi recibe comisiones por compras elegibles.',
+        'Como afiliado de Amazon, DopMi recibe comisiones por compras elegibles. Mismas que ayudan al mantenimiento de la app y promoción de las mascotas en busca de un hogar.',
       ),
-      findsOneWidget,
-    );
-    expect(
-      find.text('Tus compras ayudan a promocionar a las mascotas en Dopmi.'),
       findsOneWidget,
     );
     final size = find.byKey(

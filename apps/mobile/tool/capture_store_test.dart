@@ -267,12 +267,12 @@ Future<void> _captureAmazonStore(WidgetTester tester) async {
     );
     await tester.pumpAndSettle();
 
+    const disclosure =
+        'Como afiliado de Amazon, DopMi recibe comisiones por compras elegibles. Mismas que ayudan al mantenimiento de la app y promoción de las mascotas en busca de un hogar.';
     Future<void> capture(String screen) async {
       expect(find.textContaining('percibo dinero'), findsNothing);
       expect(
-        find.text(
-          'Como afiliado de Amazon, DopMi recibe comisiones por compras elegibles.',
-        ),
+        find.text(disclosure),
         screen.startsWith('detail') ? findsOneWidget : findsNothing,
       );
       expect(tester.takeException(), isNull);
@@ -360,6 +360,11 @@ Future<void> _captureAmazonStore(WidgetTester tester) async {
           .first;
       await tester.tap(firstCat);
       await tester.pumpAndSettle();
+      await Scrollable.ensureVisible(
+        tester.element(find.text(disclosure)),
+        alignment: .95,
+      );
+      await tester.pumpAndSettle();
       await capture('detail-cat');
       await tester.tap(find.byTooltip('Cerrar opciones'));
       await tester.pumpAndSettle();
@@ -418,11 +423,9 @@ Future<void> _captureAmazonStore(WidgetTester tester) async {
     await tester.tap(product.hitTestable());
     await tester.pumpAndSettle();
     final detailAction = find.text('Ver producto en Amazon México');
-    expect(find.text('Gracias por tu apoyo.'), findsOneWidget);
+    expect(find.text('Gracias por tu compra.'), findsOneWidget);
     await capture('detail');
-    final support = find.text(
-      'Tus compras ayudan a promocionar a las mascotas en Dopmi.',
-    );
+    final support = find.text(disclosure);
     await Scrollable.ensureVisible(tester.element(support), alignment: .95);
     await tester.pumpAndSettle();
     expect(support.hitTestable(), findsOneWidget);

@@ -1,3 +1,13 @@
+## 14 de diciembre de 2026 — Agradecimiento y uso de las comisiones
+
+El titular sustituye el pie anterior del detalle de producto en ambos perfiles. El agradecimiento queda en negritas debajo del botón y las dos oraciones restantes forman un solo párrafo en peso regular.
+
+> Gracias por tu compra.
+>
+> Como afiliado de Amazon, DopMi recibe comisiones por compras elegibles. Mismas que ayudan al mantenimiento de la app y promoción de las mascotas en busca de un hogar.
+
+Se muestra antes de abrir Amazon. La app no confirma ninguna transacción. La aceptación de esta redacción por Amazon sigue pendiente.
+
 ## 14 de diciembre de 2026 — El amor continúa en casa
 
 Por indicación del titular, la portada compartida por adoptantes y rescatistas muestra «Tienda DopMi». El encabezado de la tarjeta es «El amor continúa en casa.» y el cuerpo dice «Desde su llegada hasta su cuidado diario, encuentra aquí lo que necesitas a través de Amazon MX.». Se mantienen «Croquetas con amor» en ambos accesos y los textos del kit y del detalle.

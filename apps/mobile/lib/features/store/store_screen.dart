@@ -1881,7 +1881,7 @@ class _StoreProductDetailState extends State<_StoreProductDetail> {
                     if (widget.amazonProductLinks) ...[
                       const SizedBox(height: 14),
                       const Text(
-                        'Gracias por tu apoyo.',
+                        'Gracias por tu compra.',
                         textAlign: TextAlign.center,
                         style: TextStyle(
                           fontFamily: DopmiTokens.bodyFont,
@@ -1891,20 +1891,17 @@ class _StoreProductDetailState extends State<_StoreProductDetail> {
                           color: DopmiTokens.ink,
                         ),
                       ),
-                      for (final line in const [
-                        'Como afiliado de Amazon, DopMi recibe comisiones por compras elegibles.',
-                        'Tus compras ayudan a promocionar a las mascotas en Dopmi.',
-                      ])
-                        Text(
-                          line,
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(
-                            fontFamily: DopmiTokens.bodyFont,
-                            fontSize: 13,
-                            height: 1.5,
-                            color: DopmiTokens.muted,
-                          ),
+                      const Text(
+                        'Como afiliado de Amazon, DopMi recibe comisiones por compras elegibles. '
+                        'Mismas que ayudan al mantenimiento de la app y promoción de las mascotas en busca de un hogar.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontFamily: DopmiTokens.bodyFont,
+                          fontSize: 13,
+                          height: 1.5,
+                          color: DopmiTokens.muted,
                         ),
+                      ),
                     ] else ...[
                       const SizedBox(height: 5),
                       Text(
