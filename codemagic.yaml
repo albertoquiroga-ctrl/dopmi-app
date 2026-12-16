@@ -198,6 +198,30 @@ workflows:
           # Play uses the existing application ID, never the standalone APK suffix.
           unset DOPMI_GUARDIAN_ACCEPTANCE_BUILD
           BUILD_NUMBER=$((PROJECT_BUILD_NUMBER + 231))
+          if [ "${DOPMI_TEAM_SIGNING:-false}" = true ]; then
+            test "$CM_PROJECT_ID" = '6b230ebd607a9b1f1d715321'
+            # The new team starts its own counter. Use the number frozen by R04.
+            test "$DOPMI_ANDROID_QA_BUNDLE_ONLY" = true
+            test "$CM_REPO_SLUG" = 'albertoquiroga-ctrl/dopmi-app'
+            test "$CM_COMMIT" = "$DOPMI_SOURCE_SHA"
+            test "$(git rev-parse HEAD)" = "$DOPMI_SOURCE_SHA"
+            [[ "$DOPMI_VERSION_CODE" =~ ^[1-9][0-9]{2,8}$ ]] && test "$DOPMI_VERSION_CODE" -gt 493 || exit 1
+            [[ "$RELEASE_NAME" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || exit 1
+            BUILD_NUMBER=$DOPMI_VERSION_CODE
+            umask 077
+            keydir=$(mktemp -d)
+            trap 'rm -f -- "$keydir/upload.jks"; rmdir "$keydir"' EXIT
+            export CM_KEYSTORE_PATH="$keydir/upload.jks"
+            export CM_KEY_ALIAS="$DOPMI_UPLOAD_ALIAS"
+            export CM_KEY_PASSWORD="$DOPMI_UPLOAD_PASSWORD"
+            export CM_KEYSTORE_PASSWORD="$DOPMI_UPLOAD_PASSWORD"
+            python3 -c 'import base64,os; open(os.environ["CM_KEYSTORE_PATH"],"xb").write(base64.b64decode(os.environ["DOPMI_UPLOAD_JKS_B64"],validate=True))'
+            unset DOPMI_UPLOAD_JKS_B64 DOPMI_UPLOAD_PASSWORD
+            fingerprint=$(keytool -exportcert -keystore "$CM_KEYSTORE_PATH" -alias "$CM_KEY_ALIAS" -storepass:env CM_KEYSTORE_PASSWORD | shasum -a 256 | cut -d ' ' -f1)
+            test "$fingerprint" = '6d8783e1dbc975dc1da9407e8756053096bd608fb8b3ea33cc5f521771d61ea2'
+          elif [ -n "${DOPMI_UPLOAD_JKS_B64:-}" ] || [ "${CM_PROJECT_ID:-}" = '6b230ebd607a9b1f1d715321' ]; then
+            exit 1
+          fi
           flutter build appbundle \
             --release \
             --build-name="$RELEASE_NAME" \
@@ -205,6 +229,12 @@ workflows:
             --dart-define=DOPMI_RELEASE_NAME="$RELEASE_NAME" \
             --dart-define=DOPMI_BUILD_NUMBER="$BUILD_NUMBER" \
             --dart-define-from-file=config.json
+          if [ "${DOPMI_TEAM_SIGNING:-false}" = true ]; then
+            bundle=build/app/outputs/bundle/release/app-release.aab
+            jarsigner -verify "$bundle" >/dev/null
+            signed=$(keytool -printcert -jarfile "$bundle" -rfc | openssl x509 -outform der | shasum -a 256 | cut -d ' ' -f1)
+            test "$signed" = "$fingerprint"
+          fi
           python3 - "$BUILD_NUMBER" <<'PYINFO'
           import hashlib, json, os, subprocess, sys
           from pathlib import Path
@@ -274,6 +304,37 @@ workflows:
         DOPMI_ANDROID_QA_BUNDLE_ONLY: 'true'
         DOPMI_ANDROID_META_ADS_MEASUREMENT: 'true'
         DOPMI_META_LIFECYCLE_ENABLED: 'false'
+        DOPMI_ENVIRONMENT: production
+        DOPMI_ADOPTION_ONLY: 'true'
+        DOPMI_STORE_REVIEW: 'false'
+        DOPMI_STORE_AMAZON_PUBLIC: 'true'
+
+    cache: *android-signed-cache
+    scripts: *android-signed-scripts
+    artifacts: *android-signed-artifacts
+
+  android-r04-qa-bundle:
+    name: Dopmi Android R04 - Signed bundle for private QA
+    instance_type: mac_mini_m2
+    max_build_duration: 35
+    working_directory: apps/mobile
+
+    environment:
+      flutter: '3.47.4'
+      java: 17
+      groups:
+        - dopmi_supabase
+        - dopmi_firebase
+        - dopmi_production_maps
+        - dopmi_r04_upload
+        - dopmi_meta_android
+      vars:
+        DOPMI_TEAM_SIGNING: 'true'
+        PACKAGE_NAME: com.mycompany.dopmi
+        DOPMI_ANDROID_QA_BUNDLE_ONLY: 'true'
+        DOPMI_ANDROID_META_LIFECYCLE_QA: 'true'
+        DOPMI_ANDROID_META_ADS_MEASUREMENT: 'true'
+        DOPMI_META_LIFECYCLE_ENABLED: 'true'
         DOPMI_ENVIRONMENT: production
         DOPMI_ADOPTION_ONLY: 'true'
         DOPMI_STORE_REVIEW: 'false'

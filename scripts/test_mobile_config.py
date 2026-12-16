@@ -456,6 +456,21 @@ class MobileConfigTests(unittest.TestCase):
         self.assertEqual(result["APPLE_PAY_MERCHANT_ID"], "")
         self.assertEqual(result["ENABLE_NATIVE_WALLETS_TEST"], "false")
 
+    def test_team_upload_is_app_scoped_and_never_auto_publishes(self):
+        recipe = (Path(__file__).resolve().parents[1] / "codemagic.yaml").read_text(encoding="utf-8")
+        job = codemagic_workflow(recipe, "android-r04-qa-bundle")
+        for required in ("max_build_duration: 35", "instance_type: mac_mini_m2",
+                         "dopmi_r04_upload", "dopmi_meta_android", "DOPMI_TEAM_SIGNING: 'true'",
+                         "DOPMI_ANDROID_QA_BUNDLE_ONLY: 'true'", "scripts: *android-signed-scripts"):
+            self.assertIn(required, job)
+        self.assertEqual(recipe.count("- dopmi_r04_upload"), 1)
+        for forbidden in ("publishing:", "dopmi_google_play", "android_signing:", "*android-signed-environment"):
+            self.assertNotIn(forbidden, job)
+        shared = codemagic_workflow(recipe, "android-guardian-internal")
+        for required in ("DOPMI_VERSION_CODE", "DOPMI_SOURCE_SHA", "CM_PROJECT_ID", "CM_REPO_SLUG",
+                         "jarsigner -verify", 'test "$signed" = "$fingerprint"', "trap "):
+            self.assertIn(required, shared)
+
     def test_meta_lifecycle_qa_bundle_cannot_auto_publish(self):
         codemagic = (Path(__file__).resolve().parents[1] / "codemagic.yaml").read_text(encoding="utf-8")
         qa_id = "android-meta-lifecycle-qa-bundle"
