@@ -19,9 +19,9 @@ import 'store_review_amazon_listings.dart';
 const _storeBorder = Color(0xffeaded3);
 const _amazonAffiliateLinkLabel = 'Enlace de afiliado';
 const _amazonCommission =
-    'Como afiliado de Amazon, DopMi recibe comisiones por compras elegibles.';
+    'Como Afiliado de Amazon, percibo dinero con las compras elegibles.';
 const _amazonCommissionUse =
-    'Mismas que ayudan al mantenimiento de la app y promoción de las mascotas en busca de un hogar.';
+    'Estas comisiones ayudan al mantenimiento de la app y promoción de las mascotas en busca de un hogar.';
 
 /// Gate for every navigation entry/banner. This does not authorize the route:
 /// StoreScreen and the link RPC independently enforce current availability.

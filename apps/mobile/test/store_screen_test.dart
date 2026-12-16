@@ -21,8 +21,8 @@ const _affiliateDisclosure =
     'Como Afiliado de Amazon, percibo dinero con las compras elegibles.';
 
 const _kitDisclosure =
-    'Como afiliado de Amazon, DopMi recibe comisiones por compras elegibles.\n'
-    'Mismas que ayudan al mantenimiento de la app y promoción de las mascotas en busca de un hogar.';
+    '$_affiliateDisclosure\n'
+    'Estas comisiones ayudan al mantenimiento de la app y promoción de las mascotas en busca de un hogar.';
 
 void _expectKitIntroduction(WidgetTester tester) {
   final firstLine = find.text('Cada artículo se compra por separado.');
@@ -559,9 +559,10 @@ void main() {
       preview ? findsOneWidget : findsNothing,
     );
     expect(find.text(_affiliateDisclosure), findsNothing);
+    expect(find.textContaining(_affiliateDisclosure), findsOneWidget);
     final thanks = find.text('Gracias por tu compra.');
     final disclosure = find.text(
-      'Como afiliado de Amazon, DopMi recibe comisiones por compras elegibles. Mismas que ayudan al mantenimiento de la app y promoción de las mascotas en busca de un hogar.',
+      '$_affiliateDisclosure Estas comisiones ayudan al mantenimiento de la app y promoción de las mascotas en busca de un hogar.',
     );
     expect(tester.widget<Text>(thanks).style?.fontSize, 13);
     expect(tester.widget<Text>(disclosure).style?.fontSize, 10);

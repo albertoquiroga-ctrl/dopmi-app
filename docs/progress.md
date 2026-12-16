@@ -1,3 +1,7 @@
+## 16 de diciembre de 2026 — Aviso oficial de Amazon México
+
+[Decisión de #46](https://github.com/albertoquiroga-ctrl/dopmi-operaciones/issues/46#issuecomment-7787204935). Sucesor del Android 493 en 3972d499. Se actualizan el detalle, los kits, la verificación de ambos perfiles y las capturas. La CI y el artefacto nuevo se comprueban por separado en la cola de entrega. El 487 de iOS conserva su propia ruta.
+
 ## 15/dic/2026 CDMX — Comprobación del tercer paso
 
 La CI de 78f1f302 detectó dos omisiones en la explicación de personalización y dos expectativas de navegación que seguían contando dos pasos. Términos y aviso aclaran que cada opción disponible puede quedar desmarcada. Se conservan versiones y permisos. La prueba verifica tres indicadores, la entrada y el regreso del tercer paso en ambos perfiles. Pasaron las 44 pruebas locales de legal_update_access, route_motion y entry_experience. El nuevo SHA requiere CI completa y prueba instalada en la ficha privada de entrega. Se conserva el alta ordinaria pendiente por separado.

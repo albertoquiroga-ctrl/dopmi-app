@@ -268,7 +268,7 @@ Future<void> _captureAmazonStore(WidgetTester tester) async {
     await tester.pumpAndSettle();
 
     const disclosure =
-        'Como afiliado de Amazon, DopMi recibe comisiones por compras elegibles. Mismas que ayudan al mantenimiento de la app y promoción de las mascotas en busca de un hogar.';
+        'Como Afiliado de Amazon, percibo dinero con las compras elegibles. Estas comisiones ayudan al mantenimiento de la app y promoción de las mascotas en busca de un hogar.';
     Future<void> capture(String screen) async {
       expect(find.textContaining('percibo dinero'), findsNothing);
       expect(

@@ -1,3 +1,7 @@
+## 16 de diciembre de 2026 — Aviso oficial de Amazon México
+
+El titular autoriza el texto «Como Afiliado de Amazon, percibo dinero con las compras elegibles.» en los dos kits y el detalle de Amazon México. Se conserva la explicación del uso de las comisiones como oración independiente. Siguen vigentes el tamaño, la posición, el agradecimiento y los destinos.
+
 ## 15 de diciembre de 2026 — Práctica de Adoptar y medición en el tercer paso
 
 El titular limita la integración de Irlanda a los cuatro bloques de [db5654c](https://github.com/albertoquiroga-ctrl/dopmi-functional-mockup/commit/db5654c67ea85d35229019f0cf581b968196e790). Esta decisión sustituye la explicación del 24 de noviembre y la opción conjunta en bienvenida.
