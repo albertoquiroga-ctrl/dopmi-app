@@ -55,17 +55,29 @@ class PrivacyNoticeScreen extends StatelessWidget {
         if (showIosAggregateMeasurement)
           const LegalDocumentSection(
             'Medición agregada de campañas en iOS',
-            iosAggregateNotice,
+            '$iosAggregateNotice El primer mensaje que escribes y envías como '
+                'adoptante tiene prioridad sobre el envío de una ficha a revisión y '
+                'sobre la apertura. El saludo automático no cuenta. Se conserva '
+                'el valor más alto en este dispositivo para evitar repeticiones. '
+                'Puedes desactivar esta medición al apagar Analítica de uso en '
+                'Cuenta y privacidad.',
           ),
         if (showIosAdMeasurement)
           const LegalDocumentSection(
             'Medición de adopciones con Meta en iOS',
             'Adenda meta-ios-2026-12-17 · 17 de diciembre de 2026. '
                 '$iosAdNotice Este permiso es independiente de Android y de '
-                'Analítica de uso. El envío incluye el identificador de la app y '
-                'uno aleatorio del evento. El servidor borra el identificador '
-                'publicitario al confirmar el envío, al retirar el permiso o al '
-                'vencer la ventana de 24 horas. Una solicitud ya despachada puede '
+                'Analítica de uso. El servidor de Dopmi también envía el '
+                'identificador de la app, un código aleatorio del evento y los '
+                'indicadores de autorización. Meta puede relacionar estos datos '
+                'con actividad de otras apps o sitios para medir campañas. '
+                'Cuando vuelves a Dopmi, la app comprueba el permiso de rastreo '
+                'de iOS. Si lo retiraste, bloquea nuevos envíos y avisa al servidor '
+                'cuando hay conexión. El servidor elimina de la cola el identificador '
+                'publicitario y las versiones técnicas al confirmar el envío, al '
+                'recibir el retiro o en la limpieza de pendientes que superan las '
+                '24 horas. Conserva una marca por cuenta y evento para evitar '
+                'duplicados. Una solicitud ya despachada puede '
                 'completarse después de retirar el permiso. Meta trata los datos '
                 'recibidos conforme a su política de privacidad.',
           ),
@@ -92,26 +104,25 @@ class PrivacyNoticeScreen extends StatelessWidget {
               'los datos que ya recibió conforme a su propia política.',
         ),
         const LegalDocumentSection(
-          'Instalaciones y aperturas: medición opcional con Meta',
+          'Instalaciones y aperturas con Meta en Android',
           'Adenda meta-lifecycle-2026-11-24 · 24 de noviembre de 2026. '
               'Si permites «Instalaciones y aperturas con Meta» en este dispositivo, '
-              'Dopmi comparte directamente con Meta el identificador publicitario '
-              'permitido de Android o iOS, el identificador de la app, las versiones '
+              'Dopmi comparte directamente con Meta el identificador publicitario de Android, '
+              'el identificador de la app, las versiones '
               'de Dopmi y del sistema y la señal de instalación o apertura con su '
               'hora. Meta utiliza estos datos para atribuir instalaciones y medir '
-              'y optimizar los anuncios de Dopmi. En iOS también se necesita el '
-              'permiso de rastreo del sistema. Este permiso comienza apagado, se '
+              'y optimizar los anuncios de Dopmi. Este permiso comienza apagado, se '
               'guarda en este dispositivo. Puedes activarlo junto con Analítica de uso '
               'en el tercer paso de la introducción cuando todavía no hay una elección de Meta en este '
               'dispositivo. Puedes cambiar ambos permisos por separado. Esta '
               'medición no activa el diagnóstico ni los eventos de adopción con Meta. Continuar sin '
               'activarlo permite usar la app. Puedes retirarlo en Cuenta y '
-              'privacidad; cerrar sesión no cambia esta elección del dispositivo. '
+              'privacidad. Cerrar sesión no cambia esta elección del dispositivo. '
               'Dopmi no guarda el identificador publicitario para este envío ni '
               'adjunta datos de cuenta, mensajes, fichas o ubicación. Conserva '
               'localmente la elección, la versión de este aviso y marcas mínimas '
               'para evitar repetir instalaciones. Al apagarlo cancela los envíos '
-              'pendientes; una solicitud ya despachada puede completarse. Meta '
+              'pendientes. Una solicitud ya despachada puede completarse. Meta '
               'trata los datos recibidos conforme a su propia política de privacidad.',
         ),
         const LegalDocumentSection(
