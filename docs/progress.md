@@ -1,3 +1,7 @@
+## 17/dic/2026 — Continuar en el segundo paso de Adoptar
+
+[Entrega #122](https://github.com/albertoquiroga-ctrl/dopmi-operaciones/issues/122) sobre 3972d499. La indicación del titular sustituye el texto del botón de Luna en la referencia db5654c67ea85d35229019f0cf581b968196e790. Pasaron 49 pruebas de navegación y acceso y una captura local en Flutter. La imagen está en `.tools/continuar/Luna.png`. La revisión independiente confirmó el alcance. La verificación en dispositivo corresponde al siguiente artefacto.
+
 ## 15/dic/2026 CDMX — Comprobación del tercer paso
 
 La CI de 78f1f302 detectó dos omisiones en la explicación de personalización y dos expectativas de navegación que seguían contando dos pasos. Términos y aviso aclaran que cada opción disponible puede quedar desmarcada. Se conservan versiones y permisos. La prueba verifica tres indicadores, la entrada y el regreso del tercer paso en ambos perfiles. Pasaron las 44 pruebas locales de legal_update_access, route_motion y entry_experience. El nuevo SHA requiere CI completa y prueba instalada en la ficha privada de entrega. Se conserva el alta ordinaria pendiente por separado.

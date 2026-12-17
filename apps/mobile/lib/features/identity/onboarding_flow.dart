@@ -98,7 +98,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             (
               'Conoce a quien cuida cada historia.',
               'Revisa salud y convivencia, conoce al rescatista y escríbele directo.',
-              'Quiero adoptar',
+              'Continuar',
             ),
           ];
     if (!donate && step == slides.length) {

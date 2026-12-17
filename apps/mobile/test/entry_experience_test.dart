@@ -174,7 +174,7 @@ void main() {
         expect(measurement, findsNothing);
         await tap(find.text('Continuar'));
         await tap(find.text('Continuar'));
-        await tap(find.text('Quiero adoptar'));
+        await tap(find.text('Continuar'));
         expect(find.text('Ayúdanos a llegar a más personas'), findsOneWidget);
         await tap(find.text('Ver detalles y personalizar'));
         if (!google) await tap(find.byKey(const ValueKey('onboarding-google')));
@@ -182,7 +182,7 @@ void main() {
           await tap(find.byKey(const ValueKey('onboarding-meta')));
         }
         await tap(find.byTooltip('Volver'));
-        await tap(find.text('Quiero adoptar'));
+        await tap(find.text('Continuar'));
         final googleCheck = find.byKey(const ValueKey('onboarding-google'));
         expect(tester.widget<CheckboxListTile>(googleCheck).value, google);
         expect(
@@ -329,7 +329,7 @@ void main() {
       saved: 'rescuer',
       expected: 'donor',
       route: '/adoptions',
-      cta: 'Quiero adoptar',
+      cta: 'Continuar',
     ),
   ]) {
     testWidgets(

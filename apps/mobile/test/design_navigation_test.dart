@@ -187,7 +187,7 @@ void main() {
         final finish = find.widgetWithText(
           FilledButton,
           intent == 'adopt'
-              ? 'Quiero adoptar'
+              ? 'Continuar'
               : intent == 'donate'
               ? 'Quiero ayudar'
               : 'Empezar',

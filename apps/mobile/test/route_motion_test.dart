@@ -79,9 +79,7 @@ void main() {
         );
         await tester.pump(const Duration(milliseconds: 225));
         expect(tester.widget<Opacity>(entrance).opacity, 1);
-        final third = find.text(
-          intent == 'adopt' ? 'Quiero adoptar' : 'Empezar',
-        );
+        final third = find.text(intent == 'adopt' ? 'Continuar' : 'Empezar');
         await tester.ensureVisible(third);
         await tester.pumpAndSettle();
         await tester.tap(third);

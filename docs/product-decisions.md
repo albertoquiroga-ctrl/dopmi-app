@@ -1,3 +1,7 @@
+## 17/dic/2026 — Botón de Luna
+
+Por indicación del titular, el segundo paso de Adoptar («Conoce a quien cuida cada historia.») dice «Continuar» y abre el paso de medición. El segundo paso de Rescatista conserva «Empezar».
+
 ## 15 de diciembre de 2026 — Práctica de Adoptar y medición en el tercer paso
 
 El titular limita la integración de Irlanda a los cuatro bloques de [db5654c](https://github.com/albertoquiroga-ctrl/dopmi-functional-mockup/commit/db5654c67ea85d35229019f0cf581b968196e790). Esta decisión sustituye la explicación del 24 de noviembre y la opción conjunta en bienvenida.
