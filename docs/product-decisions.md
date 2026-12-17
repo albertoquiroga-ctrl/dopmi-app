@@ -1,3 +1,7 @@
+## 17/dic/2026 — Botón naranja en medición
+
+El botón «Aceptar y continuar» del tercer paso de Adoptar y Rescatista usa el mismo naranja que «Continuar» y mantiene las letras blancas.
+
 ## 17/dic/2026 — Botón de Luna
 
 Por indicación del titular, el segundo paso de Adoptar («Conoce a quien cuida cada historia.») dice «Continuar» y abre el paso de medición. El segundo paso de Rescatista conserva «Empezar».

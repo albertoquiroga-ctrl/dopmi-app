@@ -1,3 +1,7 @@
+## 17/dic/2026 — Botón naranja en medición
+
+[Entrega #124](https://github.com/albertoquiroga-ctrl/dopmi-operaciones/issues/124) sobre d77c10bf, referencia db5654c67ea85d35229019f0cf581b968196e790. Se cambió únicamente el fondo del botón principal. Pasaron 38 pruebas de navegación y acceso y una comprobación visual con capturas idénticas de ambos perfiles en `.tools/continuar/medicion.png` y `.tools/continuar/medicion-rescatista.png`.
+
 ## 17/dic/2026 — Continuar en el segundo paso de Adoptar
 
 [Entrega #122](https://github.com/albertoquiroga-ctrl/dopmi-operaciones/issues/122) sobre 3972d499. La indicación del titular sustituye el texto del botón de Luna en la referencia db5654c67ea85d35229019f0cf581b968196e790. Pasaron 49 pruebas de navegación y acceso y una captura local en Flutter. La imagen está en `.tools/continuar/Luna.png`. La revisión independiente confirmó el alcance. La verificación en dispositivo corresponde al siguiente artefacto.
