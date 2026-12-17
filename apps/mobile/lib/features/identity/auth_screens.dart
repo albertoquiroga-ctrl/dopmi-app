@@ -82,11 +82,11 @@ class _AuthFormScreenState extends ConsumerState<AuthFormScreen> {
     super.dispose();
   }
 
+  bool get needsTerms => widget.mode == AuthFormMode.signup && !access.terms;
+
   Future<void> submit() async {
     if (busy || !form.currentState!.validate()) return;
-    if ((widget.mode == AuthFormMode.signup ||
-            widget.mode == AuthFormMode.login) &&
-        !access.terms) {
+    if (needsTerms) {
       setState(() => error = 'Acepta los términos y el aviso de privacidad.');
       return;
     }
@@ -206,7 +206,7 @@ class _AuthFormScreenState extends ConsumerState<AuthFormScreen> {
   }
 
   Future<void> social(String provider) async {
-    if (busy || !access.terms) return;
+    if (busy || needsTerms) return;
     setState(() {
       busy = true;
       error = null;
@@ -219,7 +219,11 @@ class _AuthFormScreenState extends ConsumerState<AuthFormScreen> {
     try {
       await ref
           .read(identityRepositoryProvider)
-          .oauth(provider, accessAnalytics: access.analytics);
+          .oauth(
+            provider,
+            accessAnalytics: access.analytics,
+            acceptedTerms: widget.mode == AuthFormMode.signup && access.terms,
+          );
     } catch (cause) {
       experience.cancelAuthentication(request);
       if (mounted) {
@@ -420,10 +424,11 @@ class _AuthFormScreenState extends ConsumerState<AuthFormScreen> {
                         ),
                       ),
                     ),
-                  if (login || signup)
+                  if (signup || (login && widget.initialAccess == null))
                     AuthAccessFields(
                       selection: access,
-                      showAnalytics: login && widget.initialAccess == null,
+                      showTerms: signup,
+                      showAnalytics: login,
                       onChanged: busy
                           ? null
                           : (value) => setState(() => access = value),
@@ -439,9 +444,7 @@ class _AuthFormScreenState extends ConsumerState<AuthFormScreen> {
                     },
                     busy: busy,
                     textAlign: TextAlign.center,
-                    onPressed: (signup || login) && !access.terms
-                        ? null
-                        : submit,
+                    onPressed: needsTerms ? null : submit,
                   ),
                   if ((login && needsEmailConfirmation) ||
                       widget.mode == AuthFormMode.forgot)
@@ -459,7 +462,7 @@ class _AuthFormScreenState extends ConsumerState<AuthFormScreen> {
                     AuthProviderIcons(
                       google: config.googleEnabled,
                       apple: config.appleNativeAvailable,
-                      busy: busy || !access.terms,
+                      busy: busy || needsTerms,
                       onPick: social,
                     ),
                   if (login || signup)

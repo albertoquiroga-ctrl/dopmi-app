@@ -883,7 +883,11 @@ class _AccountSocialActionsState extends ConsumerState<AccountSocialActions> {
     try {
       await ref
           .read(identityRepositoryProvider)
-          .oauth(provider, accessAnalytics: access.analytics);
+          .oauth(
+            provider,
+            accessAnalytics: access.analytics,
+            acceptedTerms: access.terms,
+          );
     } catch (cause) {
       experience.cancelAuthentication(request);
       if (mounted) setState(() => error = identityError(cause));

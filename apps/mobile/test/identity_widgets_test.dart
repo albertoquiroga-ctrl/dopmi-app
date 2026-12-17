@@ -18,7 +18,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show AuthException;
 
-import 'auth_test_actions.dart';
 import 'community_test.dart' show FakeCommunity;
 import 'fake_identity_repository.dart';
 import 'fake_account_photo_repository.dart';
@@ -824,8 +823,8 @@ void main() {
         (widget) =>
             widget is IconButton && widget.tooltip == 'Continuar con Google',
       );
-      expect(tester.widget<IconButton>(google).onPressed, isNull);
-      await acceptAccessTerms(tester);
+      expect(find.byType(AuthConsentRow), findsNothing);
+      expect(tester.widget<IconButton>(google).onPressed, isNotNull);
       await tester.ensureVisible(google);
       await tester.pumpAndSettle();
       await tester.tap(google);
@@ -1313,7 +1312,7 @@ void main() {
         await tester.ensureVisible(analytics);
         await tester.tap(analytics);
         await tester.pumpAndSettle();
-        await acceptAccessTerms(tester);
+        expect(find.byType(AuthConsentRow), findsNothing);
         await tester.ensureVisible(submit);
         await tester.tap(submit);
         await tester.pumpAndSettle();
@@ -1387,7 +1386,11 @@ class BlockingFormSocial extends FakeIdentityRepository {
   final requests = <String>[];
   final analyticsChoices = <bool?>[];
   @override
-  Future<void> oauth(String provider, {bool? accessAnalytics}) {
+  Future<void> oauth(
+    String provider, {
+    bool? accessAnalytics,
+    bool acceptedTerms = false,
+  }) {
     requests.add(provider);
     analyticsChoices.add(accessAnalytics);
     return response.future;

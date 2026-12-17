@@ -1,3 +1,7 @@
+## 17/dic/2026 — Inicia sesión sin casilla de términos
+
+Por indicación del titular, sólo «Inicia sesión» omite la casilla de términos y aviso de privacidad. El acceso con correo, Google o Apple mantiene las preferencias de medición y deja cualquier aceptación pendiente para la pantalla de consentimiento. Registro y bienvenida conservan sus requisitos.
+
 ## 17/dic/2026 — Botón naranja en medición
 
 El botón «Aceptar y continuar» del tercer paso de Adoptar y Rescatista usa el mismo naranja que «Continuar» y mantiene las letras blancas.

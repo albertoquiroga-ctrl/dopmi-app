@@ -143,7 +143,11 @@ abstract class IdentityRepository {
   Future<void> updatePassword(String password);
   Future<EmailChangeStatus> changeEmail(String email);
   Future<void> logout();
-  Future<void> oauth(String provider, {bool? accessAnalytics});
+  Future<void> oauth(
+    String provider, {
+    bool? accessAnalytics,
+    bool acceptedTerms = false,
+  });
   Future<void> linkProvider(String provider);
   Future<Profile> loadProfile();
   Future<AccountNames> loadAccountNames();
@@ -309,6 +313,7 @@ class SupabaseIdentityRepository implements IdentityRepository {
     bool? analytics,
     Future<AuthResponse?> Function() authenticate, {
     bool emailSignup = false,
+    bool acceptedTerms = false,
   }) async {
     if (analytics == null) {
       await authenticate();
@@ -347,6 +352,9 @@ class SupabaseIdentityRepository implements IdentityRepository {
         environment: config.environment,
       );
       if (needsLegal) {
+        // Login alone is not acceptance. The legal gate handles pending
+        // documents and loadProfile reconciles analytics after acceptance.
+        if (!emailSignup && !acceptedTerms) return;
         await client
             .rpc(
               'accept_current_legal',
@@ -506,7 +514,11 @@ class SupabaseIdentityRepository implements IdentityRepository {
   @override
   Future<void> logout() => client.auth.signOut(scope: SignOutScope.local);
   @override
-  Future<void> oauth(String provider, {bool? accessAnalytics}) async {
+  Future<void> oauth(
+    String provider, {
+    bool? accessAnalytics,
+    bool acceptedTerms = false,
+  }) async {
     if (!['google', 'apple'].contains(provider) ||
         (provider == 'google' && !config.googleEnabled) ||
         (provider == 'apple' && !config.appleEnabled)) {
@@ -542,7 +554,7 @@ class SupabaseIdentityRepository implements IdentityRepository {
             }
           }
           return response;
-        });
+        }, acceptedTerms: acceptedTerms);
         if (appleError != null) {
           Error.throwWithStackTrace(appleError!, appleStack!);
         }

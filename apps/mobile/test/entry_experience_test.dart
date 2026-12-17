@@ -56,12 +56,18 @@ Profile _profile({
 class _SocialIdentity extends FakeIdentityRepository {
   final providers = <String>[];
   final analyticsChoices = <bool?>[];
+  final termsChoices = <bool>[];
   bool failOAuth = false;
 
   @override
-  Future<void> oauth(String provider, {bool? accessAnalytics}) async {
+  Future<void> oauth(
+    String provider, {
+    bool? accessAnalytics,
+    bool acceptedTerms = false,
+  }) async {
     providers.add(provider);
     analyticsChoices.add(accessAnalytics);
+    termsChoices.add(acceptedTerms);
     if (failOAuth) throw StateError('provider_not_configured');
     // A browser launch returns before the authentication callback arrives.
   }
@@ -238,8 +244,9 @@ void main() {
       'ana@example.test',
     );
     await tester.enterText(find.byType(TextFormField).at(1), 'Password1234');
-    await acceptAccessTerms(tester);
+    expect(find.byType(AuthConsentRow), findsNothing);
     final button = find.widgetWithText(FilledButton, 'Inicia sesión');
+    expect(tester.widget<FilledButton>(button).onPressed, isNotNull);
     await tester.ensureVisible(button);
     await tester.pumpAndSettle();
     await tester.tap(button);
@@ -404,6 +411,10 @@ void main() {
     await tester.ensureVisible(signup);
     await tester.tap(signup);
     await tester.pumpAndSettle();
+    expect(
+      tester.widget<AuthConsentRow>(find.byType(AuthConsentRow)).value,
+      isFalse,
+    );
     final signIn = find.widgetWithText(TextButton, 'Inicia sesión');
     await tester.ensureVisible(signIn);
     await tester.tap(signIn);
@@ -463,12 +474,17 @@ void main() {
       await tester.ensureVisible(link);
       await tester.tap(link);
       await tester.pumpAndSettle();
-      expect(
-        tester
-            .widget<AuthAccessFields>(find.byType(AuthAccessFields))
-            .selection,
-        (terms: true, analytics: false),
-      );
+      if (route == '/login') {
+        expect(find.byType(AuthConsentRow), findsNothing);
+        expect(find.byType(AuthMeasurementChoice), findsNothing);
+      } else {
+        expect(
+          tester
+              .widget<AuthAccessFields>(find.byType(AuthAccessFields))
+              .selection,
+          (terms: true, analytics: false),
+        );
+      }
       expect(repo.providers, isEmpty);
     });
   }
@@ -489,7 +505,15 @@ void main() {
         terms: false,
         analytics: false,
       ));
-      expect(tester.widget<IconButton>(button).onPressed, isNull);
+      final login = route == '/login';
+      expect(
+        find.byType(AuthConsentRow),
+        login ? findsNothing : findsOneWidget,
+      );
+      expect(
+        tester.widget<IconButton>(button).onPressed,
+        login ? isNotNull : isNull,
+      );
       final analytics = find.byKey(const ValueKey('access-usage-analytics'));
       if (route == '/login') {
         await tester.ensureVisible(analytics);
@@ -502,22 +526,26 @@ void main() {
         terms: false,
         analytics: route == '/login',
       ));
-      expect(tester.widget<IconButton>(button).onPressed, isNull);
+      expect(
+        tester.widget<IconButton>(button).onPressed,
+        login ? isNotNull : isNull,
+      );
       if (route != '/start') {
         final label = route == '/signup' ? 'Crea una cuenta' : 'Inicia sesión';
         expect(
           tester
               .widget<FilledButton>(find.widgetWithText(FilledButton, label))
               .onPressed,
-          isNull,
+          login ? isNotNull : isNull,
         );
       }
-      await acceptAccessTerms(tester);
+      if (!login) await acceptAccessTerms(tester);
       await tester.ensureVisible(google);
       await tester.tap(google);
       await tester.pumpAndSettle();
       expect(repo.providers, ['google']);
-      expect(repo.analyticsChoices, [route == '/login']);
+      expect(repo.analyticsChoices, [login]);
+      expect(repo.termsChoices, [!login]);
       expect(repo.current, isNull);
       expect(repo.experienceRequests, isEmpty);
       repo.emit(const IdentityEvent(_account));
@@ -528,7 +556,7 @@ void main() {
     });
   }
 
-  testWidgets('Apple access requires terms and accepts analytics left off', (
+  testWidgets('Apple sign-in needs no terms check and leaves analytics off', (
     tester,
   ) async {
     final repo = _SocialIdentity();
@@ -537,8 +565,8 @@ void main() {
       (widget) =>
           widget is IconButton && widget.tooltip == 'Continuar con Apple',
     );
-    expect(tester.widget<IconButton>(apple).onPressed, isNull);
-    await acceptAccessTerms(tester);
+    expect(find.byType(AuthConsentRow), findsNothing);
+    expect(tester.widget<IconButton>(apple).onPressed, isNotNull);
     await tester.ensureVisible(apple);
     await tester.tap(apple);
     await tester.pumpAndSettle();
@@ -592,6 +620,17 @@ void main() {
     expect(experience.value, AccountExperience.rescuer);
   });
 
+  testWidgets('login never accepts missing terms for the account', (
+    tester,
+  ) async {
+    final repo = FakeIdentityRepository()..profile = _profile(accepted: false);
+    final container = await start(tester, repo, '/login');
+    await login(tester);
+    expect(container.read(routerProvider).state.uri.path, '/consent');
+    expect(find.byType(ConsentScreen), findsOneWidget);
+    expect(repo.consentCount, 0);
+  });
+
   testWidgets('a social choice cannot bypass current legal consent', (
     tester,
   ) async {
@@ -637,7 +676,7 @@ void main() {
           ..profile = _profile()
           ..failOAuth = !leave;
         final container = await start(tester, repo, '/login?intent=rescue');
-        await acceptAccessTerms(tester);
+        expect(find.byType(AuthConsentRow), findsNothing);
         final google = find.byTooltip('Continuar con Google');
         await tester.ensureVisible(google);
         await tester.tap(google);

@@ -1,3 +1,7 @@
+## 17/dic/2026 — Inicia sesión sin casilla de términos
+
+[Entrega #125](https://github.com/albertoquiroga-ctrl/dopmi-operaciones/issues/125) sobre 232765cb. La instrucción del titular acota el cambio a «Inicia sesión» de la referencia db5654c67ea85d35229019f0cf581b968196e790. Se separó el acceso de la aceptación explícita de documentos. Pasaron 123 pruebas de acceso, consentimiento y navegación con servicios simulados. Tras fallar el capturador temporal, el recorrido de captura del proyecto verificó el acceso directo, desde bienvenida y el registro a escala normal y ampliada. Evidencia local en `.tools/continuar/access-login-from-start.png` y `.tools/continuar/access-signup.png`. Revisión independiente sin bloqueos. Pendiente de integración y validación instalada.
+
 ## 17/dic/2026 — Botón naranja en medición
 
 [Entrega #124](https://github.com/albertoquiroga-ctrl/dopmi-operaciones/issues/124) sobre d77c10bf, referencia db5654c67ea85d35229019f0cf581b968196e790. Se cambió únicamente el fondo del botón principal. Pasaron 38 pruebas de navegación y acceso y una comprobación visual con capturas idénticas de ambos perfiles en `.tools/continuar/medicion.png` y `.tools/continuar/medicion-rescatista.png`.

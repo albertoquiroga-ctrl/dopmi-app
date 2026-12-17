@@ -179,26 +179,29 @@ class AuthAccessFields extends StatelessWidget {
     super.key,
     required this.selection,
     required this.onChanged,
+    this.showTerms = true,
     this.showAnalytics = true,
   });
 
   final AuthAccessSelection selection;
   final ValueChanged<AuthAccessSelection>? onChanged;
+  final bool showTerms;
   final bool showAnalytics;
 
   @override
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      AuthConsentRow(
-        value: selection.terms,
-        onChanged: onChanged == null
-            ? null
-            : (terms) =>
-                  onChanged!((terms: terms, analytics: selection.analytics)),
-        onOpenTerms: () => context.push('/terms'),
-        onOpenPrivacy: () => context.push('/privacy-notice'),
-      ),
+      if (showTerms)
+        AuthConsentRow(
+          value: selection.terms,
+          onChanged: onChanged == null
+              ? null
+              : (terms) =>
+                    onChanged!((terms: terms, analytics: selection.analytics)),
+          onOpenTerms: () => context.push('/terms'),
+          onOpenPrivacy: () => context.push('/privacy-notice'),
+        ),
       if (showAnalytics)
         AuthMeasurementChoice(
           key: const ValueKey('access-usage-analytics'),
