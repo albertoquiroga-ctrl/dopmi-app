@@ -4,12 +4,14 @@ import importlib.util
 import json
 import os
 from pathlib import Path
+import plistlib
 import re
 import shutil
 import subprocess
 import sys
 import tempfile
 import unittest
+import xml.etree.ElementTree as ET
 from unittest.mock import patch
 
 spec = importlib.util.spec_from_file_location("mobile_config", Path(__file__).with_name("write-mobile-config.py"))
@@ -395,7 +397,7 @@ class MobileConfigTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             config.build_config({**self.env, "SUPABASE_PUBLISHABLE_KEY": f"e30.{payload}.signature"})
 
-    def test_firebase_is_limited_to_measurement_sdks(self):
+    def test_firebase_is_limited_to_measurement_and_chat_push_sdks(self):
         pubspec = (Path(__file__).resolve().parents[1] / "apps/mobile/pubspec.yaml").read_text()
         declared = {
             line.split(":", 1)[0].strip()
@@ -404,9 +406,23 @@ class MobileConfigTests(unittest.TestCase):
         }
         self.assertEqual(
             declared,
-            {"firebase_core", "firebase_analytics", "firebase_crashlytics"},
-            "Firebase must remain limited to optional Analytics and Crashlytics; Supabase is the product backend.",
+            {"firebase_core", "firebase_analytics", "firebase_crashlytics", "firebase_messaging"},
+            "Firebase supports optional measurement and chat push. Supabase remains the product backend.",
         )
+
+    def test_chat_push_native_configuration(self):
+        mobile = Path(__file__).resolve().parents[1] / "apps/mobile"
+        android = "{http://schemas.android.com/apk/res/android}"
+        manifest = ET.parse(mobile / "android/app/src/main/AndroidManifest.xml").getroot()
+        self.assertIn("android.permission.POST_NOTIFICATIONS",
+                      {entry.get(android + "name") for entry in manifest.findall("uses-permission")})
+        metadata = {entry.get(android + "name"): entry.get(android + "value")
+                    for entry in manifest.findall("application/meta-data")}
+        self.assertEqual(metadata["firebase_messaging_auto_init_enabled"], "false")
+        runner = mobile / "ios/Runner"
+        self.assertFalse(plistlib.loads((runner / "Info.plist").read_bytes())["FirebaseMessagingAutoInitEnabled"])
+        entitlements = plistlib.loads((runner / "Runner.entitlements").read_bytes())
+        self.assertEqual(entitlements["aps-environment"], "$(DOPMI_APS_ENVIRONMENT)")
 
     def test_native_wallets_require_guardian_workflow_and_explicit_flag(self):
         self.env.update(ENABLE_NATIVE_WALLETS_TEST="true", STRIPE_PUBLISHABLE_KEY_TEST="pk_test_fixture")
