@@ -27,7 +27,9 @@ class StorePromotion extends ConsumerWidget {
             clipBehavior: Clip.antiAlias,
             child: InkWell(
               onTap: () => context.push('/store', extra: source),
-              child: rescuer ? _RescuerStoreCard(text) : _ProfileStoreCard(text),
+              child: rescuer
+                  ? _RescuerStoreCard(text)
+                  : _ProfileStoreCard(text),
             ),
           ),
         ),
