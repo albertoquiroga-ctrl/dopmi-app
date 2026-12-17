@@ -7,6 +7,8 @@ import 'package:uuid/uuid.dart';
 import '../../core/android_rescuer_acquisition.dart';
 import '../../core/ios_cpp_acquisition.dart';
 import '../../core/measurement.dart';
+import '../../core/ios_ad_measurement_notice.dart';
+import 'ios_meta_ads_control.dart';
 import '../../core/meta_ads_measurement.dart';
 import '../../core/ui.dart';
 import '../../core/usage_analytics_choice.dart';
@@ -254,7 +256,8 @@ class _AccountPrivacyScreenState extends ConsumerState<AccountPrivacyScreen> {
     final measurement = ref.watch(measurementControllerProvider);
     final metaAds = ref.watch(metaAdsPreferenceServiceProvider);
     final metaAdsCaptureAvailable =
-        ref.watch(metaAdsMeasurementProvider) != null;
+        ref.watch(metaAdsMeasurementProvider) != null &&
+        ref.watch(iosMetaAdsProvider) == null;
     final config = ref.watch(configProvider);
     final linked = ref.read(identityRepositoryProvider).linkedProviders;
     final rescuer =
@@ -307,6 +310,7 @@ class _AccountPrivacyScreenState extends ConsumerState<AccountPrivacyScreen> {
               'Comparte navegación y conversiones básicas. $adopterMessageAnalyticsNotice '
               '${supportsPlayInstallReferrer ? 'En Android, puede vincular la campaña de Google Play con tu primera ficha enviada y aprobada, tu primer saludo automático, tu primer mensaje enviado como adoptante y tu primera respuesta como rescatista. ' : ''}'
               '${supportsIosCppAcquisition ? 'En iPhone, puede vincular la página de App Store desde la que abriste Dopmi con tu primera ficha enviada y aprobada, tu primer saludo automático, tu primer mensaje enviado como adoptante y tu primera respuesta como rescatista. ' : ''}'
+              "${showIosAggregateMeasurement ? '$iosAggregateNotice ' : ''}"
               'Los eventos definidos por Dopmi no incluyen el contenido de mensajes, documentos, ubicación, correo ni datos financieros. '
               'Firebase puede estimar una zona aproximada a partir de tu conexión. Puedes desactivarla sin perder las funciones de Dopmi.',
             ),
@@ -328,6 +332,7 @@ class _AccountPrivacyScreenState extends ConsumerState<AccountPrivacyScreen> {
               isError: measurement.lastAnalyticsResult != 'aceptado_por_sdk',
             ),
           ],
+          const IosMetaAdsControl(),
           if (metaAds != null)
             metaAdsControl(metaAds, captureAvailable: metaAdsCaptureAvailable),
           const MetaLifecyclePrivacyControl(),

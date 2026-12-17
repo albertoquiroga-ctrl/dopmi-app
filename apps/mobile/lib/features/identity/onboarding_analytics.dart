@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/design_tokens.dart';
 import '../../core/donor_canvas.dart';
 import '../../core/meta_lifecycle_provider.dart';
+import '../../core/ios_ad_measurement_notice.dart';
 import 'identity_controller.dart';
 
 /// The installation remembers the onboarding answer, never an account grant.
@@ -81,6 +82,9 @@ class _OnboardingAnalyticsState extends ConsumerState<OnboardingAnalytics> {
       }
     }
     try {
+      if (showIosAggregateMeasurement) {
+        await prefs?.setBool(iosAggregateChoiceKey, google);
+      }
       await prefs?.setBool('dopmi.onboardingGoogle', google);
       await prefs?.setBool(
         usageAnalyticsOptInKey,
@@ -146,6 +150,10 @@ class _OnboardingAnalyticsState extends ConsumerState<OnboardingAnalytics> {
                           'Con tu permiso, vinculamos tu actividad en Dopmi y la analítica de uso recibe información para medir nuestros anuncios.\n\nPuedes cambiar tu elección cuando quieras desde tu Perfil.',
                           style: copy,
                         ),
+                        if (showIosAggregateMeasurement) ...[
+                          const SizedBox(height: 12),
+                          const Text(iosAggregateNotice, style: copy),
+                        ],
                         Align(
                           alignment: Alignment.centerLeft,
                           child: TextButton.icon(

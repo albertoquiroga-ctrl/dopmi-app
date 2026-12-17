@@ -652,6 +652,9 @@ class _PublicationState extends ConsumerState<PublicationScreen> {
     final source = repo;
     final actor = source.userId;
     final report = _formReporter(source, actor);
+    final scoreSubmission = action == 'submit'
+        ? _currentPublicationMeasurement(source, actor)?.prepareIosSubmission()
+        : null;
     if (action == 'submit') {
       report('adoption_submit_attempted');
       if (!form.currentState!.validate()) {
@@ -680,6 +683,7 @@ class _PublicationState extends ConsumerState<PublicationScreen> {
       );
       final measurement = _currentPublicationMeasurement(source, actor);
       if (measurement != null) {
+        if (result.status == 'submitted') scoreSubmission?.call();
         unawaited(measurement.event('publication_submitted'));
       }
     }

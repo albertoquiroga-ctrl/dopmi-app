@@ -17,6 +17,7 @@ class AppConfig {
     this.googleServerClientId = '',
     this.googleIosClientId = '',
     this.measurementTestEnabled = false,
+    this.iosMetaAdsEnabled = false,
     this.metaAdsMeasurementEnabled = false,
     this.metaLifecycleEnabled = false,
     this.metaAppId = '',
@@ -37,6 +38,7 @@ class AppConfig {
     googleServerClientId: String.fromEnvironment('GOOGLE_SERVER_CLIENT_ID'),
     googleIosClientId: String.fromEnvironment('GOOGLE_IOS_CLIENT_ID'),
     measurementTestEnabled: bool.fromEnvironment('ENABLE_MEASUREMENT_TEST'),
+    iosMetaAdsEnabled: bool.fromEnvironment('IOS_META_ADS_MEASUREMENT'),
     metaAdsMeasurementEnabled: bool.fromEnvironment(
       'ENABLE_META_ADS_MEASUREMENT',
     ),
@@ -61,6 +63,7 @@ class AppConfig {
   final String environment;
   final String googleServerClientId, googleIosClientId;
   final bool measurementTestEnabled;
+  final bool iosMetaAdsEnabled;
   final bool metaAdsMeasurementEnabled;
   final bool metaLifecycleEnabled;
   final String metaAppId, metaAppClientToken;

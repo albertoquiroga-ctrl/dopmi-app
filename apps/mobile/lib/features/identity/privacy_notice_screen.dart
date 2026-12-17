@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/config/adoption_only_build.dart';
 import '../../core/ui.dart';
+import '../../core/ios_ad_measurement_notice.dart';
 import '../../core/usage_analytics_choice.dart';
 import 'legal_document_frame.dart';
 import 'identity_repository.dart';
@@ -51,6 +52,23 @@ class PrivacyNoticeScreen extends StatelessWidget {
           'Medición y permisos',
           'La Analítica de uso es opcional. En el tercer paso de la introducción puedes personalizar la medición de Google y, en dispositivos compatibles, las instalaciones y aperturas con Meta, o continuar sin medición. Al personalizar la medición puedes dejar desmarcada cualquier opción disponible. Puedes entrar sin activarla. Aceptar este aviso no activa la analítica ni la medición de anuncios. Respetamos las preferencias ya guardadas y puedes cambiar cada permiso en Cuenta y privacidad. Firebase (Google) mide eventos de uso e identificadores técnicos para mejorar la app y puede estimar una zona aproximada por tu conexión. $adopterMessageAnalyticsNotice Los eventos de Dopmi no adjuntan mensajes, documentos, coordenadas, correo ni datos financieros. Dopmi puede vincular campañas con tu cuenta y primeros hitos para evaluar qué difusión ayuda a que más personas publiquen o contacten; no envía el contenido de mensajes a Firebase. La elección, el aviso y la fecha se registran en el servidor. Crashlytics para errores y la medición de publicaciones se eligen por separado y no se activan con Analítica. Estos servicios no sustituyen a Supabase como autenticación o base del producto. Los permisos de fotos, cámara y ubicación se solicitan para la función que los necesita; puedes negarlos o cambiarlos en los ajustes del dispositivo. Al publicar una mascota puedes colocar su punto manualmente en el mapa. Aceptar este aviso no autoriza un cobro ni activa Guardián.',
         ),
+        if (showIosAggregateMeasurement)
+          const LegalDocumentSection(
+            'Medición agregada de campañas en iOS',
+            iosAggregateNotice,
+          ),
+        if (showIosAdMeasurement)
+          const LegalDocumentSection(
+            'Medición de adopciones con Meta en iOS',
+            'Adenda meta-ios-2026-12-17 · 17 de diciembre de 2026. '
+                '$iosAdNotice Este permiso es independiente de Android y de '
+                'Analítica de uso. El envío incluye el identificador de la app y '
+                'uno aleatorio del evento. El servidor borra el identificador '
+                'publicitario al confirmar el envío, al retirar el permiso o al '
+                'vencer la ventana de 24 horas. Una solicitud ya despachada puede '
+                'completarse después de retirar el permiso. Meta trata los datos '
+                'recibidos conforme a su política de privacidad.',
+          ),
         const LegalDocumentSection(
           'Medición de anuncios con Meta en Android',
           'Adenda meta-ads-2026-11-22 · 22 de noviembre de 2026. '

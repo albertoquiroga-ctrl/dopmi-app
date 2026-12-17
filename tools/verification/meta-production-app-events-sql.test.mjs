@@ -12,6 +12,7 @@ const laterMetaMigrations = [
   '20261201164350_meta_samsung_scoped_test_events.sql',
   '20261201212758_separate_meta_lifecycle_gate.sql',
 ];
+const iosMetaMigration = '20261217150500_meta_ios_value_events.sql';
 const protectedFunctions = [
   'public.dopmi_send_message(uuid,uuid,text)',
   'public.dopmi_send_message_v2(uuid,uuid,text,text)',
@@ -75,10 +76,10 @@ test('Meta production preference, message envelope, private submission and worke
 });
 
 test('scoped test runs the canonical product routes with explicit consent under a closed gate', async t => {
-  for (const file of laterMetaMigrations) {
+  for (const file of [...laterMetaMigrations, iosMetaMigration]) {
     await db.exec(await readFile(new URL('../../supabase/migrations/' + file, import.meta.url), 'utf8'));
   }
-  for (const name of ['meta_scoped_test_events', 'meta_production_app_events', 'meta_lifecycle_gate']) {
+  for (const name of ['meta_scoped_test_events', 'meta_production_app_events', 'meta_lifecycle_gate', 'meta_ios_value_events']) {
     const result = await db.exec(await readFile(new URL('../../supabase/tests/' + name + '.test.sql', import.meta.url), 'utf8'));
     const reports = result.flatMap(item => item.rows).flatMap(Object.values).filter(value => typeof value === 'string');
     assert.deepEqual(reports.filter(value => value.startsWith('not ok')), []);
@@ -139,6 +140,13 @@ test('real PostgreSQL: production Meta pgTAP and message/revocation races preser
       assert.ok(results.some(item => /^1\.\.[1-9][0-9]+$/.test(item)));
       t.diagnostic(name + ': ' + results.filter(item => item.startsWith('ok ')).length + ' native assertions');
     }
+    await control.query(await readFile(new URL(iosMetaMigration, directory), 'utf8'));
+    const ios = await readFile(new URL('../../supabase/tests/meta_ios_value_events.test.sql', import.meta.url), 'utf8');
+    const iosReports = (await control.query(ios)).flatMap(item => item.rows).flatMap(Object.values)
+      .filter(item => typeof item === 'string');
+    assert.deepEqual(iosReports.filter(item => item.startsWith('not ok')), []);
+    assert.ok(iosReports.some(item => /^1\.\.[1-9][0-9]+$/.test(item)));
+    t.diagnostic(iosReports.filter(item => item.startsWith('ok ')).length + ' native iOS assertions');
     const sql = await readFile(new URL('../../supabase/tests/meta_production_app_events.test.sql', import.meta.url), 'utf8');
     const result = await control.query(sql);
     const reports = result.flatMap(item => item.rows).flatMap(Object.values).filter(item => typeof item === 'string');

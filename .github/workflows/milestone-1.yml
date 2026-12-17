@@ -25,6 +25,8 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - name: Validate mobile build configuration
         run: python3 scripts/test_mobile_config.py
+      - name: Check independent iOS measurement profiles
+        run: python3 scripts/test_ios_measurement.py
       - name: Validate isolated Firebase client configuration
         run: python3 scripts/test_firebase_config.py
       - uses: actions/setup-node@v4
@@ -80,6 +82,11 @@ jobs:
           DOPMI_VALUE_SIGNALS_POSTGRES_TEST: 'true'
           PGPASSWORD: postgres
         run: node --test tools/verification/adoption-value-signals-sql.test.mjs
+      - name: Meta value, revocation and account boundaries in disposable PostgreSQL
+        env:
+          DOPMI_META_ADS_POSTGRES_TEST: 'true'
+          PGPASSWORD: postgres
+        run: node --test tools/verification/meta-production-app-events-sql.test.mjs
       - name: Adoption reports, unique details and consent withdrawal against PostgreSQL
         env:
           DOPMI_REPORT_POSTGRES_TEST: 'true'
@@ -191,6 +198,25 @@ jobs:
         run: python3 scripts/test_ios_privacy.py --app apps/mobile/build/ios/iphonesimulator/Runner.app
       - name: Verify foreground-only iOS location permissions
         run: python3 scripts/verify-ios-foreground-location.py --app apps/mobile/build/ios/iphonesimulator/Runner.app
+      - name: Verify Apple conversion priority and device-only StoreKit calls
+        run: |
+          swiftc apps/mobile/ios/Runner/DopmiAdConversion.swift scripts/tests/ios/main.swift -o "$RUNNER_TEMP/skan-check"
+          "$RUNNER_TEMP/skan-check"
+          xcrun --sdk iphoneos swiftc -typecheck -target arm64-apple-ios15.0 apps/mobile/ios/Runner/DopmiAdConversion.swift
+      - name: Compile both iOS measurement channels with inert credentials
+        working-directory: apps/mobile
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import json
+          cfg = json.loads(Path("config.example.json").read_text())
+          cfg.update(DOPMI_ENVIRONMENT="production", DOPMI_ADOPTION_ONLY="true",
+                     ENABLE_GUARDIAN="false", ENABLE_META_ADS_MEASUREMENT="false", META_LIFECYCLE_ENABLED="false")
+          Path("config.json").write_text(json.dumps(cfg))
+          PY
+          python3 ../../scripts/ios_measurement.py both
+          flutter build ios --simulator --no-codesign --dart-define-from-file=config.json
+          python3 ../../scripts/test_ios_privacy.py --profile both --app build/ios/iphonesimulator/Runner.app
   identity-and-adoption-backend:
     if: ${{ inputs.scope != 'mobile' }}
     runs-on: ubuntu-latest

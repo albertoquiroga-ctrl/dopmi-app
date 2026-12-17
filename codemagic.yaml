@@ -584,6 +584,9 @@ workflows:
       - name: Build signed IPA
         script: &ios-signed-ipa |
           set -euo pipefail
+          IOS_PROFILE="${DOPMI_IOS_MEASUREMENT_PROFILE:-off}"
+          python3 ../../scripts/ios_measurement.py "$IOS_PROFILE"
+          python3 ../../scripts/test_ios_privacy.py --profile "$IOS_PROFILE"
           BUILD_NUMBER=$((PROJECT_BUILD_NUMBER + 231))
           flutter build ipa \
             --release \
@@ -600,7 +603,7 @@ workflows:
             exit 1
           fi
           python3 ../../scripts/verify-ios-foreground-location.py --ipa "$IPA_PATH"
-          python3 ../../scripts/test_ios_privacy.py --ipa "$IPA_PATH"
+          python3 ../../scripts/test_ios_privacy.py --ipa "$IPA_PATH" --profile "$IOS_PROFILE"
           echo "IPA ready for publishing: $IPA_PATH"
           python3 - "$BUILD_NUMBER" <<'PYINFO'
           import json, os, subprocess, sys
@@ -620,6 +623,8 @@ workflows:
               f"Stripe live client: {str(bool(configuration['STRIPE_PUBLISHABLE_KEY'])).lower()}\n"
               f"Guardian test: {configuration['ENABLE_GUARDIAN_TEST']}\n"
               f"Meta ads measurement: {configuration['ENABLE_META_ADS_MEASUREMENT']}\n"
+              f"iOS SKAN: {configuration.get('IOS_SKAN_MEASUREMENT', 'false')}\n"
+              f"iOS Meta ATT: {configuration.get('IOS_META_ADS_MEASUREMENT', 'false')}\n"
               f"Meta lifecycle: {configuration['META_LIFECYCLE_ENABLED']}\n"
               f"Meta app: {configuration['META_APP_ID']}\n"
               f"Distribution: {distribution}\n")

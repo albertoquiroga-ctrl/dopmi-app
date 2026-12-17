@@ -22,6 +22,7 @@ import 'core/config/adoption_only_build.dart';
 import 'core/splash.dart';
 import 'core/navigation.dart';
 import 'core/measurement.dart';
+import 'core/meta_ads_measurement.dart';
 import 'core/external_access_review.dart';
 import 'core/ios_cpp_acquisition.dart';
 import 'features/identity/experience_controller.dart';
@@ -852,6 +853,7 @@ class DopmiApp extends ConsumerWidget {
     final experience = ref.watch(experienceProvider);
     final identityController = ref.watch(identityControllerProvider);
     ref.watch(_measurementOwnerProvider);
+    ref.watch(iosMetaAdsProvider);
     return ListenableBuilder(
       listenable: Listenable.merge([experience, identityController]),
       builder: (context, _) => MaterialApp.router(

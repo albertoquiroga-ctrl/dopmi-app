@@ -25,7 +25,11 @@ async function authorized(request, secret) {
   return difference === 0;
 }
 
-function eventPayload(row, now) {
+function eventPayload(row, now, multiPlatform) {
+  // Legacy and scoped QA claims are Android-only. A v2 claim must label every row.
+  const ios = row.platform === 'ios';
+  if (multiPlatform ? !['android', 'ios'].includes(row.platform) : row.platform !== undefined) return null;
+  if (ios ? row.att_authorized !== true : row.att_authorized !== undefined) return null;
   const eventTime = row.event_time;
   const nowInSeconds = Math.floor(now / 1000);
   const appBuild = Number(row.app_build);
@@ -49,7 +53,7 @@ function eventPayload(row, now) {
       advertiser_tracking_enabled: true,
       application_tracking_enabled: true,
       extinfo: [
-        'a2', packageName, String(appBuild), row.app_version, row.os_version,
+        ios ? 'i2' : 'a2', packageName, String(appBuild), row.app_version, row.os_version,
         // Meta's remaining eleven device fields are positions, so keep placeholders.
         '', '', '', '', '', '', '', '', '', '', '',
       ],
@@ -122,9 +126,11 @@ export function createMetaAdsWorkerHandler({ env, createDb, fetchImpl = fetch, n
     }
     try {
       const db = createDb();
+      const multiPlatform = !options && env('DOPMI_META_IOS_ENABLED') === 'true';
+      const claim = multiPlatform ? 'dopmi_claim_meta_ads_events_v2' : 'dopmi_claim_meta_ads_events';
       const rows = options
         ? await rpc(db, 'dopmi_claim_meta_ads_test_events', { event_ids: options.event_ids })
-        : await rpc(db, 'dopmi_claim_meta_ads_events', { batch_size: 10 });
+        : await rpc(db, claim, { batch_size: 10 });
       if (!Array.isArray(rows)) return reply({ error: 'meta_ads_unavailable' }, 503);
       if (options && rows.some(row => !options.event_ids.includes(row?.event_id))) {
         return reply({ error: 'unexpected_test_selection' }, 503);
@@ -136,7 +142,7 @@ export function createMetaAdsWorkerHandler({ env, createDb, fetchImpl = fetch, n
           continue;
         }
         const lease = { event_id: row.event_id, lease_token: row.lease_token };
-        const event = eventPayload(row, now());
+        const event = eventPayload(row, now(), multiPlatform);
         let state = 'skipped';
         try {
           if (event && await rpc(db, 'dopmi_meta_ads_event_allowed', lease) === true) {
