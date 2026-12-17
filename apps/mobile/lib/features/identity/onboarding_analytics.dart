@@ -239,7 +239,7 @@ class _OnboardingAnalyticsState extends ConsumerState<OnboardingAnalytics> {
                 ),
                 FilledButton(
                   style: FilledButton.styleFrom(
-                    backgroundColor: DopmiTokens.ink,
+                    backgroundColor: DopmiTokens.orangeButton,
                     foregroundColor: Colors.white,
                     minimumSize: const Size.fromHeight(52),
                     textStyle: const TextStyle(

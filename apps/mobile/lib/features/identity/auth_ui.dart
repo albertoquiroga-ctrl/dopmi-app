@@ -179,101 +179,31 @@ class AuthAccessFields extends StatelessWidget {
     super.key,
     required this.selection,
     required this.onChanged,
-    this.showAnalytics = true,
   });
 
   final AuthAccessSelection selection;
   final ValueChanged<AuthAccessSelection>? onChanged;
-  final bool showAnalytics;
 
   @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      AuthConsentRow(
-        value: selection.terms,
-        onChanged: onChanged == null
-            ? null
-            : (terms) =>
-                  onChanged!((terms: terms, analytics: selection.analytics)),
-        onOpenTerms: () => context.push('/terms'),
-        onOpenPrivacy: () => context.push('/privacy-notice'),
-      ),
-      if (showAnalytics)
-        AuthMeasurementChoice(
-          key: const ValueKey('access-usage-analytics'),
-          value: selection.analytics,
-          onChanged: onChanged == null
-              ? null
-              : (analytics) =>
-                    onChanged!((terms: selection.terms, analytics: analytics)),
-        ),
-    ],
+  Widget build(BuildContext context) => AuthConsentRow(
+    value: selection.terms,
+    onChanged: onChanged == null
+        ? null
+        : (terms) => onChanged!((terms: terms, analytics: selection.analytics)),
+    onOpenTerms: () => context.push('/terms'),
+    onOpenPrivacy: () => context.push('/privacy-notice'),
   );
-}
-
-class AuthMeasurementChoice extends StatelessWidget {
-  const AuthMeasurementChoice({
-    super.key,
-    required this.value,
-    required this.onChanged,
-  });
-
-  final bool value;
-  final ValueChanged<bool>? onChanged;
-
-  static const analyticsTitle = 'Permitir analítica de uso (opcional)';
-  static const analyticsDescription =
-      'Google Analytics recibe eventos de uso para mejorar la app. '
-      'Cambia tu elección en Cuenta y privacidad.';
-  static const titleStyle = TextStyle(
-    fontSize: 14,
-    fontWeight: FontWeight.w600,
-    color: ink,
-  );
-  static const descriptionStyle = TextStyle(
-    fontSize: 13,
-    height: 1.4,
-    color: muted,
-  );
-
-  @override
-  Widget build(BuildContext context) {
-    const title = analyticsTitle;
-    const description = analyticsDescription;
-    return _AuthCheckboxRow(
-      label: title,
-      hint: description,
-      value: value,
-      onChanged: onChanged,
-      child: ExcludeSemantics(
-        child: Padding(
-          padding: const EdgeInsets.only(bottom: 12),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(title, style: titleStyle),
-              const SizedBox(height: 2),
-              Text(description, style: descriptionStyle),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
 }
 
 class _AuthCheckboxRow extends StatelessWidget {
   const _AuthCheckboxRow({
     required this.label,
-    this.hint,
     required this.value,
     required this.onChanged,
     required this.child,
   });
 
   final String label;
-  final String? hint;
   final bool value;
   final ValueChanged<bool>? onChanged;
   final Widget child;
@@ -283,7 +213,6 @@ class _AuthCheckboxRow extends StatelessWidget {
     final toggle = onChanged == null ? null : () => onChanged!(!value);
     return Semantics(
       label: label,
-      hint: hint,
       checked: value,
       enabled: onChanged != null,
       onTap: toggle,

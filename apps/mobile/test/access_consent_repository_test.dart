@@ -174,21 +174,57 @@ void main() {
   });
   tearDown(() => client.dispose());
 
-  test('confirmed login records current documents once and keeps optional choice separate', () async {
-    await repo.login('fixture@example.test', 'fixture', accessAnalytics: false);
-    expect(legal, [
-      {
-        'accepted_terms': currentTermsVersion,
-        'accepted_privacy': currentPrivacyVersion,
-      },
-    ]);
-    expect(choices, [(alice, false)]);
-    await repo.login('fixture@example.test', 'fixture', accessAnalytics: true);
-    expect(legal, hasLength(1));
-    expect(choices.last, (alice, true)); // Store preserves any existing choice.
-  });
+  test(
+    'login waits for explicit acceptance before applying optional analytics',
+    () async {
+      await repo.login(
+        'fixture@example.test',
+        'fixture',
+        accessAnalytics: false,
+      );
+      expect(legal, isEmpty);
+      expect(choices, isEmpty);
+      expect((await repo.loadProfile()).termsVersion, isNull);
+      await repo.acceptTerms();
+      await repo.loadProfile();
+      await Future<void>.delayed(Duration.zero);
+      expect(legal, [
+        {
+          'accepted_terms': currentTermsVersion,
+          'accepted_privacy': currentPrivacyVersion,
+        },
+      ]);
+      expect(choices, [(alice, false)]);
+      await repo.login(
+        'fixture@example.test',
+        'fixture',
+        accessAnalytics: true,
+      );
+      expect(legal, hasLength(1));
+      expect(choices.last, (
+        alice,
+        true,
+      )); // Store preserves any existing choice.
+    },
+  );
 
   for (final provider in ['google', 'apple']) {
+    test('native $provider login never accepts pending terms', () async {
+      previousTerms = 'previous-published-terms';
+      native.pending.complete(
+        const NativeIdentityCredential(
+          idToken: 'synthetic',
+          authorizationCode: 'synthetic',
+          nonce: 'synthetic',
+        ),
+      );
+      await repo.oauth(provider, accessAnalytics: true);
+      expect((await repo.loadProfile()).termsVersion, previousTerms);
+      expect(legal, isEmpty);
+      expect(choices, isEmpty);
+      expect(signupReceipts, isEmpty);
+    });
+
     for (final enabled in [false, true]) {
       test(
         'native $provider first legal acceptance measures signup only with consent ($enabled)',
@@ -227,7 +263,11 @@ void main() {
             ),
           );
           Future<void> access() async {
-            await identity.oauth(provider, accessAnalytics: enabled);
+            await identity.oauth(
+              provider,
+              accessAnalytics: enabled,
+              acceptedTerms: true,
+            );
             await Future<void>.delayed(Duration.zero);
             await measurement.consentReady;
           }

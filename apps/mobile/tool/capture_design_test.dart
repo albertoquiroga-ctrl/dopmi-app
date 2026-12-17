@@ -425,16 +425,14 @@ void main() {
         if (route.$1 == 'onboarding-adopt') {
           await expectIntroduction(
             'Conoce a quien cuida cada historia.',
-            'Quiero adoptar',
+            'Continuar',
           );
         }
         await tester.runAsync(
           () => saveCapture(key, '${output.path}/${route.$1}-2.png'),
         );
         if (route.$1 == 'onboarding-rescue' || route.$1 == 'onboarding-adopt') {
-          final cta = route.$1 == 'onboarding-adopt'
-              ? 'Quiero adoptar'
-              : 'Empezar';
+          final cta = route.$1 == 'onboarding-adopt' ? 'Continuar' : 'Empezar';
           await tester.tap(find.widgetWithText(FilledButton, cta));
           await tester.pumpAndSettle();
           expect(find.text('Ayúdanos a llegar a más personas'), findsOneWidget);

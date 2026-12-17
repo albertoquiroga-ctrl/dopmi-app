@@ -17,7 +17,11 @@ class SocialRepository extends FakeIdentityRepository {
   final requests = <String>[];
   final response = Completer<void>();
   @override
-  Future<void> oauth(String provider, {bool? accessAnalytics}) {
+  Future<void> oauth(
+    String provider, {
+    bool? accessAnalytics,
+    bool acceptedTerms = false,
+  }) {
     requests.add(provider);
     return response.future;
   }

@@ -59,7 +59,8 @@ void main() {
         ('onboarding-rescue', '/onboarding?intent=rescue'),
         ('start', '/start?intent=adopt'),
         ('login', '/login'),
-        ('login-google', '/login'),
+        ('login-google', '/onboarding?intent=adopt'),
+        ('login-from-start', '/start?intent=adopt'),
         ('signup', '/signup'),
         ('forgot', '/forgot'),
         ('reset', '/reset-password'),
@@ -86,7 +87,9 @@ void main() {
                 url: '',
                 key: '',
                 redirect: '',
-                googleEnabled: route.$1 == 'login-google',
+                googleEnabled:
+                    route.$1 == 'login-google' ||
+                    route.$1 == 'login-from-start',
               ),
             ),
             routerInitialLocationProvider.overrideWithValue(route.$2),
@@ -103,6 +106,24 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
+        if (route.$1 == 'login-google') {
+          final link = find.widgetWithText(TextButton, 'Ya tengo cuenta');
+          await tester.ensureVisible(link);
+          await tester.tap(link);
+          await tester.pumpAndSettle();
+          expect(find.byType(Checkbox), findsNothing);
+          expect(find.byTooltip('Continuar con Google'), findsOneWidget);
+        }
+        if (route.$1 == 'login-from-start') {
+          await acceptAccessTerms(tester);
+          final link = find.widgetWithText(TextButton, 'Inicia sesión');
+          await tester.ensureVisible(link);
+          await tester.tap(link);
+          await tester.pumpAndSettle();
+          expect(find.byType(AuthConsentRow), findsNothing);
+          expect(find.byType(Checkbox), findsNothing);
+          expect(find.byTooltip('Continuar con Google'), findsOneWidget);
+        }
         await tester.runAsync(() async {
           for (final image in tester.widgetList<Image>(find.byType(Image))) {
             await precacheImage(image.image, key.currentContext!);
@@ -175,8 +196,6 @@ void main() {
             ),
             'forgot': find.widgetWithText(TextButton, 'Olvidé mi contraseña'),
             'forgot_label': find.text('Olvidé mi contraseña'),
-            'terms': find.byType(AuthConsentRow),
-            'analytics': find.byKey(const ValueKey('access-usage-analytics')),
             'submit': find.widgetWithText(FilledButton, 'Inicia sesión'),
             'footer': find.byKey(const ValueKey('auth-switch-footer')),
           };
@@ -186,15 +205,7 @@ void main() {
             closeTo(84, .25),
           );
           expect(tester.getSize(targets['forgot']!).height, 40);
-          final order = [
-            'title',
-            'email',
-            'password',
-            'forgot',
-            'terms',
-            'analytics',
-            'submit',
-          ];
+          final order = ['title', 'email', 'password', 'forgot', 'submit'];
           for (var i = 1; i < order.length; i++) {
             expect(
               tester.getRect(targets[order[i]]!).top,
@@ -204,19 +215,8 @@ void main() {
               reason: '${order[i - 1]} and ${order[i]} overlap',
             );
           }
-          expect(
-            tester.widget<AuthConsentRow>(targets['terms']!).value,
-            isFalse,
-          );
-          final analyticsCheckbox = find.descendant(
-            of: targets['analytics']!,
-            matching: find.byType(Checkbox),
-          );
-          expect(tester.widget<Checkbox>(analyticsCheckbox).value, isFalse);
-          expect(
-            tester.widget<FilledButton>(targets['submit']!).onPressed,
-            isNull,
-          );
+          expect(find.byType(AuthConsentRow), findsNothing);
+          expect(find.textContaining('Permitir analítica'), findsNothing);
           final metrics = <String, dynamic>{};
           for (final item in targets.entries) {
             final rect = tester.getRect(item.value);
@@ -232,8 +232,6 @@ void main() {
                 File('${out.path}/access-login-google-metrics.json')
                     .writeAsString(jsonEncode(metrics)),
           );
-          await acceptAccessTerms(tester);
-          expect(tester.widget<Checkbox>(analyticsCheckbox).value, isFalse);
           expect(
             tester.widget<FilledButton>(targets['submit']!).onPressed,
             isNotNull,
