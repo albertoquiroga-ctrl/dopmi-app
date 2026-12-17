@@ -12,7 +12,10 @@ const laterMetaMigrations = [
   '20261201164350_meta_samsung_scoped_test_events.sql',
   '20261201212758_separate_meta_lifecycle_gate.sql',
 ];
-const iosMetaMigration = '20261217150500_meta_ios_value_events.sql';
+const iosMetaMigrations = [
+  '20261217150500_meta_ios_value_events.sql',
+  '20261217174911_meta_ios_qa_exclusions.sql',
+];
 const protectedFunctions = [
   'public.dopmi_send_message(uuid,uuid,text)',
   'public.dopmi_send_message_v2(uuid,uuid,text,text)',
@@ -78,7 +81,7 @@ test('Meta production preference, message envelope, private submission and worke
 });
 
 test('scoped test runs the canonical product routes with explicit consent under a closed gate', async t => {
-  for (const file of [...laterMetaMigrations, iosMetaMigration]) {
+  for (const file of [...laterMetaMigrations, ...iosMetaMigrations]) {
     await db.exec(await readFile(new URL('../../supabase/migrations/' + file, import.meta.url), 'utf8'));
   }
   for (const name of ['meta_scoped_test_events', 'meta_production_app_events', 'meta_lifecycle_gate', 'meta_ios_value_events']) {
@@ -163,7 +166,9 @@ test('real PostgreSQL: production Meta pgTAP and message/revocation races preser
       assert.ok(results.some(item => /^1\.\.[1-9][0-9]+$/.test(item)));
       t.diagnostic(name + ': ' + results.filter(item => item.startsWith('ok ')).length + ' native assertions');
     }
-    await control.query(await readFile(new URL(iosMetaMigration, directory), 'utf8'));
+    for (const file of iosMetaMigrations) {
+      await control.query(await readFile(new URL(file, directory), 'utf8'));
+    }
     const ios = await readFile(new URL('../../supabase/tests/meta_ios_value_events.test.sql', import.meta.url), 'utf8');
     const iosReports = (await control.query(ios)).flatMap(item => item.rows).flatMap(Object.values)
       .filter(item => typeof item === 'string');
