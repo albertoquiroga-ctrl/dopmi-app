@@ -1,3 +1,19 @@
+## 17/dic/2026 — Inicia sesión sin casilla de analítica
+
+El titular pide omitir también la opción de analítica en «Inicia sesión», incluido el acceso desde «Ya tengo cuenta». El ingreso directo mantiene las preferencias de medición. La elección sigue disponible en el tercer paso y en Cuenta y privacidad.
+
+## 17/dic/2026 — Inicia sesión sin casilla de términos
+
+Por indicación del titular, sólo «Inicia sesión» omite la casilla de términos y aviso de privacidad. El acceso con correo, Google o Apple mantiene las preferencias de medición y deja cualquier aceptación pendiente para la pantalla de consentimiento. Registro y bienvenida conservan sus requisitos.
+
+## 17/dic/2026 — Botón naranja en medición
+
+El botón «Aceptar y continuar» del tercer paso de Adoptar y Rescatista usa el mismo naranja que «Continuar» y mantiene las letras blancas.
+
+## 17/dic/2026 — Botón de Luna
+
+Por indicación del titular, el segundo paso de Adoptar («Conoce a quien cuida cada historia.») dice «Continuar» y abre el paso de medición. El segundo paso de Rescatista conserva «Empezar».
+
 ## 15 de diciembre de 2026 — Práctica de Adoptar y medición en el tercer paso
 
 El titular limita la integración de Irlanda a los cuatro bloques de [db5654c](https://github.com/albertoquiroga-ctrl/dopmi-functional-mockup/commit/db5654c67ea85d35229019f0cf581b968196e790). Esta decisión sustituye la explicación del 24 de noviembre y la opción conjunta en bienvenida.

@@ -135,7 +135,11 @@ class FakeIdentityRepository implements IdentityRepository {
   }
 
   @override
-  Future<void> oauth(String provider, {bool? accessAnalytics}) async {}
+  Future<void> oauth(
+    String provider, {
+    bool? accessAnalytics,
+    bool acceptedTerms = false,
+  }) async {}
   @override
   Future<void> linkProvider(String provider) async {}
   @override

@@ -1,4 +1,5 @@
 import 'package:dopmi_mobile/core/config/adoption_only_build.dart';
+import 'package:dopmi_mobile/core/design_tokens.dart';
 import 'package:dopmi_mobile/core/ui.dart';
 import 'package:dopmi_mobile/app.dart';
 import 'package:dopmi_mobile/features/adoption/community_repository.dart';
@@ -79,14 +80,19 @@ void main() {
         );
         await tester.pump(const Duration(milliseconds: 225));
         expect(tester.widget<Opacity>(entrance).opacity, 1);
-        final third = find.text(
-          intent == 'adopt' ? 'Quiero adoptar' : 'Empezar',
-        );
+        final third = find.text(intent == 'adopt' ? 'Continuar' : 'Empezar');
         await tester.ensureVisible(third);
         await tester.pumpAndSettle();
         await tester.tap(third);
         await tester.pumpAndSettle();
         expect(find.text('Continuar sin medición'), findsOneWidget);
+        final accept = tester.widget<FilledButton>(
+          find.widgetWithText(FilledButton, 'Aceptar y continuar'),
+        );
+        expect(
+          accept.style!.backgroundColor!.resolve({}),
+          DopmiTokens.orangeButton,
+        );
         await tester.binding.handlePopRoute();
         await tester.pumpAndSettle();
         expect(find.text(second), findsOneWidget);

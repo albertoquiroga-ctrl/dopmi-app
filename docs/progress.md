@@ -1,3 +1,19 @@
+## 17/dic/2026 — Inicia sesión sin casilla de analítica
+
+[Entrega #126](https://github.com/albertoquiroga-ctrl/dopmi-operaciones/issues/126) sobre ae4fd1ae. La indicación del titular actualiza el acceso directo de la referencia db5654c67ea85d35229019f0cf581b968196e790. Pasaron 124 pruebas locales de Flutter, incluida la captura a dos escalas. «Ya tengo cuenta» y el ingreso desde la bienvenida generaron imágenes idénticas en `.tools/sin-casillas/access-login-google.png` y `.tools/sin-casillas/access-login-from-start.png`. La revisión independiente confirmó el alcance. Pendiente de integración y prueba instalada.
+
+## 17/dic/2026 — Inicia sesión sin casilla de términos
+
+[Entrega #125](https://github.com/albertoquiroga-ctrl/dopmi-operaciones/issues/125) sobre 232765cb. La instrucción del titular acota el cambio a «Inicia sesión» de la referencia db5654c67ea85d35229019f0cf581b968196e790. Se separó el acceso de la aceptación explícita de documentos. Pasaron 123 pruebas de acceso, consentimiento y navegación con servicios simulados. Tras fallar el capturador temporal, el recorrido de captura del proyecto verificó el acceso directo, desde bienvenida y el registro a escala normal y ampliada. Evidencia local en `.tools/continuar/access-login-from-start.png` y `.tools/continuar/access-signup.png`. Revisión independiente sin bloqueos. Pendiente de integración y validación instalada.
+
+## 17/dic/2026 — Botón naranja en medición
+
+[Entrega #124](https://github.com/albertoquiroga-ctrl/dopmi-operaciones/issues/124) sobre d77c10bf, referencia db5654c67ea85d35229019f0cf581b968196e790. Se cambió únicamente el fondo del botón principal. Pasaron 38 pruebas de navegación y acceso y una comprobación visual con capturas idénticas de ambos perfiles en `.tools/continuar/medicion.png` y `.tools/continuar/medicion-rescatista.png`.
+
+## 17/dic/2026 — Continuar en el segundo paso de Adoptar
+
+[Entrega #122](https://github.com/albertoquiroga-ctrl/dopmi-operaciones/issues/122) sobre 3972d499. La indicación del titular sustituye el texto del botón de Luna en la referencia db5654c67ea85d35229019f0cf581b968196e790. Pasaron 49 pruebas de navegación y acceso y una captura local en Flutter. La imagen está en `.tools/continuar/Luna.png`. La revisión independiente confirmó el alcance. La verificación en dispositivo corresponde al siguiente artefacto.
+
 ## 15/dic/2026 CDMX — Comprobación del tercer paso
 
 La CI de 78f1f302 detectó dos omisiones en la explicación de personalización y dos expectativas de navegación que seguían contando dos pasos. Términos y aviso aclaran que cada opción disponible puede quedar desmarcada. Se conservan versiones y permisos. La prueba verifica tres indicadores, la entrada y el regreso del tercer paso en ambos perfiles. Pasaron las 44 pruebas locales de legal_update_access, route_motion y entry_experience. El nuevo SHA requiere CI completa y prueba instalada en la ficha privada de entrega. Se conserva el alta ordinaria pendiente por separado.

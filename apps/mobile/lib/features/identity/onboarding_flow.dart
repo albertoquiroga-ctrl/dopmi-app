@@ -98,7 +98,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             (
               'Conoce a quien cuida cada historia.',
               'Revisa salud y convivencia, conoce al rescatista y escríbele directo.',
-              'Quiero adoptar',
+              'Continuar',
             ),
           ];
     if (!donate && step == slides.length) {
@@ -883,7 +883,11 @@ class _AccountSocialActionsState extends ConsumerState<AccountSocialActions> {
     try {
       await ref
           .read(identityRepositoryProvider)
-          .oauth(provider, accessAnalytics: access.analytics);
+          .oauth(
+            provider,
+            accessAnalytics: access.analytics,
+            acceptedTerms: access.terms,
+          );
     } catch (cause) {
       experience.cancelAuthentication(request);
       if (mounted) setState(() => error = identityError(cause));
@@ -987,7 +991,6 @@ class _AccountSocialActionsState extends ConsumerState<AccountSocialActions> {
         ),
         AuthAccessFields(
           selection: access,
-          showAnalytics: false,
           onChanged: busy ? null : (value) => setState(() => access = value),
         ),
         const SizedBox(height: 8),
