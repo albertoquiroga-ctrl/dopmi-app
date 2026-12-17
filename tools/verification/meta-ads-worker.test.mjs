@@ -20,7 +20,7 @@ const event = {
 };
 
 function fixture({ settings = {}, rows = [event], allow = true, fetchImpl, rpcError, complete = true } = {}) {
-  const effects = [];
+  const effects = [], diagnostics = [];
   const meta = [];
   const env = {
     DOPMI_META_ADS_ENABLED: 'true',
@@ -30,12 +30,13 @@ function fixture({ settings = {}, rows = [event], allow = true, fetchImpl, rpcEr
     ...settings,
   };
   const handler = createMetaAdsWorkerHandler({
+    diagnose: category => diagnostics.push(category),
     env: (name) => env[name],
     createDb: () => ({
       async rpc(name, input) {
         effects.push([name, input]);
         if (name === rpcError) return { error: { message: 'private backend failure' } };
-        if (name === 'dopmi_claim_meta_ads_events' || name === 'dopmi_claim_meta_ads_test_events') return { data: rows };
+        if (name === 'dopmi_claim_meta_ads_events_v2' || name === 'dopmi_claim_meta_ads_events' || name === 'dopmi_claim_meta_ads_test_events') return { data: rows };
         if (name === 'dopmi_meta_ads_event_allowed') return { data: allow };
         return { data: complete };
       },
@@ -53,7 +54,7 @@ function fixture({ settings = {}, rows = [event], allow = true, fetchImpl, rpcEr
       headers: { authorization },
       body,
     }));
-  return { invoke, effects, meta };
+  return { invoke, effects, meta, diagnostics };
 }
 
 test('private worker requires POST and its independent scheduler secret before claiming', async () => {
@@ -106,6 +107,30 @@ test('worker rechecks the active lease then sends the exact Android app event an
       },
     },
   ]);
+});
+
+test('iOS claim opt-in, lease, ATT and platform control the CAPI envelope', async () => {
+  const settings = { DOPMI_META_IOS_ENABLED: 'true' };
+  const ios = { ...event, platform: 'ios', att_authorized: true };
+  const { invoke, meta, effects } = fixture({ settings, rows: [ios, { ...event, platform: 'android' }] });
+  assert.deepEqual(await (await invoke()).json(), { delivered: 2, skipped: 0, failed: 0 });
+  assert.equal(effects[0][0], 'dopmi_claim_meta_ads_events_v2');
+  const sent = meta.map(r => JSON.parse(r.init.body.get('data'))[0]);
+  assert.equal(sent[0].app_data.extinfo[0], 'i2');
+  assert.equal(sent[1].app_data.extinfo[0], 'a2');
+  assert.deepEqual(sent[0].user_data, { madid: advertisingId });
+  assert.equal(sent[0].app_data.advertiser_tracking_enabled, true);
+  assert.equal(sent[0].att_authorized, undefined);
+  for (const input of [
+    { rows: [ios] }, { settings, rows: [ios], allow: false },
+    ...[false, null, 'true', undefined].map(att_authorized => ({ settings, rows: [{ ...ios, att_authorized }] })),
+    { settings, rows: [{ ...ios, platform: 'other' }] },
+    { settings, rows: [{ ...ios, platform: undefined }] },
+  ]) {
+    const denied = fixture(input);
+    await denied.invoke();
+    assert.equal(denied.meta.length, 0);
+  }
 });
 
 test('test dispatch names a matching dataset and exact event IDs and uses the same CAPI envelope', async () => {
@@ -214,4 +239,22 @@ test('an HTTP rejection does not return provider response details', async () => 
   assert.deepEqual(effects.at(-1), [
     'dopmi_complete_meta_ads_event', { event_id: eventId, lease_token: leaseToken, delivered: false },
   ]);
+});
+
+test('diagnostics expose only bounded categories and never change settlement', async () => {
+  for (const [kind, fetchImpl] of [
+    ['authorization', () => Response.json({error:{code:190,message:advertisingId}}, {status:400})],
+    ['authorization', () => new Response('private', {status:403})],
+    ['schema', () => Response.json({error:{code:100}}, {status:400})],
+    ['rate_limit', () => new Response(null, {status:429})],
+    ['rejected', () => Response.json({error:{code:99}})],
+    ['ambiguous', () => Response.json({events_received:0})],
+    ['ambiguous', () => new Response('not-json')],
+    ['timeout', () => { throw new DOMException(advertisingId, 'TimeoutError'); }],
+    ['network', () => { throw new TypeError(advertisingId); }],
+  ]) {
+    const {invoke, diagnostics} = fixture({fetchImpl});
+    assert.deepEqual(await (await invoke()).json(), {delivered:0,skipped:0,failed:1});
+    assert.deepEqual(diagnostics, [kind]);
+  }
 });

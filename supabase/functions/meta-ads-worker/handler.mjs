@@ -25,7 +25,11 @@ async function authorized(request, secret) {
   return difference === 0;
 }
 
-function eventPayload(row, now) {
+function eventPayload(row, now, multiPlatform) {
+  // Legacy and scoped QA claims are Android-only. A v2 claim must label every row.
+  const ios = row.platform === 'ios';
+  if (multiPlatform ? !['android', 'ios'].includes(row.platform) : row.platform !== undefined) return null;
+  if (ios ? row.att_authorized !== true : row.att_authorized !== undefined) return null;
   const eventTime = row.event_time;
   const nowInSeconds = Math.floor(now / 1000);
   const appBuild = Number(row.app_build);
@@ -49,7 +53,7 @@ function eventPayload(row, now) {
       advertiser_tracking_enabled: true,
       application_tracking_enabled: true,
       extinfo: [
-        'a2', packageName, String(appBuild), row.app_version, row.os_version,
+        ios ? 'i2' : 'a2', packageName, String(appBuild), row.app_version, row.os_version,
         // Meta's remaining eleven device fields are positions, so keep placeholders.
         '', '', '', '', '', '', '', '', '', '', '',
       ],
@@ -69,18 +73,32 @@ async function deliver(fetchImpl, url, token, event, testCode) {
   body.set('access_token', token);
   body.set('data', JSON.stringify([event]));
   if (testCode) body.set('test_event_code', testCode);
-  const response = await fetchImpl(url, {
-    method: 'POST',
-    body,
-    redirect: 'error',
-    signal: AbortSignal.timeout(5_000),
-  });
-  if (!response.ok) {
-    await response.body?.cancel();
-    return false;
+  // Only these fixed categories may leave the transport. Never log a Graph
+  // error, response body, request, event identifier or credential.
+  try {
+    const response = await fetchImpl(url, {
+      method: 'POST', body, redirect: 'error', signal: AbortSignal.timeout(5_000),
+    });
+    if (response.status === 401 || response.status === 403 || response.status === 429) {
+      await response.body?.cancel();
+      return response.status === 429 ? 'rate_limit' : 'authorization';
+    }
+    let result;
+    try {
+      result = await response.json();
+    } catch (error) {
+      if (error?.name === 'TimeoutError') return 'timeout';
+      return response.ok || response.status >= 500 ? 'ambiguous' : 'rejected';
+    }
+    const code = result?.error?.code;
+    if ([10, 190, 200].includes(code)) return 'authorization';
+    if (code === 100) return 'schema';
+    if (response.status >= 500) return 'ambiguous';
+    if (!response.ok || result?.error) return 'rejected';
+    return result?.events_received === 1 ? 'accepted' : 'ambiguous';
+  } catch (error) {
+    return error?.name === 'TimeoutError' ? 'timeout' : 'network';
   }
-  const result = await response.json();
-  return result?.events_received === 1 && !result.error;
 }
 
 // The existing scheduler POSTs {}. The test caller must name its dataset,
@@ -100,7 +118,7 @@ async function dispatchOptions(request, datasetId) {
   return options;
 }
 
-export function createMetaAdsWorkerHandler({ env, createDb, fetchImpl = fetch, now = Date.now }) {
+export function createMetaAdsWorkerHandler({ env, createDb, fetchImpl = fetch, now = Date.now, diagnose = () => {} }) {
   return async (request) => {
     if (request.method !== 'POST') return reply({ error: 'method_not_allowed' }, 405);
     if (!await authorized(request, env('DOPMI_META_ADS_WORKER_SECRET'))) {
@@ -122,9 +140,11 @@ export function createMetaAdsWorkerHandler({ env, createDb, fetchImpl = fetch, n
     }
     try {
       const db = createDb();
+      const multiPlatform = !options && env('DOPMI_META_IOS_ENABLED') === 'true';
+      const claim = multiPlatform ? 'dopmi_claim_meta_ads_events_v2' : 'dopmi_claim_meta_ads_events';
       const rows = options
         ? await rpc(db, 'dopmi_claim_meta_ads_test_events', { event_ids: options.event_ids })
-        : await rpc(db, 'dopmi_claim_meta_ads_events', { batch_size: 10 });
+        : await rpc(db, claim, { batch_size: 10 });
       if (!Array.isArray(rows)) return reply({ error: 'meta_ads_unavailable' }, 503);
       if (options && rows.some(row => !options.event_ids.includes(row?.event_id))) {
         return reply({ error: 'unexpected_test_selection' }, 503);
@@ -136,11 +156,15 @@ export function createMetaAdsWorkerHandler({ env, createDb, fetchImpl = fetch, n
           continue;
         }
         const lease = { event_id: row.event_id, lease_token: row.lease_token };
-        const event = eventPayload(row, now());
+        const event = eventPayload(row, now(), multiPlatform);
         let state = 'skipped';
         try {
           if (event && await rpc(db, 'dopmi_meta_ads_event_allowed', lease) === true) {
-            state = await deliver(fetchImpl, url, token, event, options?.test_event_code) ? 'delivered' : 'failed';
+            const outcome = await deliver(fetchImpl, url, token, event, options?.test_event_code);
+            state = outcome === 'accepted' ? 'delivered' : 'failed';
+            if (state === 'failed') {
+              try { diagnose(outcome); } catch { /* telemetry is optional */ }
+            }
           }
         } catch {
           state = 'failed';

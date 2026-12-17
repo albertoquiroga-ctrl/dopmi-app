@@ -662,6 +662,10 @@ void main() {
     (status: 200, body: '{"success":true,"error":{}}', accepted: false),
     (status: 200, body: '{"success":false}', accepted: false),
     (status: 200, body: 'invalid', accepted: false),
+    (status: 400, body: '{"error":{"code":190}}', accepted: false),
+    (status: 400, body: '{"error":{"code":100}}', accepted: false),
+    (status: 403, body: 'denied', accepted: false),
+    (status: 429, body: 'limited', accepted: false),
     (status: 302, body: '{"success":true}', accepted: false),
     (status: 503, body: '{"success":true}', accepted: false),
   ]) {
@@ -688,6 +692,21 @@ void main() {
           {'access_token': '$_app|$_token', 'event': 'MOBILE_APP_INSTALL'},
         );
         expect(accepted, reply.accepted);
+        final expected = switch (reply.status) {
+          403 => MetaDeliveryStatus.authorization,
+          400 when reply.body.contains('190') =>
+            MetaDeliveryStatus.authorization,
+          400 => MetaDeliveryStatus.schema,
+          429 => MetaDeliveryStatus.rateLimit,
+          503 => MetaDeliveryStatus.ambiguous,
+          _ when reply.body == 'invalid' => MetaDeliveryStatus.ambiguous,
+          _ when reply.accepted => MetaDeliveryStatus.accepted,
+          _ => MetaDeliveryStatus.rejected,
+        };
+        expect(sender.installation, expected);
+        expect(sender.activation, isNull);
+        sender.cancel();
+        expect(sender.installation, isNull);
         expect(calls, 1);
       },
     );

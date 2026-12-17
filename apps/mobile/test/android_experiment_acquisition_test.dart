@@ -117,6 +117,30 @@ void main() {
     },
   );
 
+  test(
+    'the new social namespace keeps placement outside Analytics UTM fields',
+    () async {
+      final claims = <String>[];
+      await acquisition(
+        read: () async => _install(
+          referrer:
+              'utm_source=instagram&utm_medium=organic_post'
+              '&utm_campaign=dopmi_social_v1&dopmi_placement=$_token',
+        ),
+      ).record(
+        owner: 'alice',
+        sessionStillEligible: () => true,
+        send: (_, _) async =>
+            fail('A social placement used the legacy variant'),
+        sendPlacement: (token, _) async {
+          claims.add(token);
+          return AndroidExperimentClaimResult.recorded;
+        },
+      );
+      expect(claims, [_token]);
+    },
+  );
+
   test('expired Play clicks never claim a placement', () async {
     await acquisition(read: () async => _install(ageDays: 14)).record(
       owner: 'alice',

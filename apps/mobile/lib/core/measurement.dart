@@ -7,6 +7,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/legacy.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'ios_ad_measurement_notice.dart';
+import 'ios_aggregate_measurement.dart';
 import 'usage_analytics_choice.dart';
 
 abstract interface class ProductAnalytics {
@@ -67,6 +69,41 @@ class FirebaseProductAnalytics implements ProductAnalytics {
     'contribution_started',
     'contribution_confirmed',
   };
+  static const storeModes = {'adopter', 'rescuer', 'unknown'};
+  static const storeSurfaces = {
+    'adopter_tab',
+    'profile',
+    'rescuer_home',
+    'approval',
+    'unknown',
+  };
+
+  static void validatePayload(String name, Map<String, Object>? parameters) {
+    final params = parameters ?? const <String, Object>{};
+    final outbound =
+        name == amazonStoreOutbound || name == approvalAmazonOutbound;
+    final catalog = name == storeCatalogViewed || name == approvalCatalogViewed;
+    if (!outbound && !allowed.contains(name)) {
+      throw ArgumentError.value(name, 'name');
+    }
+    if (!catalog && !outbound) {
+      if (params.isNotEmpty) {
+        throw ArgumentError('El evento no admite parámetros');
+      }
+      return;
+    }
+    final asin = params['asin'];
+    if (outbound && (asin is! String || !_catalogAsin.hasMatch(asin))) {
+      throw ArgumentError('La salida requiere un ASIN del catálogo');
+    }
+    if (params.length == (outbound ? 1 : 0)) return;
+    if (params.length != (outbound ? 3 : 2) ||
+        !storeModes.contains(params['store_mode']) ||
+        !storeSurfaces.contains(params['store_surface'])) {
+      throw ArgumentError('Contexto de Tienda inválido');
+    }
+  }
+
   @override
   Future<void> pause() {
     _collectionRevision++;
@@ -95,25 +132,7 @@ class FirebaseProductAnalytics implements ProductAnalytics {
 
   @override
   Future<void> event(String name, {Map<String, Object>? parameters}) async {
-    if (name == amazonStoreOutbound || name == approvalAmazonOutbound) {
-      final asin = parameters?['asin'];
-      if (parameters?.length != 1 ||
-          asin is! String ||
-          !_catalogAsin.hasMatch(asin)) {
-        throw ArgumentError(
-          'Amazon Store outbound requires only a catalog ASIN',
-        );
-      }
-    } else {
-      if (!allowed.contains(name)) throw ArgumentError.value(name, 'name');
-      if (parameters != null && parameters.isNotEmpty) {
-        throw ArgumentError.value(
-          parameters,
-          'parameters',
-          'Dopmi measurement events do not accept payloads',
-        );
-      }
-    }
+    validatePayload(name, parameters);
     await analytics.logEvent(name: name, parameters: parameters);
   }
 }
@@ -147,10 +166,56 @@ class MeasurementController extends ChangeNotifier {
     this.prepareAdoptionConsent,
     this.prepareAcquisition,
     this.analyticsChoices,
+    this.iosConversions = const IosAggregateMeasurement(),
   });
   final PrepareAdoptionConsent? prepareAdoptionConsent;
   final Future<void> Function(String actor)? prepareAcquisition;
   final UsageAnalyticsChoiceStore? analyticsChoices;
+  final IosAggregateMeasurement iosConversions;
+
+  bool _aggregateBlocked = false;
+  bool get _mayReportAggregate =>
+      iosConversions.available &&
+      !_aggregateBlocked &&
+      preferences.get(_preferenceKey(ownerId, iosAggregateChoiceKey)) == true &&
+      !_signupDisposed &&
+      analyticsConsentCurrent &&
+      _analyticsChoice?.hasCurrentExplicitChoice == true &&
+      _analyticsChoice?.consent == true;
+
+  void _score(String event) {
+    if (!_mayReportAggregate) return;
+    try {
+      iosConversions.record(event);
+    } catch (_) {
+      // Keep Firebase and the original product action independent of StoreKit.
+    }
+  }
+
+  void _cancelConversions() {
+    try {
+      iosConversions.cancel();
+    } catch (_) {
+      // Never delay revocation while waiting for an optional native channel.
+    }
+  }
+
+  void scoreConfirmedAdopterMessage() =>
+      _score(FirebaseProductAnalytics.adopterFirstManualMessage);
+
+  /// Capture consent before saving. Only the confirmed adoption transition
+  /// invokes this callback. Rescue submissions also use the GA4 event name.
+  void Function()? prepareIosSubmission() {
+    if (!_mayReportAggregate) return null;
+    final actor = ownerId;
+    final revision = analyticsRevision;
+    return () {
+      if (ownerId == actor && analyticsRevision == revision) {
+        _score('publication_submitted');
+      }
+    };
+  }
+
   UsageAnalyticsChoice? _analyticsChoice;
   bool _analyticsChoicePending = false;
   bool _analyticsChoiceReview = false;
@@ -179,12 +244,20 @@ class MeasurementController extends ChangeNotifier {
   int get messageConsentRevision => _messageConsentRevision;
 
   int _changeAnalyticsChoiceRevision() {
+    _cancelConversions();
     _messageConsentRevision++;
     return ++_analyticsRevision;
   }
 
   bool get analyticsConsentCurrent =>
       analyticsEnabled && _analyticsRevision == _configuredAnalyticsRevision;
+  int? currentAnalyticsGrant(String actor) {
+    final revision = _analyticsChoice?.revision;
+    return revision != null && hasCurrentAnalyticsGrant(actor, revision)
+        ? revision
+        : null;
+  }
+
   bool hasCurrentAnalyticsGrant(String actor, int serverRevision) {
     final choice = _analyticsChoice;
     return ownerId == actor &&
@@ -334,13 +407,34 @@ class MeasurementController extends ChangeNotifier {
     }
     final messageRevision = _messageConsentRevision;
     void invalidateMessageConsent() {
-      if (_messageConsentRevision == messageRevision) _messageConsentRevision++;
+      if (_messageConsentRevision == messageRevision) {
+        _messageConsentRevision++;
+        _cancelConversions();
+      }
     }
 
+    if (previousChoice == null) _cancelConversions();
     _requestedOwner = value;
     final revision = ++_ownerRevision;
     final analyticsRevision = ++_analyticsRevision;
     final settings = _queueSettings(() async {
+      // Consume onboarding once. Never apply one person's local answer to
+      // another account, even when both have accepted Analytics elsewhere.
+      final pendingAppleChoice = iosConversions.available && value != null
+          ? preferences.get(iosAggregateChoiceKey)
+          : null;
+      if (pendingAppleChoice is bool && value != null) {
+        try {
+          if (await preferences.remove(iosAggregateChoiceKey)) {
+            await preferences.setBool(
+              _preferenceKey(value, iosAggregateChoiceKey),
+              pendingAppleChoice,
+            );
+          }
+        } catch (_) {
+          _aggregateBlocked = true;
+        }
+      }
       if (revision != _ownerRevision) return;
       await analytics.pause();
       await diagnostics.enabled(false);
@@ -434,6 +528,7 @@ class MeasurementController extends ChangeNotifier {
       _configuredOwnerRevision = revision;
       _configuredAnalyticsRevision = analyticsRevision;
       loading = false;
+      if (allowed) _score('first_open');
       // A new device's default is not a revocation of the account's consent.
       if (value != null) {
         if (analyticsChoices == null && savedAnalytics != null) {
@@ -470,6 +565,15 @@ class MeasurementController extends ChangeNotifier {
     final signupSession = _signupSession;
     // A same-owner refresh temporarily hides ownerId. An explicit OFF still
     // closes this signup scope before a delayed business ACK can arrive.
+    if (!value && iosConversions.available) {
+      _aggregateBlocked = true;
+      _cancelConversions();
+      unawaited(
+        preferences
+            .setBool(_preferenceKey(actor, iosAggregateChoiceKey), false)
+            .catchError((Object _) => false),
+      );
+    }
     if (!value) _discardConfirmedSignup(actor, session: signupSession);
     final refreshing = _ownerSync;
     if (ownerId == null &&
@@ -622,10 +726,26 @@ class MeasurementController extends ChangeNotifier {
         await analytics.pause();
         return;
       }
+      // A fresh account-settings tap includes the local iOS disclosure.
+      // A previously granted Firebase choice alone never grants this channel.
+      if (iosConversions.available && value) {
+        _aggregateBlocked = true;
+        try {
+          final saved = await preferences.setBool(
+            _preferenceKey(actor, iosAggregateChoiceKey),
+            true,
+          );
+          if (!current()) return;
+          _aggregateBlocked = !saved;
+        } catch (_) {
+          if (!current()) return;
+        }
+      }
       _analyticsAllowed = value;
       _analyticsChoicePending = false;
       _configuredAnalyticsRevision = revision;
       if (value) {
+        _score('first_open');
         _syncConsent(actor, true);
       } else {
         // An uncertain versioned OFF must not be repeated through legacy v2.
@@ -763,14 +883,8 @@ class MeasurementController extends ChangeNotifier {
     if (!FirebaseProductAnalytics.allowed.contains(name)) {
       throw ArgumentError.value(name, 'name');
     }
-    if (parameters != null && parameters.isNotEmpty) {
-      throw ArgumentError.value(
-        parameters,
-        'parameters',
-        'Dopmi measurement events do not accept payloads',
-      );
-    }
-    await _sendAnalyticsEvent(name);
+    FirebaseProductAnalytics.validatePayload(name, parameters);
+    await _sendAnalyticsEvent(name, parameters: parameters);
   }
 
   /// Capture consent at confirmation. Call only after the external launch
@@ -778,6 +892,7 @@ class MeasurementController extends ChangeNotifier {
   void Function(String asin)? prepareAmazonStoreOutbound(
     String? actor, {
     bool fromApproval = false,
+    Map<String, Object> storeContext = const {},
   }) {
     if (actor == null || ownerId != actor || !analyticsConsentCurrent) {
       return null;
@@ -792,14 +907,14 @@ class MeasurementController extends ChangeNotifier {
       unawaited(
         _sendAnalyticsEvent(
           FirebaseProductAnalytics.amazonStoreOutbound,
-          parameters: {'asin': asin},
+          parameters: {'asin': asin, ...storeContext},
         ),
       );
       if (fromApproval) {
         unawaited(
           _sendAnalyticsEvent(
             FirebaseProductAnalytics.approvalAmazonOutbound,
-            parameters: {'asin': asin},
+            parameters: {'asin': asin, ...storeContext},
           ),
         );
       }
@@ -870,6 +985,7 @@ class MeasurementController extends ChangeNotifier {
   @override
   void dispose() {
     _signupDisposed = true;
+    _cancelConversions();
     _confirmedSignupActor = null;
     _confirmedSignupPending = false;
     _removeErrorHandler();

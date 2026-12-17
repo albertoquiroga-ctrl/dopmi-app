@@ -95,3 +95,7 @@ verify_jwt = false
 # Authenticated with a dedicated server-only worker secret.
 [functions.meta-ads-worker]
 verify_jwt = false
+
+# Uses its own server-only worker secret.
+[functions.chat-push-worker]
+verify_jwt = false

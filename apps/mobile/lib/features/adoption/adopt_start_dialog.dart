@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import '../../core/ui.dart';
 import '../../core/design_tokens.dart';
 import '../../core/dialog_close.dart';
+import '../../core/ios_ad_measurement_notice.dart';
+import '../profile/ios_meta_ads_control.dart';
 
 Future<bool?> confirmAdoptionContact(
   BuildContext context, {
@@ -101,6 +103,8 @@ class AdoptStartDialog extends StatelessWidget {
                     textAlign: TextAlign.center,
                   ),
                 ),
+                if (showIosAdMeasurement)
+                  const IosMetaAdsControl(compact: true),
               ],
             ),
           ),

@@ -17,11 +17,14 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import 'features/communication/chat_push.dart';
+
 import 'core/ui.dart';
 import 'core/config/adoption_only_build.dart';
 import 'core/splash.dart';
 import 'core/navigation.dart';
 import 'core/measurement.dart';
+import 'core/meta_ads_measurement.dart';
 import 'core/external_access_review.dart';
 import 'core/ios_cpp_acquisition.dart';
 import 'features/identity/experience_controller.dart';
@@ -343,8 +346,11 @@ final routerProvider = Provider<GoRouter>((ref) {
                 routes: [
                   GoRoute(
                     path: '/store',
-                    builder: (_, _) => StoreScreen(
+                    builder: (_, state) => StoreScreen(
                       key: ValueKey(identity.identity?.id),
+                      entrySource: state.extra is StoreEntrySource
+                          ? state.extra! as StoreEntrySource
+                          : null,
                       navigation: const CommunityNav(3, selectedPath: '/store'),
                     ),
                   ),
@@ -844,6 +850,51 @@ final _measurementOwnerProvider = Provider<void>((ref) {
   });
 });
 
+final _chatPushNavigationProvider = Provider<void>((ref) {
+  final push = ref.watch(chatPushProvider);
+  if (push == null) return;
+  final identity = ref.watch(identityControllerProvider);
+  final router = ref.watch(routerProvider);
+  var active = true;
+  var scheduled = false;
+
+  void open() {
+    if (!active ||
+        scheduled ||
+        !push.hasPendingTap ||
+        identity.loading ||
+        identity.identity?.verified != true) {
+      return;
+    }
+    final owner = identity.identity!.id;
+    scheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      try {
+        if (!active || identity.identity?.id != owner) return;
+        final thread = await push.takeThread(owner);
+        if (active && thread != null && identity.identity?.id == owner) {
+          router.push('/messages/$thread');
+        }
+      } catch (_) {
+        // A stale notice must not interfere with the active route.
+      } finally {
+        scheduled = false;
+        open();
+      }
+    });
+    WidgetsBinding.instance.ensureVisualUpdate();
+  }
+
+  push.addListener(open);
+  identity.addListener(open);
+  open();
+  ref.onDispose(() {
+    active = false;
+    push.removeListener(open);
+    identity.removeListener(open);
+  });
+});
+
 class DopmiApp extends ConsumerWidget {
   const DopmiApp({super.key});
   @override
@@ -852,6 +903,8 @@ class DopmiApp extends ConsumerWidget {
     final experience = ref.watch(experienceProvider);
     final identityController = ref.watch(identityControllerProvider);
     ref.watch(_measurementOwnerProvider);
+    ref.watch(iosMetaAdsProvider);
+    ref.watch(_chatPushNavigationProvider);
     return ListenableBuilder(
       listenable: Listenable.merge([experience, identityController]),
       builder: (context, _) => MaterialApp.router(

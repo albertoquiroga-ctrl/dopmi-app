@@ -95,6 +95,9 @@ Future<T> confirmedValueAction<T>({
           !controller.analyticsConsentCurrent) {
         break;
       }
+      if (event == FirebaseProductAnalytics.adopterFirstManualMessage) {
+        controller.scoreConfirmedAdopterMessage();
+      }
       await controller.event(event);
     }
   } catch (_) {

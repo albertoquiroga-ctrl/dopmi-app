@@ -9,6 +9,7 @@ import 'package:dopmi_mobile/features/communication/chat_photo_repository.dart';
 import 'package:dopmi_mobile/features/identity/identity_controller.dart';
 import 'package:dopmi_mobile/features/identity/identity_repository.dart';
 import 'package:dopmi_mobile/features/profile/account_privacy_screen.dart';
+import 'package:dopmi_mobile/features/profile/ios_meta_ads_control.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -23,6 +24,7 @@ import 'fake_identity_repository.dart';
 import 'measurement_test.dart' show AnalyticsSpy, DiagnosticsSpy;
 
 const _channel = MethodChannel('io.dopmi.app/meta_ads_measurement');
+const _iosChannel = MethodChannel('io.dopmi.app/ios_meta_ads');
 const _actor = '00000000-0000-4000-8000-000000000001';
 const _other = '00000000-0000-4000-8000-000000000002';
 const _eligibility = 'dopmi_meta_ads_action_eligible';
@@ -69,6 +71,9 @@ void main() {
   String? measuredFailureCode;
   late bool missingPreference;
   late bool eligibleTarget;
+  late bool iosGate;
+  late bool iosConsent;
+  late bool rejectIosChange;
   Completer<void>? settingStarted;
   Completer<void>? settingAllowed;
   Completer<void>? refreshStarted;
@@ -82,6 +87,9 @@ void main() {
     measuredFailureCode = null;
     missingPreference = false;
     eligibleTarget = true;
+    iosGate = true;
+    iosConsent = false;
+    rejectIosChange = false;
     settingStarted = null;
     settingAllowed = null;
     refreshStarted = null;
@@ -101,6 +109,26 @@ void main() {
             200,
             request: request,
           );
+        }
+        if (name.startsWith('dopmi_meta_ios_') ||
+            name == 'dopmi_set_meta_ios_preference') {
+          if (name == 'dopmi_set_meta_ios_preference') {
+            if (rejectIosChange) {
+              return http.Response(
+                '{"code":"denied","message":"rejected"}',
+                403,
+                request: request,
+              );
+            }
+            iosConsent = (jsonDecode(request.body) as Map)['enabled'] == true;
+          }
+          final value = switch (name) {
+            'dopmi_meta_ios_enabled' => iosGate,
+            'dopmi_meta_ios_action_eligible' =>
+              iosGate && iosConsent && eligibleTarget,
+            _ => iosConsent,
+          };
+          return http.Response(jsonEncode(value), 200, request: request);
         }
         if (name == 'dopmi_set_meta_ads_preference') {
           settingStarted?.complete();
@@ -149,6 +177,7 @@ void main() {
   tearDown(() async {
     debugDefaultTargetPlatformOverride = null;
     binding.defaultBinaryMessenger.setMockMethodCallHandler(_channel, null);
+    binding.defaultBinaryMessenger.setMockMethodCallHandler(_iosChannel, null);
     await client.dispose();
   });
 
@@ -231,7 +260,238 @@ void main() {
     );
   }
 
-  test('disabled by default and unavailable outside Android', () {
+  group('iOS app events', () {
+    late SharedPreferences storage;
+    late List<String> calls;
+    late bool att;
+    late Map<String, Object> fields;
+
+    MetaAdsMeasurement open() =>
+        MetaAdsMeasurement.ios(client, storage, 'test');
+
+    setUp(() async {
+      SharedPreferences.setMockInitialValues({});
+      storage = await SharedPreferences.getInstance();
+      measurement = open();
+      att = true;
+      calls = [];
+      fields = {..._context, 'platform': 'ios', 'att_authorized': true};
+      binding.defaultBinaryMessenger.setMockMethodCallHandler(_iosChannel, (
+        call,
+      ) async {
+        calls.add(call.method);
+        if (call.method == 'getAdvertisingContext') return fields;
+        return att;
+      });
+      native((_) async => fail('Android channel in iOS'));
+    });
+
+    test(
+      'only the iOS profile supplies the account service on iPhone',
+      () async {
+        debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+        const config = AppConfig(
+          url: 'https://test.invalid',
+          key: 'test',
+          redirect: '',
+          iosMetaAdsEnabled: true,
+        );
+        final container = ProviderContainer(
+          overrides: [
+            configProvider.overrideWithValue(config),
+            identityRepositoryProvider.overrideWithValue(
+              SupabaseIdentityRepository(client, config, storage),
+            ),
+          ],
+        );
+        try {
+          final service = container.read(metaAdsMeasurementProvider);
+          expect(service, isNotNull);
+          expect(service, same(container.read(iosMetaAdsProvider)));
+          expect(
+            service,
+            isNot(same(container.read(metaAdsPreferenceServiceProvider))),
+          );
+          expect(await service!.preference(_actor), isFalse);
+          expect(routes(), ['dopmi_meta_ios_preference']);
+          expect(calls, isEmpty);
+        } finally {
+          container.dispose();
+        }
+      },
+    );
+
+    test('Android consent and no iOS choice never read IDFA', () async {
+      consent = true;
+      await act('text');
+      expect(routes(), ['dopmi_send_message_v3']);
+      expect(calls, isEmpty);
+    });
+
+    test('closed gate or denied ATT cannot opt in', () async {
+      iosGate = false;
+      expect(await measurement.setPreference(_actor, true), isFalse);
+      expect(calls, isEmpty);
+      iosGate = true;
+      att = false;
+      expect(await measurement.setPreference(_actor, true), isFalse);
+      await act('photo');
+      expect(calls, ['requestAuthorization']);
+      expect(iosConsent, isFalse);
+      expect(routes().last, 'dopmi_send_message_v3');
+    });
+
+    for (final action in ['text', 'photo', 'submit']) {
+      test('eligible $action uses iOS only after opt-in and ATT', () async {
+        expect(await measurement.setPreference(_actor, true), isTrue);
+        measurement = open();
+        requests.clear();
+        fields['extra'] = 'not allowed';
+        await act(action);
+        expect(routes(), [
+          'dopmi_meta_ios_action_eligible',
+          action == 'submit'
+              ? 'dopmi_transition_adoption_meta'
+              : 'dopmi_send_message_meta_v2',
+        ]);
+        expect(jsonDecode(requests.last.body)['advertising_context'], {
+          ..._context,
+          'platform': 'ios',
+          'att_authorized': true,
+        });
+        expect(calls.where((m) => m == 'requestAuthorization'), hasLength(1));
+        expect(consent, isFalse);
+      });
+    }
+
+    test(
+      'missing native permission, zero ID and stale grants fail closed',
+      () async {
+        await measurement.setPreference(_actor, true);
+        eligibleTarget = false;
+        calls.clear();
+        await act('text');
+        expect(calls, isNot(contains('getAdvertisingContext')));
+        eligibleTarget = true;
+        fields['att_authorized'] = false;
+        await act('text');
+        fields['att_authorized'] = true;
+        fields['advertising_id'] = '00000000-0000-0000-0000-000000000000';
+        await act('text');
+        expect(
+          routes().where((r) => r == 'dopmi_send_message_v3'),
+          hasLength(3),
+        );
+        expect(routes(), isNot(contains('dopmi_send_message_meta_v2')));
+      },
+    );
+
+    test('account switch never borrows another local choice', () async {
+      await measurement.setPreference(_actor, true);
+      await _restore(client, _other);
+      requests.clear();
+      calls.clear();
+      await act('text');
+      expect(calls, isEmpty);
+      expect(routes(), ['dopmi_send_message_v3']);
+    });
+
+    test('withdrawal during the IDFA lookup drops the context', () async {
+      await measurement.setPreference(_actor, true);
+      final reading = Completer<void>();
+      final finish = Completer<void>();
+      binding.defaultBinaryMessenger.setMockMethodCallHandler(_iosChannel, (
+        call,
+      ) async {
+        if (call.method == 'getAdvertisingContext') {
+          reading.complete();
+          await finish.future;
+          return fields;
+        }
+        return true;
+      });
+      final pending = act('text');
+      await reading.future;
+      expect(await measurement.setPreference(_actor, false), isFalse);
+      finish.complete();
+      await pending;
+      expect(routes().last, 'dopmi_send_message_v3');
+      expect(routes(), isNot(contains('dopmi_send_message_meta_v2')));
+    });
+
+    testWidgets('iOS control is optional and withdrawal skips ATT', (
+      tester,
+    ) async {
+      final identity = FakeIdentityRepository()
+        ..user = const Identity(_actor, 'fixture@example.test', verified: true);
+      addTearDown(identity.changes.close);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            identityRepositoryProvider.overrideWithValue(identity),
+            iosMetaAdsProvider.overrideWithValue(measurement),
+          ],
+          child: const MaterialApp(
+            home: Scaffold(
+              body: SingleChildScrollView(
+                child: IosMetaAdsControl(compact: true),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(calls, isEmpty);
+      await tester.tap(find.text('Medición opcional con Meta'));
+      await tester.pumpAndSettle();
+      final tile = find.byType(SwitchListTile);
+      expect(tester.widget<SwitchListTile>(tile).value, isFalse);
+      expect(calls, isEmpty);
+      await tester.tap(find.text('Medición de adopciones con Meta en iOS'));
+      await tester.pumpAndSettle();
+      expect(iosConsent, isTrue);
+      expect(calls.first, 'requestAuthorization');
+      calls.clear();
+      att = false;
+      await tester.tap(find.text('Medición de adopciones con Meta en iOS'));
+      await tester.pumpAndSettle();
+      expect(iosConsent, isFalse);
+      expect(calls, isEmpty);
+    });
+
+    test('ATT withdrawal closes account grant without prompting', () async {
+      await measurement.setPreference(_actor, true);
+      calls.clear();
+      att = false;
+      await measurement.reconcileIosPermission();
+      await act('text');
+      expect(iosConsent, isFalse);
+      expect(calls, ['isAuthorized']);
+      expect(routes().last, 'dopmi_send_message_v3');
+    });
+
+    test(
+      'failed revocation blocks collection across restart and retries',
+      () async {
+        await measurement.setPreference(_actor, true);
+        rejectIosChange = true;
+        await expectLater(
+          measurement.setPreference(_actor, false),
+          throwsA(isA<PostgrestException>()),
+        );
+        measurement = open();
+        calls.clear();
+        await act('text');
+        expect(routes().last, 'dopmi_send_message_v3');
+        expect(calls, isEmpty);
+        rejectIosChange = false;
+        await measurement.reconcileIosPermission();
+        expect(iosConsent, isFalse);
+      },
+    );
+  });
+
+  test('Android flag does not authorize iOS', () {
     debugDefaultTargetPlatformOverride = TargetPlatform.android;
     final disabled = ProviderContainer();
     addTearDown(disabled.dispose);

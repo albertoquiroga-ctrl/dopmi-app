@@ -1,2 +1,3 @@
 #include "Generated.xcconfig"
 #include? "DopmiMaps.local.xcconfig"
+#include? "DopmiMeasurement.local.xcconfig"

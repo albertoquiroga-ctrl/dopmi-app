@@ -919,6 +919,36 @@ void main() {
     },
   );
 
+  test(
+    'store context accepts only the closed mode and surface fields',
+    () async {
+      final firebase = FirebaseAnalyticsSpy();
+      final analytics = FirebaseProductAnalytics(firebase);
+      final context = {'store_mode': 'rescuer', 'store_surface': 'approval'};
+      await analytics.event(
+        FirebaseProductAnalytics.approvalCatalogViewed,
+        parameters: context,
+      );
+      await analytics.event(
+        FirebaseProductAnalytics.approvalAmazonOutbound,
+        parameters: {'asin': 'B00DUAMJDS', ...context},
+      );
+      await expectLater(
+        analytics.event(
+          FirebaseProductAnalytics.storeCatalogViewed,
+          parameters: {
+            'store_mode': 'rescuer',
+            'store_surface': 'profile',
+            'query': 'texto',
+          },
+        ),
+        throwsArgumentError,
+      );
+      expect(firebase.events.length, 2);
+      expect(firebase.events.first.parameters, context);
+    },
+  );
+
   test('Amazon outbound carries only a catalog ASIN to Firebase', () async {
     final firebase = FirebaseAnalyticsSpy();
     final analytics = FirebaseProductAnalytics(firebase);

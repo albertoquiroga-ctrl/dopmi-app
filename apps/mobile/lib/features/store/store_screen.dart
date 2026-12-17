@@ -12,7 +12,10 @@ import '../../core/donor_notification_button.dart';
 import '../../core/measurement.dart';
 import '../../core/navigation.dart';
 import '../../core/warm_filter_dialog.dart';
+import 'store_growth.dart';
 import 'store_kit_item.dart';
+
+export 'store_growth.dart' show StoreEntrySource;
 import 'store_repository.dart';
 import 'store_review_amazon_listings.dart';
 
@@ -69,7 +72,120 @@ MeasurementController? _readStoreMeasurement(WidgetRef ref) {
   }
 }
 
-enum StoreEntrySource { approvalNotice }
+/// Observe only the portion of a real promotion visible on the active route.
+class StoreExposure extends ConsumerStatefulWidget {
+  const StoreExposure({
+    super.key,
+    required StoreEntrySource this.source,
+    required this.child,
+  }) : onVisible = null;
+  const StoreExposure.viewport({
+    super.key,
+    required bool Function() this.onVisible,
+    required this.child,
+  }) : source = null;
+  final StoreEntrySource? source;
+  final bool Function()? onVisible;
+  final Widget child;
+
+  @override
+  ConsumerState<StoreExposure> createState() => _StoreExposureState();
+}
+
+class _StoreExposureState extends ConsumerState<StoreExposure> {
+  ScrollPosition? scrollPosition;
+  AppLifecycleListener? lifecycle;
+  String? observedActor;
+  bool scheduled = false;
+  bool observed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    lifecycle = AppLifecycleListener(onResume: schedule);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final position = Scrollable.maybeOf(context)?.position;
+    if (position != scrollPosition) {
+      scrollPosition?.removeListener(schedule);
+      scrollPosition = position;
+      scrollPosition?.addListener(schedule);
+    }
+    schedule();
+  }
+
+  void schedule() {
+    if (scheduled) return;
+    scheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      scheduled = false;
+      if (!mounted) return;
+      final host = DopmiNavigationHost.maybeOf(context);
+      if (ModalRoute.isCurrentOf(context) != true ||
+          (host != null &&
+              (!host.routeIsCurrent ||
+                  !host.containsActiveNavigator(context))) ||
+          WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) {
+        return;
+      }
+      final box = context.findRenderObject();
+      final viewport = Scrollable.maybeOf(context)?.context.findRenderObject();
+      if (box is! RenderBox || !box.hasSize) return;
+      final visible = viewport is RenderBox && viewport.hasSize
+          ? viewport.localToGlobal(Offset.zero) & viewport.size
+          : Offset.zero & MediaQuery.sizeOf(context);
+      final bounds = box.localToGlobal(Offset.zero) & box.size;
+      if (!visible.overlaps(bounds) || bounds.isEmpty) return;
+      final onVisible = widget.onVisible;
+      if (onVisible != null) {
+        if (!observed) observed = onVisible();
+        return;
+      }
+      final actor = ref.read(storeActorProvider).asData?.value;
+      final catalog = ref.read(storeCatalogProvider).asData?.value;
+      final measurement = _readStoreMeasurement(ref);
+      if (actor == null ||
+          observedActor == actor ||
+          measurement?.ownerId != actor ||
+          catalog == null ||
+          !catalog.enabled ||
+          catalog.preview ||
+          !catalog.amazonProductLinks) {
+        return;
+      }
+      observedActor = actor;
+      StoreGrowthVisit.start(
+        actor: actor,
+        measurement: measurement!,
+        context: {
+          'store_mode': storeGrowthMode(ref),
+          'store_surface': widget.source!.wire,
+        },
+      )?.event('promotion');
+    });
+  }
+
+  @override
+  void dispose() {
+    scrollPosition?.removeListener(schedule);
+    lifecycle?.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    try {
+      ref.watch(measurementControllerProvider);
+    } catch (_) {
+      // A missing optional controller must leave the promotion usable.
+    }
+    schedule();
+    return widget.child;
+  }
+}
 
 const storeApprovalLocation = '/store/from-approval';
 
@@ -85,6 +201,8 @@ class _StoreScreenState extends ConsumerState<StoreScreen> {
   String? selectionScope;
   String? viewedBy;
   bool wasOnstage = false;
+  StoreGrowthVisit? growthVisit;
+  Map<String, Object> storeContext = const {};
   _StoreSelection selection = _StoreSelection();
 
   late final AppLifecycleListener lifecycle;
@@ -141,15 +259,38 @@ class _StoreScreenState extends ConsumerState<StoreScreen> {
       }
       if (measurement.ownerId != actor) return;
       viewedBy = actor;
+      growthVisit = null;
       if (consent &&
           measurement.analyticsConsentCurrent &&
           measurement.analyticsRevision == revision) {
+        final mode = storeGrowthMode(ref);
+        final entry =
+            widget.entrySource ??
+            (mode == 'adopter'
+                ? StoreEntrySource.adopterTab
+                : StoreEntrySource.unknown);
+        storeContext =
+            mode == 'unknown' &&
+                measurement.currentAnalyticsGrant(actor) == null
+            ? const {}
+            : {'store_mode': mode, 'store_surface': entry.wire};
+        growthVisit = StoreGrowthVisit.start(
+          actor: actor,
+          measurement: measurement,
+          context: storeContext,
+        )?..event('catalog');
         unawaited(
-          measurement.event(FirebaseProductAnalytics.storeCatalogViewed),
+          measurement.event(
+            FirebaseProductAnalytics.storeCatalogViewed,
+            parameters: storeContext.isEmpty ? null : storeContext,
+          ),
         );
         if (widget.entrySource == StoreEntrySource.approvalNotice) {
           unawaited(
-            measurement.event(FirebaseProductAnalytics.approvalCatalogViewed),
+            measurement.event(
+              FirebaseProductAnalytics.approvalCatalogViewed,
+              parameters: storeContext.isEmpty ? null : storeContext,
+            ),
           );
         }
       }
@@ -163,6 +304,15 @@ class _StoreScreenState extends ConsumerState<StoreScreen> {
         : null;
     final actorState = ref.watch(storeActorProvider);
     final actor = actorState.asData?.value;
+    final currentShell = DopmiNavigationHost.maybeOf(context);
+    if (currentShell != null &&
+        !currentShell.containsActiveNavigator(context)) {
+      viewedBy = null;
+    }
+    if (viewedBy != actor) {
+      growthVisit = null;
+      storeContext = const {};
+    }
     final catalog = ref.watch(storeCatalogProvider);
     final resolved = catalog.asData?.value;
     final actorCurrent =
@@ -303,6 +453,8 @@ class _StoreScreenState extends ConsumerState<StoreScreen> {
                         actor: actor,
                         selection: selection,
                         navigation: widget.navigation,
+                        growth: () => growthVisit,
+                        growthContext: () => storeContext,
                         fromApproval:
                             widget.entrySource ==
                             StoreEntrySource.approvalNotice,
@@ -364,7 +516,11 @@ class _StoreContent extends ConsumerStatefulWidget {
     required this.selection,
     required this.navigation,
     required this.fromApproval,
+    required this.growth,
+    required this.growthContext,
   });
+  final StoreGrowthVisit? Function() growth;
+  final Map<String, Object> Function() growthContext;
   final StoreCatalog catalog;
   final String? actor;
   final _StoreSelection selection;
@@ -391,6 +547,61 @@ class _StoreContentState extends ConsumerState<_StoreContent> {
   Set<String> get brands => widget.selection.brands;
   set brands(Set<String> value) => widget.selection.brands = value;
   String? opening;
+  String? emptyVisit;
+  String? recoveredVisit;
+
+  bool observeEmptyState() {
+    final visit = widget.growth();
+    if (visit == null || !visit.current) return false;
+    if (visit.visit != emptyVisit) {
+      emptyVisit = visit.visit;
+      visit.event('empty_results');
+    }
+    return true;
+  }
+
+  bool observeKitProduct(String id) {
+    final visit = widget.growth();
+    if (visit == null || !visit.current) return false;
+    recordProduct('product', id, visit: visit);
+    recordProduct('presentation', id, visit: visit);
+    return true;
+  }
+
+  void clearStoreFilters() {
+    search.clear();
+    setState(() {
+      widget.selection.query = '';
+      age = null;
+      size = null;
+      flavor = null;
+      weightKg = null;
+      brands = {};
+    });
+  }
+
+  void recordProduct(
+    String stage,
+    String id, {
+    String? asin,
+    StoreGrowthVisit? visit,
+    String? attempt,
+  }) {
+    final item = widget.catalog.products
+        .where((item) => item.id == id)
+        .firstOrNull;
+    final kit = widget.catalog.kitItems
+        .where((item) => item.id == id)
+        .firstOrNull;
+    (visit ?? widget.growth())?.event(
+      stage,
+      product: item?.familyId ?? id,
+      category: item?.species ?? (kit == null ? null : 'kit'),
+      asin: asin ?? widget.catalog.asinOf(id) ?? kit?.listing.asin,
+      attempt: attempt,
+    );
+  }
+
   @override
   void initState() {
     super.initState();
@@ -459,6 +670,11 @@ class _StoreContentState extends ConsumerState<_StoreContent> {
       return;
     }
     setState(() => opening = productId);
+    final visit = widget.growth();
+    final attempt = visit == null ? null : StoreGrowthVisit.newAttempt();
+    if (visit != null) {
+      recordProduct('intent', productId, visit: visit, attempt: attempt);
+    }
     try {
       final measurement = catalog.amazonProductLinks && !catalog.preview
           ? _readStoreMeasurement(ref)
@@ -466,6 +682,7 @@ class _StoreContentState extends ConsumerState<_StoreContent> {
       final recordOutbound = measurement?.prepareAmazonStoreOutbound(
         actor,
         fromApproval: widget.fromApproval,
+        storeContext: widget.growthContext(),
       );
       final repository = ref.read(storeRepositoryProvider);
       if (catalog.revision != null &&
@@ -502,15 +719,27 @@ class _StoreContentState extends ConsumerState<_StoreContent> {
       if (link == null) throw StateError('not available');
       final opened = await ref.read(storeLinkOpenerProvider)(link);
       if (!opened) throw StateError('not opened');
+      final acceptedAsin = StoreReviewAmazonListing.asinForProductUri(link);
+      if (visit != null && acceptedAsin != null) {
+        recordProduct(
+          'accepted',
+          productId,
+          asin: acceptedAsin,
+          visit: visit,
+          attempt: attempt,
+        );
+      }
       if (recordOutbound != null &&
           mounted &&
           repository.userId == actor &&
           identical(_readStoreMeasurement(ref), measurement)) {
-        final asin = StoreReviewAmazonListing.asinForProductUri(link);
-        if (asin != null) recordOutbound(asin);
+        if (acceptedAsin != null) recordOutbound(acceptedAsin);
       }
       // Returning from the merchant is not a purchase confirmation.
     } catch (error) {
+      if (visit != null && mounted) {
+        recordProduct('failed', productId, visit: visit, attempt: attempt);
+      }
       if (feedbackContext.mounted &&
           canOpenProduct(productId, catalog, feedbackContext)) {
         ScaffoldMessenger.of(feedbackContext).showSnackBar(
@@ -586,6 +815,7 @@ class _StoreContentState extends ConsumerState<_StoreContent> {
 
   Future<void> showProductOptions(StoreProductGroup group) {
     final catalog = widget.catalog;
+    if (catalogOverlay != null || !catalog.enabled) return Future.value();
     return showCatalogPage(
       _StoreProductDetail(
         navigation: widget.navigation,
@@ -601,6 +831,8 @@ class _StoreContentState extends ConsumerState<_StoreContent> {
         canOpen: !catalog.preview || catalog.externalLinksEnabled,
         amazonProductLinks: catalog.amazonProductLinks,
         onOpen: openProduct,
+        onPresented: (id) => recordProduct('product', id),
+        onPresentation: (id) => recordProduct('presentation', id),
       ),
     );
   }
@@ -895,6 +1127,14 @@ class _StoreContentState extends ConsumerState<_StoreContent> {
         brands.isNotEmpty ||
         flavor != null ||
         weightKg != null;
+    final visit = widget.growth();
+    if (groups.isNotEmpty &&
+        visit != null &&
+        visit.visit == emptyVisit &&
+        visit.visit != recoveredVisit) {
+      recoveredVisit = visit.visit;
+      visit.event('results_restored');
+    }
     final kitItems = widget.catalog.kitItems
         .where((item) => item.species.contains(species))
         .toList(growable: false);
@@ -1039,6 +1279,7 @@ class _StoreContentState extends ConsumerState<_StoreContent> {
                     !widget.catalog.preview ||
                     widget.catalog.externalLinksEnabled,
                 onOpen: openProduct,
+                onVisible: observeKitProduct,
               ),
             ),
           ),
@@ -1072,16 +1313,30 @@ class _StoreContentState extends ConsumerState<_StoreContent> {
         SliverPadding(
           padding: const EdgeInsets.fromLTRB(18, 0, 18, 24),
           sliver: groups.isEmpty
-              ? const SliverToBoxAdapter(
-                  child: Padding(
-                    padding: EdgeInsets.symmetric(vertical: 24),
-                    child: Text(
-                      'No hay productos con estos filtros. Prueba otra combinación o limpia los filtros.',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: 14,
-                        height: 1.45,
-                        color: DopmiTokens.muted,
+              ? SliverToBoxAdapter(
+                  child: StoreExposure.viewport(
+                    key: ValueKey(visit?.visit),
+                    onVisible: observeEmptyState,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 24),
+                      child: Column(
+                        children: [
+                          const Text(
+                            'No hay productos con estos filtros.',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize: 14,
+                              height: 1.45,
+                              color: DopmiTokens.muted,
+                            ),
+                          ),
+                          if (activeFilters ||
+                              widget.selection.query.isNotEmpty)
+                            TextButton(
+                              onPressed: clearStoreFilters,
+                              child: const Text('Limpiar búsqueda y filtros'),
+                            ),
+                        ],
                       ),
                     ),
                   ),
@@ -1215,11 +1470,13 @@ class _StoreKitScreen extends StatefulWidget {
     required this.items,
     required this.canOpen,
     required this.onOpen,
+    required this.onVisible,
   });
 
   final String title;
   final Widget? navigation;
   final List<StoreKitItem> items;
+  final bool Function(String) onVisible;
   final bool canOpen;
   final Future<void> Function(String, BuildContext) onOpen;
 
@@ -1318,12 +1575,16 @@ class _StoreKitScreenState extends State<_StoreKitScreen> {
                             for (final item in widget.items)
                               Padding(
                                 padding: const EdgeInsets.only(top: 14),
-                                child: _StoreKitCard(
-                                  item: item,
-                                  opening: openingId == item.id,
-                                  onTap: widget.canOpen && openingId == null
-                                      ? () => openItem(item.id)
-                                      : null,
+                                child: StoreExposure.viewport(
+                                  key: ValueKey(item.id),
+                                  onVisible: () => widget.onVisible(item.id),
+                                  child: _StoreKitCard(
+                                    item: item,
+                                    opening: openingId == item.id,
+                                    onTap: widget.canOpen && openingId == null
+                                        ? () => openItem(item.id)
+                                        : null,
+                                  ),
                                 ),
                               ),
                           ],
@@ -1672,8 +1933,12 @@ class _StoreProductDetail extends StatefulWidget {
     required this.canOpen,
     required this.amazonProductLinks,
     required this.onOpen,
+    required this.onPresented,
+    required this.onPresentation,
   });
 
+  final void Function(String id) onPresented;
+  final void Function(String id) onPresentation;
   final StoreProductGroup group;
   final Widget? navigation;
   final StoreProduct initialProduct;
@@ -1698,6 +1963,17 @@ class _StoreProductDetailState extends State<_StoreProductDetail> {
       variantsByFlavor.putIfAbsent(product.flavor, () => []).add(product);
     }
     selected = widget.initialProduct;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || ModalRoute.isCurrentOf(context) != true) return;
+      widget.onPresented(selected.id);
+      widget.onPresentation(selected.id);
+    });
+  }
+
+  void selectPresentation(StoreProduct next) {
+    if (next.id == selected.id) return;
+    setState(() => selected = next);
+    widget.onPresentation(next.id);
   }
 
   Future<void> openSelected() async {
@@ -1719,10 +1995,9 @@ class _StoreProductDetailState extends State<_StoreProductDetail> {
     final samePack = sameSize.where(
       (item) => listEquals(item.packKg, selected.packKg),
     );
-    setState(() {
-      selected =
-          samePack.firstOrNull ?? sameSize.firstOrNull ?? available.first;
-    });
+    selectPresentation(
+      samePack.firstOrNull ?? sameSize.firstOrNull ?? available.first,
+    );
   }
 
   @override
@@ -1857,7 +2132,7 @@ class _StoreProductDetailState extends State<_StoreProductDetail> {
                             selected: selected.id == option.id,
                             onPressed: opening
                                 ? null
-                                : () => setState(() => selected = option),
+                                : () => selectPresentation(option),
                           ),
                       ],
                     ),
