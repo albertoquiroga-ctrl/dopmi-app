@@ -1,3 +1,7 @@
+## 14/dic/2026 · Atribución de conversaciones #26
+
+[Relevo y pruebas](growth-measurement-handoff.md). Google Android permite seleccionar el primer mensaje. Meta Android sigue sin Contact en ambos borradores. GA4 iOS tiene el esquema SKAN vacío. El CI 49306902776 del producto 780dab35 ejecutó la carrera de Meta y revocación con PostgreSQL, antes omitida. Admin 99211758 distingue los dos contratos. La revisión detectó que un marcador oculto de ODM podía aceptarse. La corrección se prueba con entradas negativas y no registra valores. Pendientes externos de TEST, integración, publicación y tráfico en las fichas #26, #3, #6 y #10. No hay cambio de autorización publicitaria.
+
 ## 15/dic/2026 CDMX — Comprobación del tercer paso
 
 La CI de 78f1f302 detectó dos omisiones en la explicación de personalización y dos expectativas de navegación que seguían contando dos pasos. Términos y aviso aclaran que cada opción disponible puede quedar desmarcada. Se conservan versiones y permisos. La prueba verifica tres indicadores, la entrada y el regreso del tercer paso en ambos perfiles. Pasaron las 44 pruebas locales de legal_update_access, route_motion y entry_experience. El nuevo SHA requiere CI completa y prueba instalada en la ficha privada de entrega. Se conserva el alta ordinaria pendiente por separado.
@@ -11202,3 +11206,7 @@ La primera corrida de CI sacó a la luz pruebas que daban por montadas las tarje
 Alberto pidió eliminar la pantalla previa a Amazon y las repeticiones del texto sobre compras elegibles. El botón «Ver producto en Amazon México» y los botones del kit abren el enlace externo de la opción elegida. El catálogo conserva una sola declaración del acuerdo de Amazon México. Junto a los botones se lee «Enlace de afiliado». [Entrega #25](https://github.com/albertoquiroga-ctrl/dopmi-operaciones/issues/25) · [Acuerdo de Amazon México, sección 5](https://afiliados.amazon.com.mx/help/operating/agreement) · [Guía de divulgación](https://afiliados.amazon.com.mx/help/node/topic/GHQNZAU6669EZS98).
 
 La salida conserva el enlace SiteStripe completo y la medición consentida tras abrir el destino. Al probar el binario instalado, elegir una presentación, pulsar el botón de Amazon México y comprobar que abre directamente ese producto. Volver a Dopmi y repetir desde el kit. La verificación del binario y su disponibilidad pública corresponden al siguiente candidato conciliado de cada plataforma.
+
+## 13/12/2026 — Captación, pauta y conversión de Tienda
+
+Preparación registrada en la [entrega #26](https://github.com/albertoquiroga-ctrl/dopmi-operaciones/issues/26). Bases Android 485, iOS 482, salida directa de #25, landing `1dd560a6` y admin `4e8aaf47`. El [contrato y handoff](growth-measurement-handoff.md) incorpora registro de contactos, recibos de mensajes, Tienda consentida y cortes de proveedores. Las versiones públicas y los controles de anuncios siguen su propia cola. Los SHAs y comprobantes se registran en la ficha de integración.

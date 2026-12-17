@@ -161,17 +161,20 @@ class _NotificationsState extends ConsumerState<_Notifications> {
                         notificationOffersApprovalStore(item)
                     ? StoreEntry.visible(
                         publicOnly: true,
-                        child: TextButton(
-                          onPressed: busy
-                              ? null
-                              : () {
-                                  if (!current) return;
-                                  context.push(
-                                    storeApprovalLocation,
-                                    extra: StoreEntrySource.approvalNotice,
-                                  );
-                                },
-                          child: const Text('Ver croquetas en Tienda'),
+                        child: StoreExposure(
+                          source: StoreEntrySource.approvalNotice,
+                          child: TextButton(
+                            onPressed: busy
+                                ? null
+                                : () {
+                                    if (!current) return;
+                                    context.push(
+                                      storeApprovalLocation,
+                                      extra: StoreEntrySource.approvalNotice,
+                                    );
+                                  },
+                            child: const Text('Ver croquetas en Tienda'),
+                          ),
                         ),
                       )
                     : null,

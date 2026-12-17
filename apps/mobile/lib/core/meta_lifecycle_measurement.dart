@@ -117,6 +117,17 @@ abstract interface class MetaLifecycleTransport {
   void dispose();
 }
 
+enum MetaDeliveryStatus {
+  accepted,
+  authorization,
+  schema,
+  rateLimit,
+  rejected,
+  ambiguous,
+  timeout,
+  network,
+}
+
 /// Dedicated clients let withdrawal cancel Meta without touching other traffic.
 class MetaLifecycleHttpTransport implements MetaLifecycleTransport {
   MetaLifecycleHttpTransport({
@@ -129,43 +140,83 @@ class MetaLifecycleHttpTransport implements MetaLifecycleTransport {
   final _active = <http.Client>{};
   bool _disposed = false;
 
+  // Keep only the two most recent classifications in RAM, never Graph payloads.
+  MetaDeliveryStatus? installation, activation;
+
   @override
   Future<bool> post(Uri uri, Map<String, String> fields) async {
     if (_disposed || uri != _endpoint) return false;
     final client = _createClient();
     _active.add(client);
     try {
-      return await (() async {
-        final request = http.Request('POST', uri)
-          ..followRedirects = false
-          ..maxRedirects = 0
-          ..bodyFields = fields;
-        final response = await client.send(request);
-        if (response.statusCode < 200 || response.statusCode >= 300) {
-          return false;
-        }
-        final bytes = <int>[];
-        await for (final chunk in response.stream) {
-          if (bytes.length + chunk.length > 32768) return false;
-          bytes.addAll(chunk);
-        }
-        final result = jsonDecode(utf8.decode(bytes));
-        return result is Map &&
-            result['success'] == true &&
-            result['error'] == null &&
-            !result.containsKey('drop_reason');
-      })().timeout(timeout);
+      final outcome = await _send(client, uri, fields).timeout(timeout);
+      return _record(client, fields['event'], outcome);
+    } on TimeoutException {
+      return _record(client, fields['event'], MetaDeliveryStatus.timeout);
     } catch (_) {
-      // A timeout is ambiguous. This transport never retries or logs a payload.
-      return false;
+      return _record(client, fields['event'], MetaDeliveryStatus.network);
     } finally {
       _active.remove(client);
       client.close();
     }
   }
 
+  bool _record(http.Client client, String? event, MetaDeliveryStatus status) {
+    if (!_active.contains(client)) return false;
+    if (event == 'MOBILE_APP_INSTALL') installation = status;
+    if (event == 'CUSTOM_APP_EVENTS') activation = status;
+    return status == MetaDeliveryStatus.accepted;
+  }
+
+  Future<MetaDeliveryStatus> _send(
+    http.Client client,
+    Uri uri,
+    Map<String, String> fields,
+  ) async {
+    final request = http.Request('POST', uri)
+      ..followRedirects = false
+      ..maxRedirects = 0
+      ..bodyFields = fields;
+    final response = await client.send(request);
+    final code = response.statusCode;
+    if (code == 401 || code == 403) return MetaDeliveryStatus.authorization;
+    if (code == 429) return MetaDeliveryStatus.rateLimit;
+    if (code >= 500) return MetaDeliveryStatus.ambiguous;
+    final ok = code >= 200 && code < 300;
+    final bytes = <int>[];
+    await for (final chunk in response.stream) {
+      if (bytes.length + chunk.length > 32768) {
+        return MetaDeliveryStatus.ambiguous;
+      }
+      bytes.addAll(chunk);
+    }
+    try {
+      final result = jsonDecode(utf8.decode(bytes));
+      if (result is Map) {
+        final error = result['error'];
+        if (error is Map) {
+          if (const [10, 190, 200].contains(error['code'])) {
+            return MetaDeliveryStatus.authorization;
+          }
+          if (error['code'] == 100) return MetaDeliveryStatus.schema;
+        }
+        if (!ok ||
+            error != null ||
+            result.containsKey('drop_reason') ||
+            result['success'] == false) {
+          return MetaDeliveryStatus.rejected;
+        }
+        if (result['success'] == true) return MetaDeliveryStatus.accepted;
+      }
+    } on FormatException {
+      // An invalid body is never a confirmed delivery.
+    }
+    return ok ? MetaDeliveryStatus.ambiguous : MetaDeliveryStatus.rejected;
+  }
+
   @override
   void cancel() {
+    installation = activation = null;
     final clients = _active.toList();
     _active.clear();
     for (final client in clients) {
@@ -215,6 +266,14 @@ class MetaLifecycleController extends ChangeNotifier {
   Future<void>? _initialization, _activeRun;
   Future<void> _writes = Future.value();
 
+  MetaDeliveryStatus? get installationStatus => switch (_transport) {
+    MetaLifecycleHttpTransport http => http.installation,
+    _ => null,
+  };
+  MetaDeliveryStatus? get activationStatus => switch (_transport) {
+    MetaLifecycleHttpTransport http => http.activation,
+    _ => null,
+  };
   bool get consent => _consent;
   ({String event, bool accepted})? get lastDelivery => _lastDelivery;
   bool get available =>

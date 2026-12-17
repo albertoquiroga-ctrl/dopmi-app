@@ -73,18 +73,32 @@ async function deliver(fetchImpl, url, token, event, testCode) {
   body.set('access_token', token);
   body.set('data', JSON.stringify([event]));
   if (testCode) body.set('test_event_code', testCode);
-  const response = await fetchImpl(url, {
-    method: 'POST',
-    body,
-    redirect: 'error',
-    signal: AbortSignal.timeout(5_000),
-  });
-  if (!response.ok) {
-    await response.body?.cancel();
-    return false;
+  // Only these fixed categories may leave the transport. Never log a Graph
+  // error, response body, request, event identifier or credential.
+  try {
+    const response = await fetchImpl(url, {
+      method: 'POST', body, redirect: 'error', signal: AbortSignal.timeout(5_000),
+    });
+    if (response.status === 401 || response.status === 403 || response.status === 429) {
+      await response.body?.cancel();
+      return response.status === 429 ? 'rate_limit' : 'authorization';
+    }
+    let result;
+    try {
+      result = await response.json();
+    } catch (error) {
+      if (error?.name === 'TimeoutError') return 'timeout';
+      return response.ok || response.status >= 500 ? 'ambiguous' : 'rejected';
+    }
+    const code = result?.error?.code;
+    if ([10, 190, 200].includes(code)) return 'authorization';
+    if (code === 100) return 'schema';
+    if (response.status >= 500) return 'ambiguous';
+    if (!response.ok || result?.error) return 'rejected';
+    return result?.events_received === 1 ? 'accepted' : 'ambiguous';
+  } catch (error) {
+    return error?.name === 'TimeoutError' ? 'timeout' : 'network';
   }
-  const result = await response.json();
-  return result?.events_received === 1 && !result.error;
 }
 
 // The existing scheduler POSTs {}. The test caller must name its dataset,
@@ -104,7 +118,7 @@ async function dispatchOptions(request, datasetId) {
   return options;
 }
 
-export function createMetaAdsWorkerHandler({ env, createDb, fetchImpl = fetch, now = Date.now }) {
+export function createMetaAdsWorkerHandler({ env, createDb, fetchImpl = fetch, now = Date.now, diagnose = () => {} }) {
   return async (request) => {
     if (request.method !== 'POST') return reply({ error: 'method_not_allowed' }, 405);
     if (!await authorized(request, env('DOPMI_META_ADS_WORKER_SECRET'))) {
@@ -146,7 +160,11 @@ export function createMetaAdsWorkerHandler({ env, createDb, fetchImpl = fetch, n
         let state = 'skipped';
         try {
           if (event && await rpc(db, 'dopmi_meta_ads_event_allowed', lease) === true) {
-            state = await deliver(fetchImpl, url, token, event, options?.test_event_code) ? 'delivered' : 'failed';
+            const outcome = await deliver(fetchImpl, url, token, event, options?.test_event_code);
+            state = outcome === 'accepted' ? 'delivered' : 'failed';
+            if (state === 'failed') {
+              try { diagnose(outcome); } catch { /* telemetry is optional */ }
+            }
           }
         } catch {
           state = 'failed';

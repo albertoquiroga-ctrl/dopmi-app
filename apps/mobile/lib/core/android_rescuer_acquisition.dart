@@ -90,6 +90,7 @@ class AndroidRescuerAcquisition {
     'utm_medium',
     'utm_campaign',
     'utm_content',
+    'dopmi_placement',
   };
   static const _window = Duration(days: 14);
 
@@ -222,12 +223,23 @@ class AndroidRescuerAcquisition {
       return null;
     }
 
-    if (params['utm_source']?.single != 'facebook' ||
-        params['utm_medium']?.single != 'organic_comment') {
-      return null;
-    }
+    final source = params['utm_source']?.single;
+    final medium = params['utm_medium']?.single;
     final content = params['utm_content']?.single;
     final campaign = params['utm_campaign']?.single;
+    final socialToken = params['dopmi_placement']?.single;
+    if (campaign == 'dopmi_social_v1' &&
+        const {'facebook', 'instagram', 'other'}.contains(source) &&
+        const {
+          'organic_post',
+          'organic_comment',
+          'organic_message',
+        }.contains(medium) &&
+        socialToken != null &&
+        _validPlacement(socialToken)) {
+      return (variant: null, placementToken: socialToken);
+    }
+    if (source != 'facebook' || medium != 'organic_comment') return null;
     if (campaign == _placementCampaign &&
         content != null &&
         _validPlacement(content)) {

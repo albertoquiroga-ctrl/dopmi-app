@@ -29,13 +29,15 @@ const protectedFunctions = [
 let db, beforeMigration;
 const schema = `create role anon; create role authenticated; create role service_role;
     create schema auth; create schema storage; create schema extensions;
+    create schema vault;
+    create table vault.decrypted_secrets(name text,decrypted_secret text);
     create table auth.users(id uuid primary key,email text,raw_user_meta_data jsonb default '{}',
       email_confirmed_at timestamptz,last_sign_in_at timestamptz,phone text,phone_confirmed_at timestamptz,
       created_at timestamptz not null default now(),is_anonymous boolean not null default false,deleted_at timestamptz);
     create table auth.identities(user_id uuid,provider text,provider_id text);
     create table auth.sessions(id uuid primary key,user_id uuid not null references auth.users(id) on delete cascade,not_after timestamptz);
     create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
-    create function auth.jwt() returns jsonb language sql stable as $$select jsonb_build_object('role',current_setting('role',true))$$;
+    create function auth.jwt() returns jsonb language sql stable as $$select jsonb_build_object('role',current_setting('role',true),'session_id',current_setting('request.jwt.claim.session_id',true))$$;
     grant usage on schema auth,public,extensions to anon,authenticated,service_role;
     create table storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);
     create table storage.objects(id uuid default gen_random_uuid(),bucket_id text,name text,owner_id text,metadata jsonb);
@@ -89,6 +91,27 @@ test('scoped test runs the canonical product routes with explicit consent under 
   assert.deepEqual(await definitions(), beforeMigration);
 });
 
+// The historical identity checks above must run against their original schema.
+// The race suite exercises both transports together after the growth migrations.
+async function integrateGrowth(execute, alreadyApplied) {
+  const dir = new URL('../../supabase/migrations/', import.meta.url);
+  const end = '20261214030500_growth_reports.sql';
+  for (const file of (await readdir(dir)).sort()) {
+    if (!file.endsWith('.sql') || file <= migration || file > end || alreadyApplied.includes(file)) continue;
+    await execute(await readFile(new URL(file, dir), 'utf8'));
+  }
+}
+
+test('combined Meta and growth schema preserves scoped consent and ordinary event checks', async () => {
+  await integrateGrowth(sql => db.exec(sql), laterMetaMigrations);
+  const check = await db.query("select to_regclass('private.dopmi_growth_message_receipts') is not null as ready");
+  assert.equal(check.rows[0].ready, true);
+  const result = await db.exec(await readFile(new URL('../../supabase/tests/meta_production_app_events.test.sql', import.meta.url), 'utf8'));
+  const lines = result.flatMap(r => r.rows).flatMap(Object.values).filter(v => typeof v === 'string');
+  assert.deepEqual(lines.filter(v => v.startsWith('not ok')), []);
+  assert.ok(lines.filter(v => v.startsWith('ok ')).length >= 80);
+});
+
 // A new database on the existing disposable loopback stack keeps local app and
 // Auth data intact. No URL/host input can redirect this opt-in suite to a remote.
 test('real PostgreSQL: production Meta pgTAP and message/revocation races preserve product actions', {
@@ -104,9 +127,11 @@ test('real PostgreSQL: production Meta pgTAP and message/revocation races preser
   const clients = [];
   let adminConnected = false, created = false, pending;
   const value = async (client, sql, params = []) => (await client.query(sql, params)).rows[0]?.value;
+  const session = randomUUID();
   const actor = async (client, id) => {
     await client.query('begin');
     await client.query("select set_config('request.jwt.claim.sub',$1,true)", [id]);
+    await client.query("select set_config('request.jwt.claim.session_id',$1,true)", [session]);
     await client.query('set local role authenticated');
   };
   const blocked = async (waiter, blocker) => {
@@ -129,9 +154,7 @@ test('real PostgreSQL: production Meta pgTAP and message/revocation races preser
     for (const file of (await readdir(directory)).filter(file => file.endsWith('.sql') && file <= migration).sort()) {
       await control.query(await readFile(new URL(file, directory), 'utf8'));
     }
-    for (const file of laterMetaMigrations) {
-      await control.query(await readFile(new URL(file, directory), 'utf8'));
-    }
+    await integrateGrowth(sql => control.query(sql), []);
     for (const name of ['meta_scoped_test_events', 'meta_lifecycle_gate']) {
       const sql = await readFile(new URL('../../supabase/tests/' + name + '.test.sql', import.meta.url), 'utf8');
       const results = (await control.query(sql)).flatMap(item => item.rows).flatMap(Object.values)
@@ -156,9 +179,14 @@ test('real PostgreSQL: production Meta pgTAP and message/revocation races preser
 
     const adopter = randomUUID(), owner = randomUUID();
     for (const id of [adopter, owner]) await control.query(`insert into auth.users(id,email,email_confirmed_at,raw_user_meta_data)
-      values($1,$2,now(),'{"display_name":"Prueba local","terms_version":"development-2026-09-13","terms_accepted":true}')`,
+      values($1,$2,now(),'{"display_name":"Prueba local","terms_version":"terms-2026-10-17","privacy_version":"privacy-2026-10-17","adult_confirmed":true}')`,
       [id, `${id}@example.test`]);
+    await control.query('insert into auth.sessions(id,user_id) values($1,$2)', [session, adopter]);
     await control.query('select public.dopmi_set_meta_ads_gate(true)');
+    await actor(first, adopter);
+    const choice = await value(first, 'select public.dopmi_adoption_measurement_state() value');
+    await first.query("select public.dopmi_choose_usage_analytics(true,$1,'usage-analytics-2026-11-21')", [choice.revision]);
+    await first.query('commit');
     const threads = [];
     for (let i = 0; i < 2; i++) {
       const listing = randomUUID();
@@ -168,10 +196,12 @@ test('real PostgreSQL: production Meta pgTAP and message/revocation races preser
       await first.query('select public.dopmi_set_meta_ads_preference(true)');
       await first.query('commit');
     }
-    await actor(first, adopter); await send(first, threads[0]);
+    await actor(first, adopter); const initial = await send(first, threads[0]);
     await actor(second, adopter); pending = send(second, threads[1]); pending.catch(() => {});
     await blocked(second, first); await first.query('commit');
-    await pending; pending = undefined; await second.query('commit');
+    const concurrent = await pending; pending = undefined; await second.query('commit');
+    assert.deepEqual(initial.signals, ['adopter_first_manual_message']);
+    assert.deepEqual(concurrent.signals, []);
     assert.equal(await value(control, 'select count(*)::int value from private.dopmi_meta_ads_outbox where actor_id=$1', [adopter]), 1);
     assert.equal(await value(control, "select count(*)::int value from public.dopmi_messages where sender_id=$1 and origin='user'", [adopter]), 2);
 

@@ -20,7 +20,7 @@ const event = {
 };
 
 function fixture({ settings = {}, rows = [event], allow = true, fetchImpl, rpcError, complete = true } = {}) {
-  const effects = [];
+  const effects = [], diagnostics = [];
   const meta = [];
   const env = {
     DOPMI_META_ADS_ENABLED: 'true',
@@ -30,6 +30,7 @@ function fixture({ settings = {}, rows = [event], allow = true, fetchImpl, rpcEr
     ...settings,
   };
   const handler = createMetaAdsWorkerHandler({
+    diagnose: category => diagnostics.push(category),
     env: (name) => env[name],
     createDb: () => ({
       async rpc(name, input) {
@@ -53,7 +54,7 @@ function fixture({ settings = {}, rows = [event], allow = true, fetchImpl, rpcEr
       headers: { authorization },
       body,
     }));
-  return { invoke, effects, meta };
+  return { invoke, effects, meta, diagnostics };
 }
 
 test('private worker requires POST and its independent scheduler secret before claiming', async () => {
@@ -238,4 +239,22 @@ test('an HTTP rejection does not return provider response details', async () => 
   assert.deepEqual(effects.at(-1), [
     'dopmi_complete_meta_ads_event', { event_id: eventId, lease_token: leaseToken, delivered: false },
   ]);
+});
+
+test('diagnostics expose only bounded categories and never change settlement', async () => {
+  for (const [kind, fetchImpl] of [
+    ['authorization', () => Response.json({error:{code:190,message:advertisingId}}, {status:400})],
+    ['authorization', () => new Response('private', {status:403})],
+    ['schema', () => Response.json({error:{code:100}}, {status:400})],
+    ['rate_limit', () => new Response(null, {status:429})],
+    ['rejected', () => Response.json({error:{code:99}})],
+    ['ambiguous', () => Response.json({events_received:0})],
+    ['ambiguous', () => new Response('not-json')],
+    ['timeout', () => { throw new DOMException(advertisingId, 'TimeoutError'); }],
+    ['network', () => { throw new TypeError(advertisingId); }],
+  ]) {
+    const {invoke, diagnostics} = fixture({fetchImpl});
+    assert.deepEqual(await (await invoke()).json(), {delivered:0,skipped:0,failed:1});
+    assert.deepEqual(diagnostics, [kind]);
+  }
 });

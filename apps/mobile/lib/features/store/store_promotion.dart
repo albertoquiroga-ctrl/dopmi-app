@@ -13,16 +13,22 @@ class StorePromotion extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final text = _PromotionText(ref.watch(storeCatalogProvider).asData?.value);
+    final source = rescuer
+        ? StoreEntrySource.rescuerHome
+        : StoreEntrySource.profile;
     return StoreEntry.visible(
-      child: Padding(
-        padding: EdgeInsets.only(top: rescuer ? 12 : 0, bottom: 12),
-        child: Material(
-          color: DopmiTokens.saffronSoft,
-          borderRadius: BorderRadius.circular(24),
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: () => context.push('/store'),
-            child: rescuer ? _RescuerStoreCard(text) : _ProfileStoreCard(text),
+      child: StoreExposure(
+        source: source,
+        child: Padding(
+          padding: EdgeInsets.only(top: rescuer ? 12 : 0, bottom: 12),
+          child: Material(
+            color: DopmiTokens.saffronSoft,
+            borderRadius: BorderRadius.circular(24),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: () => context.push('/store', extra: source),
+              child: rescuer ? _RescuerStoreCard(text) : _ProfileStoreCard(text),
+            ),
           ),
         ),
       ),

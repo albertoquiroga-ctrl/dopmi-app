@@ -428,7 +428,11 @@ void main() {
             analytics.events.last,
             FirebaseProductAnalytics.approvalAmazonOutbound,
           );
-          expect(analytics.eventParameters.last, {'asin': asin});
+          expect(analytics.eventParameters.last, {
+            'asin': asin,
+            'store_mode': 'rescuer',
+            'store_surface': 'approval',
+          });
         }
         expect(opened.single.path, '/dp/$asin');
         expect(

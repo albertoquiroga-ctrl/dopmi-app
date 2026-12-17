@@ -27,6 +27,8 @@ jobs:
         run: python3 scripts/test_mobile_config.py
       - name: Check independent iOS measurement profiles
         run: python3 scripts/test_ios_measurement.py
+      - name: Check redacted iOS ODM diagnostics
+        run: python3 scripts/test_ios_odm.py
       - name: Validate isolated Firebase client configuration
         run: python3 scripts/test_firebase_config.py
       - uses: actions/setup-node@v4
