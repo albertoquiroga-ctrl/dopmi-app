@@ -30,6 +30,38 @@ void main() {
     };
   }
 
+  testWidgets('privacy distinguishes Android installs and iOS choices', (
+    tester,
+  ) async {
+    final sections = await document(
+      tester,
+      const PrivacyNoticeScreen(environment: 'production'),
+    );
+    final text = sections.values.join(' ');
+    expect(text, isNot(contains('permitido de Android o iOS')));
+    expect(
+      sections['Instalaciones y aperturas con Meta en Android'],
+      contains('identificador publicitario de Android'),
+    );
+    final apple = sections['Medición agregada de campañas en iOS'];
+    final meta = sections['Medición de adopciones con Meta en iOS'];
+    expect(apple != null, const bool.fromEnvironment('IOS_SKAN_MEASUREMENT'));
+    expect(
+      meta != null,
+      const bool.fromEnvironment('IOS_META_ADS_MEASUREMENT'),
+    );
+    if (apple != null) {
+      expect(apple, contains('saludo automático'));
+      expect(apple, contains('Analítica de uso'));
+    }
+    if (meta != null) {
+      expect(meta, contains('rastreo'));
+      expect(meta, contains('24 horas'));
+      expect(meta, contains('servidor'));
+      expect(meta, contains('Cuenta y privacidad'));
+    }
+  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+
   testWidgets(
     'production terms change only the approved authorization paragraph and document version',
     (tester) async {
