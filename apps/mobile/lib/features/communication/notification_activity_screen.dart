@@ -10,6 +10,7 @@ import '../identity/identity_controller.dart';
 import '../identity/experience_controller.dart';
 import '../rescue/rescue_repository.dart';
 import '../store/store_screen.dart';
+import 'chat_push.dart';
 import 'notification_tile.dart';
 import 'notification_frame.dart';
 import 'notification_activity_repository.dart';
@@ -133,6 +134,8 @@ class _NotificationsState extends ConsumerState<_Notifications> {
     rescuer: ref.watch(experienceProvider).value == AccountExperience.rescuer,
     children: [
       if (error != null) Notice(error!, isError: true),
+      if (ref.watch(chatPushProvider) case final push?)
+        _ChatPushSetting(push: push, owner: widget.owner),
       LiveSection<DataPage<Json>>(
         key: ValueKey('${widget.owner}:$page:$revision'),
         tables: const ['dopmi_notifications'],
@@ -192,5 +195,28 @@ class _NotificationsState extends ConsumerState<_Notifications> {
         ),
       ),
     ],
+  );
+}
+
+class _ChatPushSetting extends StatelessWidget {
+  const _ChatPushSetting({required this.push, required this.owner});
+  final ChatPushController push;
+  final String owner;
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: push,
+    builder: (_, _) {
+      if (!push.available(owner)) return const SizedBox.shrink();
+      final info = push.message(owner);
+      return SwitchListTile.adaptive(
+        title: const Text('Avisos de chat en este teléfono'),
+        subtitle: Text(
+          info ?? 'Recibe avisos de nuevos mensajes cuando Dopmi esté cerrada.',
+        ),
+        value: push.enabled(owner),
+        onChanged: push.busy ? null : (value) => push.setEnabled(owner, value),
+      );
+    },
   );
 }
