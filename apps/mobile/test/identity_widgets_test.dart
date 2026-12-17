@@ -323,6 +323,8 @@ void main() {
       await tap(tester, 'Ya tengo cuenta');
       final form = tester.widget<AuthFormScreen>(find.byType(AuthFormScreen));
       expect(form.mode, AuthFormMode.login);
+      expect(find.byType(Checkbox), findsNothing);
+      expect(find.textContaining('Permitir analítica'), findsNothing);
       expect(form.intent, intent);
       expect(repo.signupCount, 0);
       expect(tester.takeException(), isNull);
@@ -830,7 +832,7 @@ void main() {
       await tester.tap(google);
       await tester.tap(google);
       expect(repo.requests, ['google']);
-      expect(repo.analyticsChoices, [false]);
+      expect(repo.analyticsChoices, [null]);
       await tester.pump();
       expect(tester.widget<IconButton>(google).onPressed, isNull);
       repo.response.completeError(StateError('provider_not_configured'));
@@ -1253,9 +1255,8 @@ void main() {
         find.widgetWithText(FilledButton, 'Inicia sesión'),
       );
       expect(forgotRect.top, closeTo(passwordRect.bottom, 0.5));
-      final accessRect = tester.getRect(find.byType(AuthAccessFields));
-      expect(accessRect.top, closeTo(forgotRect.bottom, 0.5));
-      expect(submitRect.top, closeTo(accessRect.bottom, 0.5));
+      expect(find.byType(AuthAccessFields), findsNothing);
+      expect(submitRect.top, closeTo(forgotRect.bottom, 0.5));
       await tester.tapAt(
         tester.getRect(forgot).bottomCenter - const Offset(0, 1),
       );
@@ -1308,15 +1309,12 @@ void main() {
           'Password1234',
         );
         final submit = find.widgetWithText(FilledButton, 'Inicia sesión');
-        final analytics = find.byKey(const ValueKey('access-usage-analytics'));
-        await tester.ensureVisible(analytics);
-        await tester.tap(analytics);
-        await tester.pumpAndSettle();
+        expect(find.byType(Checkbox), findsNothing);
         expect(find.byType(AuthConsentRow), findsNothing);
         await tester.ensureVisible(submit);
         await tester.tap(submit);
         await tester.pumpAndSettle();
-        expect(repo.loginAnalytics, isTrue);
+        expect(repo.loginAnalytics, isNull);
         if (code == 'email_not_confirmed') {
           final confirm = find.widgetWithText(
             TextButton,

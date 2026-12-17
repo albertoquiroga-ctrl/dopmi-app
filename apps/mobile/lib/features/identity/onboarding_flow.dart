@@ -991,7 +991,6 @@ class _AccountSocialActionsState extends ConsumerState<AccountSocialActions> {
         ),
         AuthAccessFields(
           selection: access,
-          showAnalytics: false,
           onChanged: busy ? null : (value) => setState(() => access = value),
         ),
         const SizedBox(height: 8),

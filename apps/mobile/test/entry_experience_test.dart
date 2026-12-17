@@ -476,7 +476,7 @@ void main() {
       await tester.pumpAndSettle();
       if (route == '/login') {
         expect(find.byType(AuthConsentRow), findsNothing);
-        expect(find.byType(AuthMeasurementChoice), findsNothing);
+        expect(find.byType(Checkbox), findsNothing);
       } else {
         expect(
           tester
@@ -500,32 +500,18 @@ void main() {
         (widget) =>
             widget is IconButton && widget.tooltip == 'Continuar con Google',
       );
-      final fields = find.byType(AuthAccessFields);
-      expect(tester.widget<AuthAccessFields>(fields).selection, (
-        terms: false,
-        analytics: false,
-      ));
       final login = route == '/login';
-      expect(
-        find.byType(AuthConsentRow),
-        login ? findsNothing : findsOneWidget,
-      );
-      expect(
-        tester.widget<IconButton>(button).onPressed,
-        login ? isNotNull : isNull,
-      );
-      final analytics = find.byKey(const ValueKey('access-usage-analytics'));
-      if (route == '/login') {
-        await tester.ensureVisible(analytics);
-        await tester.tap(analytics);
-        await tester.pumpAndSettle();
+      if (login) {
+        expect(find.byType(Checkbox), findsNothing);
       } else {
-        expect(analytics, findsNothing);
+        expect(
+          tester
+              .widget<AuthAccessFields>(find.byType(AuthAccessFields))
+              .selection,
+          emptyAuthAccess,
+        );
+        expect(find.byType(AuthConsentRow), findsOneWidget);
       }
-      expect(tester.widget<AuthAccessFields>(fields).selection, (
-        terms: false,
-        analytics: route == '/login',
-      ));
       expect(
         tester.widget<IconButton>(button).onPressed,
         login ? isNotNull : isNull,
@@ -544,7 +530,7 @@ void main() {
       await tester.tap(google);
       await tester.pumpAndSettle();
       expect(repo.providers, ['google']);
-      expect(repo.analyticsChoices, [login]);
+      expect(repo.analyticsChoices, [login ? null : false]);
       expect(repo.termsChoices, [!login]);
       expect(repo.current, isNull);
       expect(repo.experienceRequests, isEmpty);
@@ -556,23 +542,25 @@ void main() {
     });
   }
 
-  testWidgets('Apple sign-in needs no terms check and leaves analytics off', (
-    tester,
-  ) async {
-    final repo = _SocialIdentity();
-    await start(tester, repo, '/login');
-    final apple = find.byWidgetPredicate(
-      (widget) =>
-          widget is IconButton && widget.tooltip == 'Continuar con Apple',
-    );
-    expect(find.byType(AuthConsentRow), findsNothing);
-    expect(tester.widget<IconButton>(apple).onPressed, isNotNull);
-    await tester.ensureVisible(apple);
-    await tester.tap(apple);
-    await tester.pumpAndSettle();
-    expect(repo.providers, ['apple']);
-    expect(repo.analyticsChoices, [false]);
-  }, variant: TargetPlatformVariant({TargetPlatform.iOS}));
+  testWidgets(
+    'Apple sign-in needs no terms check and makes no analytics choice',
+    (tester) async {
+      final repo = _SocialIdentity();
+      await start(tester, repo, '/login');
+      final apple = find.byWidgetPredicate(
+        (widget) =>
+            widget is IconButton && widget.tooltip == 'Continuar con Apple',
+      );
+      expect(find.byType(AuthConsentRow), findsNothing);
+      expect(tester.widget<IconButton>(apple).onPressed, isNotNull);
+      await tester.ensureVisible(apple);
+      await tester.tap(apple);
+      await tester.pumpAndSettle();
+      expect(repo.providers, ['apple']);
+      expect(repo.analyticsChoices, [null]);
+    },
+    variant: TargetPlatformVariant({TargetPlatform.iOS}),
+  );
 
   testWidgets(
     'selected home waits for persistence and retries the real failure',

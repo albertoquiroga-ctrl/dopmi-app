@@ -1,3 +1,7 @@
+## 17/dic/2026 — Inicia sesión sin casilla de analítica
+
+El titular pide omitir también la opción de analítica en «Inicia sesión», incluido el acceso desde «Ya tengo cuenta». El ingreso directo mantiene las preferencias de medición. La elección sigue disponible en el tercer paso y en Cuenta y privacidad.
+
 ## 17/dic/2026 — Inicia sesión sin casilla de términos
 
 Por indicación del titular, sólo «Inicia sesión» omite la casilla de términos y aviso de privacidad. El acceso con correo, Google o Apple mantiene las preferencias de medición y deja cualquier aceptación pendiente para la pantalla de consentimiento. Registro y bienvenida conservan sus requisitos.

@@ -1,3 +1,7 @@
+## 17/dic/2026 — Inicia sesión sin casilla de analítica
+
+[Entrega #126](https://github.com/albertoquiroga-ctrl/dopmi-operaciones/issues/126) sobre ae4fd1ae. La indicación del titular actualiza el acceso directo de la referencia db5654c67ea85d35229019f0cf581b968196e790. Pasaron 124 pruebas locales de Flutter, incluida la captura a dos escalas. «Ya tengo cuenta» y el ingreso desde la bienvenida generaron imágenes idénticas en `.tools/sin-casillas/access-login-google.png` y `.tools/sin-casillas/access-login-from-start.png`. La revisión independiente confirmó el alcance. Pendiente de integración y prueba instalada.
+
 ## 17/dic/2026 — Inicia sesión sin casilla de términos
 
 [Entrega #125](https://github.com/albertoquiroga-ctrl/dopmi-operaciones/issues/125) sobre 232765cb. La instrucción del titular acota el cambio a «Inicia sesión» de la referencia db5654c67ea85d35229019f0cf581b968196e790. Se separó el acceso de la aceptación explícita de documentos. Pasaron 123 pruebas de acceso, consentimiento y navegación con servicios simulados. Tras fallar el capturador temporal, el recorrido de captura del proyecto verificó el acceso directo, desde bienvenida y el registro a escala normal y ampliada. Evidencia local en `.tools/continuar/access-login-from-start.png` y `.tools/continuar/access-signup.png`. Revisión independiente sin bloqueos. Pendiente de integración y validación instalada.

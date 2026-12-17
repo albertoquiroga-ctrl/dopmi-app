@@ -116,7 +116,7 @@ class _AuthFormScreenState extends ConsumerState<AuthFormScreen> {
           await repo.login(
             email.text,
             password.text,
-            accessAnalytics: access.analytics,
+            accessAnalytics: widget.initialAccess?.analytics,
           );
         case AuthFormMode.signup:
           await repo.signup(
@@ -221,7 +221,9 @@ class _AuthFormScreenState extends ConsumerState<AuthFormScreen> {
           .read(identityRepositoryProvider)
           .oauth(
             provider,
-            accessAnalytics: access.analytics,
+            accessAnalytics: widget.mode == AuthFormMode.login
+                ? widget.initialAccess?.analytics
+                : access.analytics,
             acceptedTerms: widget.mode == AuthFormMode.signup && access.terms,
           );
     } catch (cause) {
@@ -424,11 +426,9 @@ class _AuthFormScreenState extends ConsumerState<AuthFormScreen> {
                         ),
                       ),
                     ),
-                  if (signup || (login && widget.initialAccess == null))
+                  if (signup)
                     AuthAccessFields(
                       selection: access,
-                      showTerms: signup,
-                      showAnalytics: login,
                       onChanged: busy
                           ? null
                           : (value) => setState(() => access = value),
