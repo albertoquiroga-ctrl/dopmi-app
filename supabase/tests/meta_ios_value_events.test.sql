@@ -16,6 +16,8 @@ select ok(not has_function_privilege('anon','public.dopmi_meta_ios_preference()'
 select ok(not has_function_privilege('authenticated','public.dopmi_set_meta_ios_gate(boolean)','execute'),'user cannot open iOS gate');
 select ok(not has_function_privilege('authenticated','public.dopmi_claim_meta_ads_events_v2(integer)','execute'),'user cannot acquire leases');
 select ok(not has_table_privilege('authenticated','private.dopmi_meta_ios_preferences','select'),'no direct consent access');
+select ok(not has_table_privilege('authenticated','private.dopmi_meta_ios_qa_actors','select'),'no direct read of the iOS QA roster');
+select ok(not has_table_privilege('service_role','private.dopmi_meta_ios_qa_actors','insert'),'worker cannot modify the iOS QA roster');
 select is(dopmi_set_meta_ads_gate(true),true,'general value events on');
 set local role authenticated;
 select set_config('request.jwt.claim.sub','91280000-0000-4000-8000-000000000002',true);
@@ -46,6 +48,14 @@ select is(current_setting('test.claim')::jsonb->0->'att_authorized','true'::json
 select is(dopmi_meta_ads_event_allowed((current_setting('test.claim')::jsonb->0->>'event_id')::uuid,
   (current_setting('test.claim')::jsonb->0->>'lease_token')::uuid),true,'current grant and lease authorize');
 reset role;
+insert into private.dopmi_meta_ios_qa_actors(actor_id) values('91280000-0000-4000-8000-000000000002');
+set local role service_role;
+select is(dopmi_meta_ads_event_allowed((current_setting('test.claim')::jsonb->0->>'event_id')::uuid,
+  (current_setting('test.claim')::jsonb->0->>'lease_token')::uuid),false,'iOS QA roster blocks an active lease');
+set local role authenticated;
+select is(dopmi_meta_ads_preference(),true,'iOS QA roster preserves the Android grant');
+reset role;
+delete from private.dopmi_meta_ios_qa_actors where actor_id='91280000-0000-4000-8000-000000000002';
 create table if not exists private.dopmi_growth_qa_actors(actor_id uuid primary key);
 insert into private.dopmi_growth_qa_actors(actor_id) values('91280000-0000-4000-8000-000000000002');
 set local role service_role;
@@ -62,6 +72,20 @@ select is(dopmi_meta_ads_event_allowed((current_setting('test.claim')::jsonb->0-
 reset role;
 select ok(exists(select 1 from private.dopmi_meta_ads_outbox where platform='ios' and advertising_id is null and lease_token is null),
   'withdrawal purges ID and retains receipt');
+
+insert into private.dopmi_meta_ios_qa_actors(actor_id) values('91280000-0000-4000-8000-000000000004');
+set local role authenticated;
+select set_config('request.jwt.claim.sub','91280000-0000-4000-8000-000000000004',true);
+select is(dopmi_set_meta_ios_preference(true),true,'QA can exercise the consent control');
+select set_config('test.thread',dopmi_start_adoption_contact('91281000-0000-4000-8000-000000000001')::text,true);
+select is(dopmi_meta_ios_action_eligible('first_adoption_message',current_setting('test.thread')::uuid),false,
+  'iOS QA roster denies preflight before the first message');
+select is(dopmi_send_message_meta_v2(current_setting('test.thread')::uuid,gen_random_uuid(),
+  'Mensaje de prueba',null,current_setting('test.ios')::jsonb)->'message'->>'body',
+  'Mensaje de prueba','iOS QA exclusions preserve the product action');
+reset role;
+select ok(not exists(select 1 from private.dopmi_meta_ads_outbox where actor_id='91280000-0000-4000-8000-000000000004'),
+  'iOS QA roster prevents queueing even if context is sent');
 
 set local role authenticated;
 select set_config('request.jwt.claim.sub','91280000-0000-4000-8000-000000000003',true);
