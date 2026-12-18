@@ -24,6 +24,7 @@ import 'core/config/adoption_only_build.dart';
 import 'core/splash.dart';
 import 'core/navigation.dart';
 import 'core/measurement.dart';
+import 'core/meta_lifecycle_provider.dart';
 import 'core/external_access_review.dart';
 import 'core/ios_cpp_acquisition.dart';
 import 'features/identity/experience_controller.dart';
@@ -814,8 +815,9 @@ final routerProvider = Provider<GoRouter>((ref) {
 
 final _measurementOwnerProvider = Provider<void>((ref) {
   final measurement = ref.watch(measurementControllerProvider.notifier);
+  final lifecycle = ref.watch(metaLifecycleControllerProvider);
   final iosAcquisition = ref.watch(iosCppAcquisitionProvider);
-  if (measurement == null) return;
+  if (measurement == null && lifecycle == null) return;
   final identity = ref.watch(identityControllerProvider);
   final externalReview = ref.watch(externalAccessReviewProvider);
   String? previousActor = identity.identity?.id;
@@ -824,18 +826,18 @@ final _measurementOwnerProvider = Provider<void>((ref) {
   void synchronize() {
     if (disposed || identity.loading) return;
     // A failed initial restore does not establish sign-out.
-    if (identity.error != null && measurement.loading) return;
+    if (identity.error != null && (measurement?.loading ?? true)) return;
     final actor = identity.identity?.id;
-    if (previousActor != null &&
-        previousActor != actor &&
-        externalReview?.value == previousActor) {
-      externalReview!.value = null;
+    if (previousActor != null && previousActor != actor) {
+      lifecycle?.setLocalDiagnostics(false);
+      if (measurement != null && externalReview?.value == previousActor) {
+        externalReview!.value = null;
+      }
     }
     previousActor = actor;
-    unawaited(iosAcquisition?.observeOwner(identity.identity?.id));
-    unawaited(
-      measurement.owner(identity.identity?.id).catchError((Object _) {}),
-    );
+    if (measurement == null) return;
+    unawaited(iosAcquisition?.observeOwner(actor));
+    unawaited(measurement.owner(actor).catchError((Object _) {}));
   }
 
   identity.addListener(synchronize);

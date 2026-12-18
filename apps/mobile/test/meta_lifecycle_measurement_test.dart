@@ -77,6 +77,23 @@ class _Storage extends InMemorySharedPreferencesStore {
   }
 }
 
+void _expectCounts(
+  MetaLifecycleController controller, {
+  Map<MetaLifecycleStage, int> install = const {},
+  Map<MetaLifecycleStage, int> activation = const {},
+}) {
+  for (final event in MetaLifecycleEvent.values) {
+    final expected = event == MetaLifecycleEvent.install ? install : activation;
+    for (final stage in MetaLifecycleStage.values) {
+      expect(
+        controller.diagnosticCount(event, stage),
+        expected[stage] ?? 0,
+        reason: '${event.name} / ${stage.name}',
+      );
+    }
+  }
+}
+
 void main() {
   final binding = TestWidgetsFlutterBinding.ensureInitialized();
   late SharedPreferences preferences;
@@ -107,6 +124,7 @@ void main() {
     String appId = _app,
     String clientToken = _token,
     Future<bool> Function()? readGate,
+    MetaLifecycleTransport? sender,
   }) {
     final result = MetaLifecycleController(
       preferences,
@@ -121,7 +139,7 @@ void main() {
             return gate;
           },
       native: native,
-      transport: transport,
+      transport: sender ?? transport,
       clock: () => now,
     );
     addTearDown(result.dispose);
@@ -130,6 +148,375 @@ void main() {
 
   List<String> events() =>
       transport.requests.map((request) => request.fields['event']!).toList();
+
+  group('local Android lifecycle diagnostics', () {
+    const attempted = MetaLifecycleStage.attempted;
+    const accepted = MetaLifecycleStage.accepted;
+    const rejected = MetaLifecycleStage.rejected;
+    const indeterminate = MetaLifecycleStage.indeterminate;
+    const missing = MetaLifecycleStage.missingContext;
+    const ineligible = MetaLifecycleStage.ineligibleInstall;
+
+    setUp(() {
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    });
+
+    test(
+      'enabling diagnostics alone does not query the gate or read IDs',
+      () async {
+        final value = controller();
+        await value.initialize();
+        expect(value.localDiagnosticsEnabled, isFalse);
+        value.setLocalDiagnostics(true);
+        await value.foreground();
+        expect(gateReads, 0);
+        expect(native.reads, 0);
+        expect(events(), isEmpty);
+        _expectCounts(value);
+      },
+    );
+
+    test(
+      'with both permissions the remote gate still precedes diagnostics',
+      () async {
+        final value = controller();
+        await value.initialize();
+        await value.setConsent(true);
+        value.setLocalDiagnostics(true);
+        gate = false;
+        await value.foreground();
+        expect(native.reads, 0);
+        expect(events(), isEmpty);
+        _expectCounts(value);
+      },
+    );
+
+    test('missing native context records only the affected events', () async {
+      native.respond = () async => null;
+      final value = controller();
+      await value.initialize();
+      await value.setConsent(true);
+      value.setLocalDiagnostics(true);
+      await value.foreground();
+      _expectCounts(value, install: {missing: 1}, activation: {missing: 1});
+      expect(events(), isEmpty);
+    });
+
+    test(
+      'an update counts an ineligible install and one accepted activation',
+      () async {
+        native.respond = () async => MetaLifecycleContext.fromMap({
+          ..._fields,
+          'install_eligible': false,
+        });
+        final value = controller();
+        await value.initialize();
+        await value.setConsent(true);
+        value.setLocalDiagnostics(true);
+        await value.foreground();
+        _expectCounts(
+          value,
+          install: {ineligible: 1},
+          activation: {attempted: 1, accepted: 1},
+        );
+        expect(events(), ['CUSTOM_APP_EVENTS']);
+      },
+    );
+
+    for (final sample in [
+      (
+        name: 'positive',
+        status: 201,
+        body: '{"success":true}',
+        stage: accepted,
+      ),
+      (
+        name: 'negative',
+        status: 200,
+        body: '{"success":false}',
+        stage: rejected,
+      ),
+      (
+        name: 'drop',
+        status: 200,
+        body: '{"success":true,"drop_reason":"fixture"}',
+        stage: rejected,
+      ),
+      (name: 'error', status: 200, body: '{"error":{}}', stage: rejected),
+      (name: 'http error', status: 400, body: '{}', stage: rejected),
+      (name: 'request timeout', status: 408, body: '', stage: indeterminate),
+      (name: 'gateway timeout', status: 504, body: '', stage: indeterminate),
+      (name: 'invalid JSON', status: 200, body: '[', stage: indeterminate),
+      (
+        name: 'no acknowledgement',
+        status: 200,
+        body: '{}',
+        stage: indeterminate,
+      ),
+      (
+        name: 'wrong success type',
+        status: 200,
+        body: '{"success":"true"}',
+        stage: indeterminate,
+      ),
+      (name: 'empty', status: 204, body: '', stage: indeterminate),
+      (
+        name: 'redirect',
+        status: 302,
+        body: '{"success":true}',
+        stage: indeterminate,
+      ),
+    ]) {
+      test(
+        'HTTP ${sample.name} classifies install separately from activation',
+        () async {
+          final requests = <String?>[];
+          final sender = MetaLifecycleHttpTransport(
+            createClient: () => MockClient((request) async {
+              final event = request.bodyFields['event'];
+              requests.add(event);
+              return event == 'MOBILE_APP_INSTALL'
+                  ? http.Response(sample.body, sample.status)
+                  : http.Response('{"success":true}', 200);
+            }),
+          );
+          final value = controller(sender: sender);
+          await value.initialize();
+          await value.setConsent(true);
+          value.setLocalDiagnostics(true);
+          await value.foreground();
+          await value.foreground();
+          expect(requests, ['MOBILE_APP_INSTALL', 'CUSTOM_APP_EVENTS']);
+          _expectCounts(
+            value,
+            install: {attempted: 1, sample.stage: 1},
+            activation: {attempted: 1, accepted: 1},
+          );
+        },
+      );
+    }
+
+    test('repeated eligible openings accumulate while legacy false remains indeterminate', () async {
+      final value = controller();
+      await value.initialize();
+      await value.setConsent(true);
+      value.setLocalDiagnostics(true);
+      transport.respond = () async => false;
+      await value.foreground();
+      now = now.add(const Duration(seconds: 61));
+      transport.respond = () async => true;
+      await value.foreground();
+      expect(events(), [
+        'MOBILE_APP_INSTALL',
+        'CUSTOM_APP_EVENTS',
+        'CUSTOM_APP_EVENTS',
+      ]);
+      _expectCounts(
+        value,
+        install: {attempted: 1, indeterminate: 1, ineligible: 1},
+        activation: {attempted: 2, indeterminate: 1, accepted: 1},
+      );
+    });
+
+    for (final failure in ['timeout', 'disconnect']) {
+      test(
+        'an activation $failure remains indeterminate without a retry',
+        () async {
+          final lateReply = Completer<http.Response>();
+          final requests = <String?>[];
+          final sender = MetaLifecycleHttpTransport(
+            timeout: const Duration(milliseconds: 20),
+            createClient: () => MockClient((request) async {
+              final event = request.bodyFields['event'];
+              requests.add(event);
+              if (event == 'MOBILE_APP_INSTALL') {
+                return http.Response('{"success":true}', 200);
+              }
+              if (failure == 'disconnect') {
+                throw http.ClientException('fixture');
+              }
+              return lateReply.future;
+            }),
+          );
+          final value = controller(sender: sender);
+          await value.initialize();
+          await value.setConsent(true);
+          value.setLocalDiagnostics(true);
+          await value.foreground();
+          lateReply.complete(http.Response('{"success":true}', 200));
+          await value.foreground();
+          expect(requests, ['MOBILE_APP_INSTALL', 'CUSTOM_APP_EVENTS']);
+          _expectCounts(
+            value,
+            install: {attempted: 1, accepted: 1},
+            activation: {attempted: 1, indeterminate: 1},
+          );
+        },
+      );
+    }
+
+    test(
+      'background retains the explicit HTTP outcome of a pending install',
+      () async {
+        final entered = Completer<void>();
+        final lateReply = Completer<http.Response>();
+        final requests = <String?>[];
+        final sender = MetaLifecycleHttpTransport(
+          createClient: () => MockClient((request) {
+            requests.add(request.bodyFields['event']);
+            entered.complete();
+            return lateReply.future;
+          }),
+        );
+        final value = controller(sender: sender);
+        await value.initialize();
+        await value.setConsent(true);
+        value.setLocalDiagnostics(true);
+        final pending = value.foreground();
+        await entered.future;
+        value.background();
+        lateReply.complete(http.Response('{"success":true}', 200));
+        await pending;
+        expect(requests, ['MOBILE_APP_INSTALL']);
+        expect(value.consent, isTrue);
+        expect(value.localDiagnosticsEnabled, isTrue);
+        expect(value.lastDelivery, isNull);
+        _expectCounts(value, install: {attempted: 1, accepted: 1});
+      },
+    );
+
+    for (final enableBeforeResume in [true, false]) {
+      test(
+        'queued resume captures diagnostics at its invocation (enabled: $enableBeforeResume)',
+        () async {
+          final entered = Completer<void>();
+          final firstContext = Completer<MetaLifecycleContext?>();
+          native.respond = () async {
+            if (native.reads == 1) {
+              entered.complete();
+              return firstContext.future;
+            }
+            return MetaLifecycleContext.fromMap({
+              ..._fields,
+              'install_eligible': false,
+            });
+          };
+          final value = controller();
+          await value.initialize();
+          await value.setConsent(true);
+          final first = value.foreground();
+          await entered.future;
+          if (enableBeforeResume) value.setLocalDiagnostics(true);
+          final resumed = value.foreground();
+          await Future<void>.delayed(Duration.zero);
+          if (!enableBeforeResume) value.setLocalDiagnostics(true);
+          firstContext.complete(null);
+          await Future.wait([first, resumed]);
+          expect(native.reads, 2);
+          expect(events(), ['CUSTOM_APP_EVENTS']);
+          if (enableBeforeResume) {
+            _expectCounts(
+              value,
+              install: {ineligible: 1},
+              activation: {attempted: 1, accepted: 1},
+            );
+          } else {
+            _expectCounts(value);
+          }
+        },
+      );
+    }
+
+    for (final revoked in ['diagnostics', 'lifecycle']) {
+      test(
+        'revoking $revoked clears counts and ignores a late ACK after re-enable',
+        () async {
+          final entered = Completer<void>();
+          final lateReply = Completer<bool>();
+          transport.respond = () async {
+            if (events().last == 'MOBILE_APP_INSTALL') return true;
+            entered.complete();
+            return lateReply.future;
+          };
+          final value = controller();
+          await value.initialize();
+          await value.setConsent(true);
+          value.setLocalDiagnostics(true);
+          final pending = value.foreground();
+          await entered.future;
+          _expectCounts(
+            value,
+            install: {attempted: 1, accepted: 1},
+            activation: {attempted: 1},
+          );
+          if (revoked == 'lifecycle') {
+            await value.setConsent(false);
+          } else {
+            value.setLocalDiagnostics(false);
+          }
+          _expectCounts(value);
+          if (revoked == 'lifecycle') {
+            await value.setConsent(true);
+          }
+          value.setLocalDiagnostics(true);
+          lateReply.complete(true);
+          await pending;
+          _expectCounts(value);
+          expect(events(), ['MOBILE_APP_INSTALL', 'CUSTOM_APP_EVENTS']);
+        },
+      );
+    }
+
+    test('diagnostic opt-in and counters exist only in RAM', () async {
+      final first = controller();
+      await first.initialize();
+      await first.setConsent(true);
+      first.setLocalDiagnostics(true);
+      await first.foreground();
+      _expectCounts(
+        first,
+        install: {attempted: 1, accepted: 1},
+        activation: {attempted: 1, accepted: 1},
+      );
+      final prefix = 'dopmi.production.fixture.metaLifecycle.$_app';
+      expect(
+        preferences.getKeys(),
+        unorderedEquals([
+          '$prefix.$metaLifecycleNoticeVersion.consent',
+          '$prefix.sessionSeen',
+          '$prefix.installAttempted',
+          '$prefix.activationAttempt',
+        ]),
+      );
+      first.dispose();
+      final restarted = controller();
+      await restarted.initialize();
+      expect(restarted.consent, isTrue);
+      expect(restarted.localDiagnosticsEnabled, isFalse);
+      _expectCounts(restarted);
+      now = now.add(const Duration(seconds: 61));
+      await restarted.foreground();
+      expect(events(), [
+        'MOBILE_APP_INSTALL',
+        'CUSTOM_APP_EVENTS',
+        'CUSTOM_APP_EVENTS',
+      ]);
+      _expectCounts(restarted);
+    });
+
+    test('iOS lifecycle sends keep the Android-only counters empty', () async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+      native.respond = () async =>
+          MetaLifecycleContext.fromMap({..._fields, 'platform': 'ios'});
+      final value = controller();
+      await value.initialize();
+      await value.setConsent(true);
+      value.setLocalDiagnostics(true);
+      await value.foreground();
+      expect(events(), ['MOBILE_APP_INSTALL', 'CUSTOM_APP_EVENTS']);
+      _expectCounts(value);
+    });
+  });
 
   test(
     'starts OFF and initialization/first foreground do not read IDs',
@@ -663,7 +1050,9 @@ void main() {
     (status: 200, body: '{"success":false}', accepted: false),
     (status: 200, body: 'invalid', accepted: false),
     (status: 302, body: '{"success":true}', accepted: false),
+    (status: 408, body: '', accepted: false),
     (status: 503, body: '{"success":true}', accepted: false),
+    (status: 504, body: '', accepted: false),
   ]) {
     test(
       'HTTP transport requires strict ACK and never follows redirects $reply',

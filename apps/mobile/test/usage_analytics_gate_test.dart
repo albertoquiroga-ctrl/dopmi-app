@@ -5,15 +5,19 @@ import 'package:dopmi_mobile/app.dart';
 import 'package:dopmi_mobile/core/config.dart';
 import 'package:dopmi_mobile/core/external_access_review.dart';
 import 'package:dopmi_mobile/core/measurement.dart';
+import 'package:dopmi_mobile/core/meta_lifecycle_measurement.dart';
+import 'package:dopmi_mobile/core/meta_lifecycle_provider.dart';
 import 'package:dopmi_mobile/core/usage_analytics_choice.dart';
 import 'package:dopmi_mobile/features/adoption/community_repository.dart';
 import 'package:dopmi_mobile/features/identity/identity_repository.dart';
 import 'package:dopmi_mobile/features/identity/identity_controller.dart';
 import 'package:dopmi_mobile/features/profile/account_photo_repository.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'community_test.dart' show FakeCommunity;
@@ -22,6 +26,17 @@ import 'fake_identity_repository.dart';
 import 'measurement_test.dart' show AnalyticsSpy, DiagnosticsSpy;
 import 'usage_analytics_choice_test.dart' show ChoiceStore;
 import '../tool/capture_design_test.dart' show saveCapture;
+
+class _MissingContextNative implements MetaLifecycleNative {
+  @override
+  bool get available => true;
+
+  @override
+  Future<MetaLifecycleContext?> readContext() async => null;
+
+  @override
+  void cancel() {}
+}
 
 void main() {
   Future<
@@ -108,6 +123,74 @@ void main() {
       container: container,
     );
   }
+
+  testWidgets(
+    'local lifecycle counts survive initial login and refresh, then clear on account replacement or logout',
+    (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      final lifecycle = MetaLifecycleController(
+        await SharedPreferences.getInstance(),
+        'test',
+        configured: true,
+        appId: '1156849688851390',
+        clientToken: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+        readGate: () async => true,
+        native: _MissingContextNative(),
+      );
+      addTearDown(lifecycle.dispose);
+      final identity = FakeIdentityRepository();
+      addTearDown(identity.changes.close);
+      final router = GoRouter(
+        routes: [
+          GoRoute(path: '/', builder: (_, _) => const SizedBox.shrink()),
+        ],
+      );
+      addTearDown(router.dispose);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            identityRepositoryProvider.overrideWithValue(identity),
+            routerProvider.overrideWithValue(router),
+            metaLifecycleControllerProvider.overrideWithValue(lifecycle),
+          ],
+          child: const DopmiApp(),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await lifecycle.setConsent(true);
+      lifecycle.setLocalDiagnostics(true);
+      int counts() => lifecycle.diagnosticCount(
+        MetaLifecycleEvent.activation,
+        MetaLifecycleStage.missingContext,
+      );
+      await lifecycle.foreground();
+      expect(counts(), 1);
+      const first = IdentityEvent(Identity('one', '', verified: false));
+      const second = IdentityEvent(Identity('two', '', verified: false));
+      identity.emit(first);
+      identity.emit(first);
+      expect(lifecycle.localDiagnosticsEnabled, isTrue);
+      expect(counts(), 1);
+      identity.emit(second);
+      expect(lifecycle.localDiagnosticsEnabled, isFalse);
+      expect(counts(), 0);
+      expect(lifecycle.consent, isTrue);
+      await lifecycle.foreground();
+      lifecycle.setLocalDiagnostics(true);
+      expect(counts(), 0);
+      await lifecycle.foreground();
+      expect(counts(), 1);
+      identity.emit(const IdentityEvent(null, signedOut: true));
+      expect(lifecycle.localDiagnosticsEnabled, isFalse);
+      expect(lifecycle.consent, isTrue);
+      lifecycle.setLocalDiagnostics(true);
+      expect(counts(), 0);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    },
+    variant: const TargetPlatformVariant({TargetPlatform.android}),
+    skip: kIsWeb,
+  );
 
   for (final choice in ['new', 'legacy-off', 'review', 'on', 'read-error']) {
     testWidgets(

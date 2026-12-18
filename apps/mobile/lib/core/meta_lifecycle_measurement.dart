@@ -117,8 +117,29 @@ abstract interface class MetaLifecycleTransport {
   void dispose();
 }
 
+enum MetaLifecycleOutcome { accepted, rejected, indeterminate }
+
+enum MetaLifecycleEvent { install, activation }
+
+enum MetaLifecycleStage {
+  missingContext,
+  ineligibleInstall,
+  attempted,
+  rejected,
+  accepted,
+  indeterminate,
+}
+
+abstract interface class MetaLifecycleOutcomeTransport
+    implements MetaLifecycleTransport {
+  Future<MetaLifecycleOutcome> postWithOutcome(
+    Uri uri,
+    Map<String, String> fields,
+  );
+}
+
 /// Dedicated clients let withdrawal cancel Meta without touching other traffic.
-class MetaLifecycleHttpTransport implements MetaLifecycleTransport {
+class MetaLifecycleHttpTransport implements MetaLifecycleOutcomeTransport {
   MetaLifecycleHttpTransport({
     http.Client Function()? createClient,
     this.timeout = const Duration(seconds: 5),
@@ -130,8 +151,17 @@ class MetaLifecycleHttpTransport implements MetaLifecycleTransport {
   bool _disposed = false;
 
   @override
-  Future<bool> post(Uri uri, Map<String, String> fields) async {
-    if (_disposed || uri != _endpoint) return false;
+  Future<bool> post(Uri uri, Map<String, String> fields) async =>
+      await postWithOutcome(uri, fields) == MetaLifecycleOutcome.accepted;
+
+  @override
+  Future<MetaLifecycleOutcome> postWithOutcome(
+    Uri uri,
+    Map<String, String> fields,
+  ) async {
+    if (_disposed || uri != _endpoint) {
+      return MetaLifecycleOutcome.indeterminate;
+    }
     final client = _createClient();
     _active.add(client);
     try {
@@ -141,23 +171,35 @@ class MetaLifecycleHttpTransport implements MetaLifecycleTransport {
           ..maxRedirects = 0
           ..bodyFields = fields;
         final response = await client.send(request);
+        if (response.statusCode >= 400 &&
+            response.statusCode < 500 &&
+            response.statusCode != 408) {
+          return MetaLifecycleOutcome.rejected;
+        }
         if (response.statusCode < 200 || response.statusCode >= 300) {
-          return false;
+          return MetaLifecycleOutcome.indeterminate;
         }
         final bytes = <int>[];
         await for (final chunk in response.stream) {
-          if (bytes.length + chunk.length > 32768) return false;
+          if (bytes.length + chunk.length > 32768) {
+            return MetaLifecycleOutcome.indeterminate;
+          }
           bytes.addAll(chunk);
         }
         final result = jsonDecode(utf8.decode(bytes));
-        return result is Map &&
-            result['success'] == true &&
-            result['error'] == null &&
-            !result.containsKey('drop_reason');
+        if (result is Map) {
+          if (result['error'] != null ||
+              result.containsKey('drop_reason') ||
+              result['success'] == false) {
+            return MetaLifecycleOutcome.rejected;
+          }
+          if (result['success'] == true) return MetaLifecycleOutcome.accepted;
+        }
+        return MetaLifecycleOutcome.indeterminate;
       })().timeout(timeout);
     } catch (_) {
       // A timeout is ambiguous. This transport never retries or logs a payload.
-      return false;
+      return MetaLifecycleOutcome.indeterminate;
     } finally {
       _active.remove(client);
       client.close();
@@ -207,9 +249,12 @@ class MetaLifecycleController extends ChangeNotifier {
   bool _consent = false, _hasChoice = false, _storageReady = false;
   bool _seenSaved = false;
   bool _disposed = false, _foreground = false;
-  bool _queuedForeground = false;
+  ({int? diagnostics})? _queuedForeground;
   bool _firstSession = false, _installClosed = false, _installAttempted = false;
   int _generation = 0, _choiceGeneration = 0;
+  bool _localDiagnostics = false;
+  int _diagnosticGeneration = 0;
+  final _diagnosticCounts = <(MetaLifecycleEvent, MetaLifecycleStage), int>{};
   ({String event, bool accepted})? _lastDelivery;
   int? _activationAttempt;
   Future<void>? _initialization, _activeRun;
@@ -226,6 +271,50 @@ class MetaLifecycleController extends ChangeNotifier {
       RegExp(r'^[0-9a-fA-F]{32}$').hasMatch(clientToken) &&
       _native.available;
   bool get needsChoice => available && !loading && !_hasChoice;
+
+  bool get localDiagnosticsEnabled =>
+      _localDiagnostics &&
+      _consent &&
+      !_disposed &&
+      !kIsWeb &&
+      defaultTargetPlatform == TargetPlatform.android;
+
+  int diagnosticCount(MetaLifecycleEvent event, MetaLifecycleStage stage) =>
+      localDiagnosticsEnabled ? (_diagnosticCounts[(event, stage)] ?? 0) : 0;
+
+  void setLocalDiagnostics(bool enabled) {
+    if (_disposed || enabled == _localDiagnostics) return;
+    if (enabled &&
+        (!available ||
+            !_consent ||
+            kIsWeb ||
+            defaultTargetPlatform != TargetPlatform.android)) {
+      return;
+    }
+    _clearDiagnostics();
+    _localDiagnostics = enabled;
+    notifyListeners();
+  }
+
+  void _clearDiagnostics() {
+    _diagnosticGeneration++;
+    _localDiagnostics = false;
+    _diagnosticCounts.clear();
+  }
+
+  bool _count(
+    int? diagnosticGeneration,
+    MetaLifecycleEvent event,
+    MetaLifecycleStage stage,
+  ) {
+    if (diagnosticGeneration != _diagnosticGeneration ||
+        !localDiagnosticsEnabled) {
+      return false;
+    }
+    final key = (event, stage);
+    _diagnosticCounts[key] = (_diagnosticCounts[key] ?? 0) + 1;
+    return true;
+  }
 
   String get _prefix => 'dopmi.$namespace.metaLifecycle.$_appId';
   String get _consentKey => '$_prefix.$metaLifecycleNoticeVersion.consent';
@@ -280,6 +369,7 @@ class MetaLifecycleController extends ChangeNotifier {
     ++_generation;
     final choiceGeneration = ++_choiceGeneration;
     _consent = false;
+    _clearDiagnostics();
     _lastDelivery = null;
     if (!value) _installClosed = true;
     _cancelPending();
@@ -336,51 +426,78 @@ class MetaLifecycleController extends ChangeNotifier {
 
   Future<void> foreground() async {
     final generation = _generation;
+    final diagnostics = localDiagnosticsEnabled ? _diagnosticGeneration : null;
     _foreground = true;
     await initialize();
     if (!_current(generation) || _debounced()) return;
     final active = _activeRun;
     if (active != null) {
-      _queuedForeground = true;
+      _queuedForeground = (diagnostics: diagnostics);
       return active;
     }
-    _queuedForeground = false;
-    final pending = _measureForeground(generation);
+    _queuedForeground = null;
+    final pending = _measureForeground(generation, diagnostics);
     _activeRun = pending;
     return pending.whenComplete(() {
       if (identical(_activeRun, pending)) {
         _activeRun = null;
-        _queuedForeground = false;
+        _queuedForeground = null;
       }
     });
   }
 
-  Future<void> _measureForeground(int generation) async {
+  Future<void> _measureForeground(int generation, int? diagnostics) async {
     final before = _activationAttempt;
-    await _measure(generation);
+    await _measure(generation, diagnostics);
+    final queued = _queuedForeground;
     if (_current(generation) &&
-        _queuedForeground &&
+        queued != null &&
         !_debounced() &&
         _activationAttempt == before) {
       // One overlapping resume may have arrived before a native read canceled
       // by an inactive transition completed. Re-evaluate once, never loop or
       // replay a persisted/ambiguous activation attempt.
-      _queuedForeground = false;
-      await _measure(generation);
+      _queuedForeground = null;
+      await _measure(generation, queued.diagnostics);
     }
   }
 
-  Future<void> _measure(int generation) async {
+  Future<void> _measure(int generation, int? diagnostics) async {
     try {
       if (!await _gate(generation)) return;
-      final context = await _native.readContext().timeout(
-        const Duration(seconds: 15),
-        onTimeout: () {
-          _native.cancel();
-          return null;
-        },
-      );
-      if (context == null || !_current(generation)) return;
+      MetaLifecycleContext? context;
+      try {
+        context = await _native.readContext().timeout(
+          const Duration(seconds: 15),
+          onTimeout: () {
+            _native.cancel();
+            return null;
+          },
+        );
+      } catch (_) {
+        // Native failures supply no usable context for this run.
+      }
+      if (!_current(generation)) return;
+      final considerInstall =
+          _firstSession && !_installClosed && !_installAttempted;
+      if (context == null) {
+        if (considerInstall) {
+          _count(
+            diagnostics,
+            MetaLifecycleEvent.install,
+            MetaLifecycleStage.missingContext,
+          );
+        }
+        if (_count(
+          diagnostics,
+          MetaLifecycleEvent.activation,
+          MetaLifecycleStage.missingContext,
+        )) {
+          notifyListeners();
+        }
+        return;
+      }
+      if (context.platform != 'android') diagnostics = null;
       final common = {
         'access_token': '$_appId|$clientToken',
         'application_tracking_enabled': '1',
@@ -388,21 +505,27 @@ class MetaLifecycleController extends ChangeNotifier {
         'advertiser_id': context.advertisingId,
         'extinfo': jsonEncode(context.extinfo),
       };
-      if (_firstSession &&
-          !_installClosed &&
-          !_installAttempted &&
-          context.installEligible) {
+      if (considerInstall && context.installEligible) {
         _installAttempted = true;
         if (!await preferences.setBool(_installKey, true)) return;
         if (!await _gate(generation)) return;
-        await _post(generation, {...common, 'event': 'MOBILE_APP_INSTALL'});
+        await _post(generation, diagnostics, MetaLifecycleEvent.install, {
+          ...common,
+          'event': 'MOBILE_APP_INSTALL',
+        });
+      } else if (_count(
+        diagnostics,
+        MetaLifecycleEvent.install,
+        MetaLifecycleStage.ineligibleInstall,
+      )) {
+        notifyListeners();
       }
       if (!_current(generation) || _debounced()) return;
       final at = _clock().millisecondsSinceEpoch;
       _activationAttempt = at;
       if (!await preferences.setInt(_activationKey, at)) return;
       if (!await _gate(generation)) return;
-      await _post(generation, {
+      await _post(generation, diagnostics, MetaLifecycleEvent.activation, {
         ...common,
         'event': 'CUSTOM_APP_EVENTS',
         'custom_events': jsonEncode([
@@ -414,31 +537,59 @@ class MetaLifecycleController extends ChangeNotifier {
     }
   }
 
-  Future<void> _post(int generation, Map<String, String> fields) async {
+  Future<MetaLifecycleOutcome> _send(Map<String, String> fields) async {
+    final transport = _transport;
+    if (transport is MetaLifecycleOutcomeTransport) {
+      return transport.postWithOutcome(_endpoint, fields);
+    }
+    // A legacy sender reports acceptance only. False includes ambiguous I/O.
+    return await transport.post(_endpoint, fields)
+        ? MetaLifecycleOutcome.accepted
+        : MetaLifecycleOutcome.indeterminate;
+  }
+
+  Future<void> _post(
+    int generation,
+    int? diagnostics,
+    MetaLifecycleEvent event,
+    Map<String, String> fields,
+  ) async {
     if (!_current(generation)) return;
-    var accepted = false;
+    var outcome = MetaLifecycleOutcome.indeterminate;
     try {
-      accepted = await _transport
-          .post(_endpoint, fields)
-          .timeout(
-            const Duration(seconds: 6),
-            onTimeout: () {
-              _transport.cancel();
-              return false;
-            },
-          );
+      final delivery = _send(fields);
+      if (_count(diagnostics, event, MetaLifecycleStage.attempted)) {
+        notifyListeners();
+      }
+      outcome = await delivery.timeout(
+        const Duration(seconds: 6),
+        onTimeout: () {
+          _transport.cancel();
+          return MetaLifecycleOutcome.indeterminate;
+        },
+      );
     } catch (_) {
       // Attempt markers are retained: an uncertain delivery must not be replayed.
     }
-    if (_current(generation)) {
-      _lastDelivery = (event: fields['event']!, accepted: accepted);
-      notifyListeners();
+    final current = _current(generation);
+    if (current) {
+      _lastDelivery = (
+        event: fields['event']!,
+        accepted: outcome == MetaLifecycleOutcome.accepted,
+      );
     }
+    final stage = switch (outcome) {
+      MetaLifecycleOutcome.accepted => MetaLifecycleStage.accepted,
+      MetaLifecycleOutcome.rejected => MetaLifecycleStage.rejected,
+      MetaLifecycleOutcome.indeterminate => MetaLifecycleStage.indeterminate,
+    };
+    final counted = _count(diagnostics, event, stage);
+    if (current || counted) notifyListeners();
   }
 
   void _cancelPending() {
     _activeRun = null;
-    _queuedForeground = false;
+    _queuedForeground = null;
     _native.cancel();
     _transport.cancel();
   }
@@ -458,6 +609,7 @@ class MetaLifecycleController extends ChangeNotifier {
     _generation++;
     _choiceGeneration++;
     _consent = false;
+    _clearDiagnostics();
     _lastDelivery = null;
     _cancelPending();
     _transport.dispose();

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -16,6 +17,7 @@ const usageAnalyticsOptInKey = 'dopmi.usageAnalyticsOptIn';
 class OnboardingMeasurementDraft {
   bool? google;
   bool meta = true, details = false, busy = false, choseMetaHere = false;
+  bool localDiagnostics = false;
 }
 
 class OnboardingAnalytics extends ConsumerStatefulWidget {
@@ -54,21 +56,29 @@ class _OnboardingAnalyticsState extends ConsumerState<OnboardingAnalytics> {
       draft.google = false;
       draft.meta = false;
     }
+    if (!allowMeta) draft.localDiagnostics = false;
     // Existing installation decisions are only changed in Account & privacy.
     if (meta != null &&
         meta.available &&
-        (meta.needsChoice ||
-            (draft.choseMetaHere && meta.consent != allowMeta))) {
+        (meta.needsChoice || draft.choseMetaHere)) {
       try {
-        await meta.setConsent(allowMeta);
-        draft.choseMetaHere = true;
-        if (allowMeta &&
+        final saveChoice = meta.needsChoice || meta.consent != allowMeta;
+        if (saveChoice) {
+          await meta.setConsent(allowMeta);
+          draft.choseMetaHere = true;
+        }
+        if (mounted && allowMeta && meta.consent) {
+          meta.setLocalDiagnostics(draft.localDiagnostics);
+        }
+        if (saveChoice &&
+            allowMeta &&
             mounted &&
             WidgetsBinding.instance.lifecycleState ==
                 AppLifecycleState.resumed) {
           unawaited(meta.foreground());
         }
       } catch (_) {
+        draft.localDiagnostics = false;
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
@@ -199,8 +209,37 @@ class _OnboardingAnalyticsState extends ConsumerState<OnboardingAnalytics> {
                             value: canChooseMeta ? draft.meta : savedMeta,
                             onChanged: draft.busy || !canChooseMeta
                                 ? null
-                                : (v) => setState(() => draft.meta = v == true),
+                                : (v) => setState(() {
+                                    draft.meta = v == true;
+                                    if (!draft.meta) {
+                                      draft.localDiagnostics = false;
+                                    }
+                                  }),
                           ),
+                          if (canChooseMeta &&
+                              !kIsWeb &&
+                              defaultTargetPlatform == TargetPlatform.android)
+                            CheckboxListTile(
+                              contentPadding: EdgeInsets.zero,
+                              controlAffinity: ListTileControlAffinity.leading,
+                              key: const ValueKey(
+                                'onboarding-local-diagnostics',
+                              ),
+                              title: const Text(
+                                'Diagnóstico local de instalaciones y aperturas',
+                                style: copy,
+                              ),
+                              subtitle: const Text(
+                                'Muestra los contadores de esta sesión solo en este dispositivo. '
+                                'Puedes consultarlos o apagarlos en Cuenta y privacidad.',
+                              ),
+                              value: draft.localDiagnostics,
+                              onChanged: draft.busy || !draft.meta
+                                  ? null
+                                  : (v) => setState(
+                                      () => draft.localDiagnostics = v == true,
+                                    ),
+                            ),
                           const Text(
                             'Puedes activar o desactivar cada proveedor en Perfil → Cuenta y privacidad.',
                             style: TextStyle(
