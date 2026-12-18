@@ -213,6 +213,69 @@ void main() {
     );
   }
 
+  for (final succeeds in [true, false]) {
+    testWidgets(
+      'onboarding disposal during consent persistence (success: $succeeds)',
+      (tester) async {
+        final previous = SharedPreferencesStorePlatform.instance;
+        final blockedWrite = Completer<void>();
+        final storage = _FailOffStore()..holdOn = blockedWrite;
+        SharedPreferences.resetStatic();
+        SharedPreferencesStorePlatform.instance = storage;
+        addTearDown(() {
+          SharedPreferencesStorePlatform.instance = previous;
+          SharedPreferences.resetStatic();
+        });
+        final prefs = await SharedPreferences.getInstance();
+        final native = _AvailableNative();
+        final transport = _AcceptingTransport();
+        final controller = _OnboardingController(prefs, native, transport);
+        addTearDown(controller.dispose);
+        await controller.initialize();
+        final draft = OnboardingMeasurementDraft();
+        var continued = false;
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              installationPreferencesProvider.overrideWithValue(prefs),
+              metaLifecycleControllerProvider.overrideWithValue(controller),
+            ],
+            child: MaterialApp(
+              home: OnboardingAnalytics(
+                header: const SizedBox.shrink(),
+                draft: draft,
+                onContinue: (_) => continued = true,
+              ),
+            ),
+          ),
+        );
+        await tap(tester, 'Ver detalles y personalizar');
+        await tap(tester, 'Diagnóstico local de instalaciones y aperturas');
+        await tap(tester, 'Aceptar y continuar');
+        await storage.onStarted.future;
+        expect(draft.localDiagnostics, isTrue);
+        await tester.pumpWidget(const SizedBox.shrink());
+        if (succeeds) {
+          blockedWrite.complete();
+        } else {
+          blockedWrite.completeError(StateError('synthetic storage error'));
+        }
+        await tester.pumpAndSettle();
+        expect(controller.consent, succeeds);
+        expect(controller.localDiagnosticsEnabled, isFalse);
+        expect(controller.foregroundCalls, 0);
+        expect(native.reads, 0);
+        expect(transport.events, isEmpty);
+        expect(draft.localDiagnostics, isFalse);
+        expect(draft.busy, isFalse);
+        expect(continued, isFalse);
+        expect(tester.takeException(), isNull);
+      },
+      variant: const TargetPlatformVariant({TargetPlatform.android}),
+      skip: kIsWeb,
+    );
+  }
+
   testWidgets(
     'failed OFF remains visible and can persist OFF without re-enabling',
     (tester) async {

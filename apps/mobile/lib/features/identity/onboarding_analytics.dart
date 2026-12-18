@@ -46,6 +46,7 @@ class _OnboardingAnalyticsState extends ConsumerState<OnboardingAnalytics> {
   }
 
   Future<void> _finish(bool accept) async {
+    final draft = widget.draft;
     if (draft.busy) return;
     setState(() => draft.busy = true);
     final meta = ref.read(metaLifecycleControllerProvider);
@@ -99,7 +100,11 @@ class _OnboardingAnalyticsState extends ConsumerState<OnboardingAnalytics> {
     } catch (_) {
       // This cache cannot authorize measurement or block registration.
     }
-    if (!mounted) return;
+    if (!mounted) {
+      draft.busy = false;
+      draft.localDiagnostics = false;
+      return;
+    }
     setState(() => draft.busy = false);
     widget.onContinue(google);
   }

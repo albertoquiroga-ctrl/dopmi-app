@@ -188,10 +188,14 @@ class MetaLifecycleHttpTransport implements MetaLifecycleOutcomeTransport {
         }
         final result = jsonDecode(utf8.decode(bytes));
         if (result is Map) {
-          if (result['error'] != null ||
-              result.containsKey('drop_reason') ||
-              result['success'] == false) {
+          if (result['error'] != null || result['success'] == false) {
             return MetaLifecycleOutcome.rejected;
+          }
+          if (result.containsKey('drop_reason')) {
+            final reason = result['drop_reason'];
+            return reason is String && reason.trim().isNotEmpty
+                ? MetaLifecycleOutcome.rejected
+                : MetaLifecycleOutcome.indeterminate;
           }
           if (result['success'] == true) return MetaLifecycleOutcome.accepted;
         }
