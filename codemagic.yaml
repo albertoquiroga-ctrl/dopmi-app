@@ -199,14 +199,36 @@ workflows:
           unset DOPMI_GUARDIAN_ACCEPTANCE_BUILD
           BUILD_NUMBER=$((PROJECT_BUILD_NUMBER + 231))
           if [ "${DOPMI_TEAM_SIGNING:-false}" = true ]; then
-            test "$CM_PROJECT_ID" = '6b230ebd607a9b1f1d715321'
+            fail_team_signing() {
+              printf 'Android team signing: %s.\n' "$1" >&2
+              exit 1
+            }
+            test "${CM_PROJECT_ID:-}" = '6b230ebd607a9b1f1d715321' ||
+              fail_team_signing 'unexpected Codemagic application'
+            test "${DOPMI_ANDROID_QA_BUNDLE_ONLY:-}" = true ||
+              fail_team_signing 'private bundle mode is required'
+            # Codemagic omits CM_REPO_SLUG for custom-source apps. The checked-out
+            # repository must always have the same allowed origin.
+            repo_url=$(git remote get-url origin 2>/dev/null) ||
+              fail_team_signing 'checkout origin is unavailable'
+            case "${repo_url%.git}" in
+              https://github.com/albertoquiroga-ctrl/dopmi-app|git@github.com:albertoquiroga-ctrl/dopmi-app) ;;
+              *) fail_team_signing 'unexpected checkout origin' ;;
+            esac
+            case "${CM_REPO_SLUG:-}" in
+              ''|albertoquiroga-ctrl/dopmi-app) ;;
+              *) fail_team_signing 'unexpected Codemagic repository slug' ;;
+            esac
+            [[ "${DOPMI_SOURCE_SHA:-}" =~ ^[a-f0-9]{40}$ ]] &&
+              test "${CM_COMMIT:-}" = "$DOPMI_SOURCE_SHA" &&
+              test "$(git rev-parse HEAD)" = "$DOPMI_SOURCE_SHA" ||
+              fail_team_signing 'commit does not match the frozen source'
             # The new team starts its own counter. Use the number frozen by R04.
-            test "$DOPMI_ANDROID_QA_BUNDLE_ONLY" = true
-            test "$CM_REPO_SLUG" = 'albertoquiroga-ctrl/dopmi-app'
-            test "$CM_COMMIT" = "$DOPMI_SOURCE_SHA"
-            test "$(git rev-parse HEAD)" = "$DOPMI_SOURCE_SHA"
-            [[ "$DOPMI_VERSION_CODE" =~ ^[1-9][0-9]{2,8}$ ]] && test "$DOPMI_VERSION_CODE" -gt 493 || exit 1
-            [[ "$RELEASE_NAME" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || exit 1
+            [[ "${DOPMI_VERSION_CODE:-}" =~ ^[1-9][0-9]{2,8}$ ]] &&
+              test "$DOPMI_VERSION_CODE" -gt 493 ||
+              fail_team_signing 'invalid version code'
+            [[ "${RELEASE_NAME:-}" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] ||
+              fail_team_signing 'invalid release name'
             BUILD_NUMBER=$DOPMI_VERSION_CODE
             umask 077
             keydir=$(mktemp -d)
@@ -218,7 +240,8 @@ workflows:
             python3 -c 'import base64,os; open(os.environ["CM_KEYSTORE_PATH"],"xb").write(base64.b64decode(os.environ["DOPMI_UPLOAD_JKS_B64"],validate=True))'
             unset DOPMI_UPLOAD_JKS_B64 DOPMI_UPLOAD_PASSWORD
             fingerprint=$(keytool -exportcert -keystore "$CM_KEYSTORE_PATH" -alias "$CM_KEY_ALIAS" -storepass:env CM_KEYSTORE_PASSWORD | shasum -a 256 | cut -d ' ' -f1)
-            test "$fingerprint" = '6d8783e1dbc975dc1da9407e8756053096bd608fb8b3ea33cc5f521771d61ea2'
+            test "$fingerprint" = '6d8783e1dbc975dc1da9407e8756053096bd608fb8b3ea33cc5f521771d61ea2' ||
+              fail_team_signing 'upload certificate does not match Play'
           elif [ -n "${DOPMI_UPLOAD_JKS_B64:-}" ] || [ "${CM_PROJECT_ID:-}" = '6b230ebd607a9b1f1d715321' ]; then
             exit 1
           fi

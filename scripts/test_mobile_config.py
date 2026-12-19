@@ -487,6 +487,55 @@ class MobileConfigTests(unittest.TestCase):
                          "jarsigner -verify", 'test "$signed" = "$fingerprint"', "trap "):
             self.assertIn(required, shared)
 
+    def test_team_signing_verifies_checkout_when_custom_source_omits_slug(self):
+        git = shutil.which("git")
+        bash = shutil.which("bash")
+        if os.name == "nt" and git:
+            git_bash = Path(git).parents[1] / "bin" / "bash.exe"
+            bash = str(git_bash) if git_bash.is_file() else None
+        if not git or not bash:
+            self.skipTest("Git and Bash are needed to exercise the signing preflight")
+
+        recipe = (Path(__file__).resolve().parents[1] / "codemagic.yaml").read_text(encoding="utf-8")
+        shared = codemagic_workflow(recipe, "android-guardian-internal")
+        preflight = shared.split("        script: &android-signed-bundle |\n", 1)[1]
+        preflight = preflight.split("            umask 077", 1)[0] + "\nfi\n"
+        env = {key: value for key, value in os.environ.items()
+               if key.upper() in {"PATH", "SYSTEMROOT", "WINDIR", "TEMP", "TMP"}}
+        with tempfile.TemporaryDirectory() as directory:
+            def run_git(*args):
+                return subprocess.run([git, *args], cwd=directory, env=env, check=True,
+                                      capture_output=True, text=True).stdout.strip()
+
+            run_git("init", "--quiet")
+            run_git("-c", "user.name=Dopmi Test", "-c", "user.email=test@example.invalid",
+                    "commit", "--allow-empty", "--quiet", "-m", "Signing fixture")
+            sha = run_git("rev-parse", "HEAD")
+            expected_origin = "https://github.com/albertoquiroga-ctrl/dopmi-app.git"
+            run_git("remote", "add", "origin", expected_origin)
+            env.update(PROJECT_BUILD_NUMBER="1", CM_PROJECT_ID="6b230ebd607a9b1f1d715321",
+                       DOPMI_TEAM_SIGNING="true", DOPMI_ANDROID_QA_BUNDLE_ONLY="true",
+                       CM_COMMIT=sha, DOPMI_SOURCE_SHA=sha, DOPMI_VERSION_CODE="494",
+                       RELEASE_NAME="2.3.28")
+            cases = (
+                (expected_origin, {}, None),
+                (expected_origin, {"CM_REPO_SLUG": "albertoquiroga-ctrl/dopmi-app"}, None),
+                ("https://github.com/other/app", {}, "unexpected checkout origin"),
+                (expected_origin, {"CM_REPO_SLUG": "other/app"}, "unexpected Codemagic repository slug"),
+                (expected_origin, {"CM_PROJECT_ID": "wrong-app"}, "unexpected Codemagic application"),
+                (expected_origin, {"CM_COMMIT": "0" * 40}, "commit does not match"),
+                (expected_origin, {"DOPMI_VERSION_CODE": "493"}, "invalid version code"),
+            )
+            for origin, overrides, reason in cases:
+                with self.subTest(origin=origin, overrides=overrides):
+                    run_git("remote", "set-url", "origin", origin)
+                    result = subprocess.run([bash, "--noprofile", "--norc", "-s"], input=preflight,
+                                            cwd=directory, env={**env, **overrides},
+                                            capture_output=True, text=True)
+                    self.assertEqual(result.returncode, int(reason is not None), result.stderr)
+                    if reason is not None:
+                        self.assertIn(reason, result.stderr)
+
     def test_meta_lifecycle_qa_bundle_cannot_auto_publish(self):
         codemagic = (Path(__file__).resolve().parents[1] / "codemagic.yaml").read_text(encoding="utf-8")
         qa_id = "android-meta-lifecycle-qa-bundle"
