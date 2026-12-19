@@ -143,6 +143,7 @@ class _Server {
         };
       }
     }
+    if (result is http.Response) return result;
     return http.Response(
       jsonEncode(result),
       200,
@@ -178,6 +179,45 @@ void main() {
     transport = AdoptionMeasurementConsent(client);
   });
   tearDown(() => client.dispose());
+
+  const termsMessage = 'Acepta el aviso de desarrollo desde tu perfil';
+  void rejectChoiceRead(String code, String message) {
+    server.readOverride = (request) async => http.Response(
+      jsonEncode({'code': code, 'message': message}),
+      400,
+      headers: {'content-type': 'application/json'},
+      request: request,
+    );
+  }
+
+  test('recognizes the legal prerequisite returned by the state RPC', () async {
+    rejectChoiceRead('22023', termsMessage);
+    await expectLater(
+      transport.read(_alice),
+      throwsA(isA<UsageAnalyticsTermsRequired>()),
+    );
+    expect(server.reads, hasLength(1));
+    expect(server.writes, isEmpty);
+  });
+
+  for (final (code, message) in [
+    ('22023', 'Aceptación legal inválida'),
+    ('42501', termsMessage),
+  ]) {
+    test('preserves the PostgREST state error "$code: $message"', () async {
+      rejectChoiceRead(code, message);
+      await expectLater(
+        transport.read(_alice),
+        throwsA(
+          isA<PostgrestException>()
+              .having((error) => error.code, 'code', code)
+              .having((error) => error.message, 'message', message),
+        ),
+      );
+      expect(server.reads, hasLength(1));
+      expect(server.writes, isEmpty);
+    });
+  }
 
   test(
     'choice state distinguishes no decision from legacy OFF revision zero',
