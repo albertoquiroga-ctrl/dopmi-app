@@ -34,8 +34,12 @@ String? chatPushNotificationId(Map<String, dynamic> data) {
 }
 
 class ChatPushController extends ChangeNotifier with WidgetsBindingObserver {
-  ChatPushController(this.client, this.preferences, this.namespace)
-    : messaging = FirebaseMessaging.instance;
+  ChatPushController(
+    this.client,
+    this.preferences,
+    this.namespace, {
+    FirebaseMessaging? messaging,
+  }) : messaging = messaging ?? FirebaseMessaging.instance;
 
   final SupabaseClient client;
   final SharedPreferences preferences;
@@ -184,13 +188,15 @@ class ChatPushController extends ChangeNotifier with WidgetsBindingObserver {
       _notify();
       return;
     }
+    bool cancelled() => _disposed || _owner != owner || _signingOut == owner;
+    var rollbackAutoInit = false;
     try {
       final allowed =
           await client
               .rpc('dopmi_chat_push_available')
               .timeout(const Duration(seconds: 5)) ==
           true;
-      if (_owner != owner || _signingOut == owner) return;
+      if (cancelled()) return;
       _availableOwner = allowed ? owner : null;
       if (!allowed || preferences.getBool(_choiceKey(owner)) != true) {
         if (previous == owner) await _disable(owner);
@@ -198,10 +204,12 @@ class ChatPushController extends ChangeNotifier with WidgetsBindingObserver {
       }
 
       var settings = await messaging.getNotificationSettings();
+      if (cancelled()) return;
       if (requestPermission &&
           settings.authorizationStatus != AuthorizationStatus.authorized) {
         settings = await messaging.requestPermission();
       }
+      if (cancelled()) return;
       if (settings.authorizationStatus != AuthorizationStatus.authorized) {
         if (requestPermission) {
           _message = 'Permite las notificaciones de Dopmi en los ajustes del teléfono.';
@@ -211,36 +219,42 @@ class ChatPushController extends ChangeNotifier with WidgetsBindingObserver {
         return;
       }
       if (_ios) {
+        // With auto-init off, FlutterFire defers APNs registration. Reading
+        // the token alone never starts it. Only start after both opt-ins.
+        if (!messaging.isAutoInitEnabled) {
+          rollbackAutoInit = true;
+          await messaging.setAutoInitEnabled(true);
+        }
+        // A saved opt-in can start APNs on the first launch after an upgrade.
+        final attempts = requestPermission || rollbackAutoInit ? 8 : 1;
         String? apns;
-        for (
-          var attempt = 0;
-          attempt < (requestPermission ? 8 : 1);
-          attempt++
-        ) {
-          if (_owner != owner || _signingOut == owner) return;
+        for (var attempt = 0; attempt < attempts; attempt++) {
+          if (cancelled()) return;
           apns = await messaging.getAPNSToken();
           if (apns != null) break;
-          if (requestPermission) {
+          if (attempt + 1 < attempts) {
             await Future<void>.delayed(const Duration(seconds: 1));
           }
         }
         if (apns == null) throw StateError('missing_apns_token');
       }
 
-      if (_owner != owner || _signingOut == owner) return;
+      if (cancelled()) return;
       final storage = SecureSessionStorage.storage;
       final id = await storage.read(key: _installationKey) ?? const Uuid().v4();
       await storage.write(key: _installationKey, value: id);
       await preferences.setString(_lastOwnerKey, owner);
+      if (cancelled()) return;
       final token = await messaging.getToken().timeout(
         const Duration(seconds: 8),
       );
-      if (_owner != owner || _signingOut == owner) return;
+      if (cancelled()) return;
       if (token == null) throw StateError('missing_fcm_token');
       final registered = await _register(id, token);
-      if (_owner != owner || _signingOut == owner) return;
+      if (cancelled()) return;
       if (!registered) throw StateError('push_registration_unavailable');
-      await messaging.setAutoInitEnabled(true);
+      if (!_ios) await messaging.setAutoInitEnabled(true);
+      rollbackAutoInit = false;
       _registeredOwner = owner;
       _message = null;
     } catch (_) {
@@ -248,6 +262,9 @@ class ChatPushController extends ChangeNotifier with WidgetsBindingObserver {
         _message = 'No pudimos activar los avisos. Intenta de nuevo.';
       }
     } finally {
+      if (rollbackAutoInit) {
+        await messaging.setAutoInitEnabled(false).catchError((Object _) {});
+      }
       _notify();
     }
   }

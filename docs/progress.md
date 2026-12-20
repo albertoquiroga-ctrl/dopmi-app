@@ -11242,3 +11242,11 @@ El titular dio prioridad a los avisos de chat para la próxima versión integrab
 Preparación sobre la revisión de firma del equipo `1a8ccb42` y el cambio de chat `aee62277`. La lista de pruebas conserva la importación de Tienda y las dos suites de avisos. El candidato iOS congelado queda intacto.
 
 El acceso a TEST quedó verificado después de ese corte. [Recibo de las dos cuentas de QA](https://github.com/albertoquiroga-ctrl/dopmi-operaciones/issues/15#issuecomment-7812065812). Sigue pendiente la recepción en los dos sistemas.
+
+## 20 de diciembre de 2026 · Alta de avisos en iOS
+
+En [TestFlight 494](https://github.com/albertoquiroga-ctrl/dopmi-operaciones/issues/15#issuecomment-7893735810) el iPad abrió la aplicación, pero el alta falló antes de llegar al registro de la instalación. El cliente consultaba el token ocho veces con el inicio automático desactivado. FlutterFire 16.7.0 difiere en ese caso la solicitud a APNs. [R04 registró la prueba fallida](https://github.com/albertoquiroga-ctrl/dopmi-operaciones/issues/15#issuecomment-7893790289).
+
+En iOS se inicia el registro después de comprobar disponibilidad, elección de la cuenta y permiso del sistema. Se espera el token también al recuperar una elección guardada tras actualizar. Un fallo o una salida durante el alta revierten el inicio provisional. Android conserva su orden. La prueba del identificador opaco omitía el arranque real del cliente. El nuevo doble de mensajería reproduce la espera sin registro y conserva ese caso en la suite.
+
+Dos pruebas reprodujeron el fallo antes del cambio. Después pasaron los 11 casos de chat push, el análisis de los tres archivos y 51 pruebas de configuración móvil. El doble no acredita entrega en un equipo. La verificación del sucesor requiere dos cuentas sintéticas en producción restringida, alta en el iPad, aviso genérico con la aplicación cerrada y la pantalla bloqueada en ambas direcciones, apertura del hilo, denegación, baja, salida y cambio de cuenta. Pendientes la distribución del sucesor por R04 y la activación general.
