@@ -24,6 +24,8 @@ class _Messaging extends Fake implements FirebaseMessaging {
   final calls = <String>[];
   bool allowed = true;
   bool failToken = false;
+  bool failDisable = false;
+  VoidCallback? onEnable;
   bool alreadyAllowed = false;
   bool delayedToken = false;
   VoidCallback? onPermission;
@@ -59,6 +61,8 @@ class _Messaging extends Fake implements FirebaseMessaging {
   @override
   Future<void> setAutoInitEnabled(bool enabled) async {
     calls.add('init:$enabled');
+    if (enabled) onEnable?.call();
+    if (!enabled && failDisable) throw StateError('Failed to stop');
     isAutoInitEnabled = enabled;
   }
 
@@ -94,7 +98,21 @@ void main() {
   late _Messaging messaging;
   late ChatPushController push;
   late bool eligible;
+  late String account;
   late List<Map<String, dynamic>> registrations;
+  const pendingKey = 'dopmi.fixture.chatPush.pendingAutoInit';
+
+  Future<void> refresh() async {
+    final refreshed = Completer<void>();
+    void done() => refreshed.complete();
+    push.addListener(done);
+    push.refresh();
+    try {
+      await refreshed.future.timeout(const Duration(seconds: 5));
+    } finally {
+      push.removeListener(done);
+    }
+  }
 
   setUp(() async {
     debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
@@ -103,6 +121,7 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     messaging = _Messaging();
     eligible = true;
+    account = actor;
     registrations = [];
     final client = SupabaseClient(
       'http://127.0.0.1:54321',
@@ -112,7 +131,9 @@ void main() {
         final path = request.url.path;
         Object result;
         if (path.startsWith('/auth/')) {
-          result = session();
+          final fixture = session();
+          fixture['user']['id'] = account;
+          result = fixture;
         } else if (path.endsWith('/dopmi_chat_push_available')) {
           result = eligible;
         } else if (path.endsWith('/dopmi_set_chat_push_installation')) {
@@ -175,10 +196,7 @@ void main() {
       await push.preferences.setBool('dopmi.fixture.$actor.chatPush', true);
       messaging.alreadyAllowed = true;
       messaging.delayedToken = true;
-      final refreshed = Completer<void>();
-      push.addListener(() => refreshed.complete());
-      push.refresh();
-      await refreshed.future.timeout(const Duration(seconds: 5));
+      await refresh();
       expect(messaging.calls, ['init:true', 'apns', 'apns', 'fcm', 'register']);
       expect(push.enabled(actor), isTrue);
     },
@@ -188,10 +206,7 @@ void main() {
     'iOS permission alone cannot opt a user in to chat notifications',
     () async {
       messaging.alreadyAllowed = true;
-      final refreshed = Completer<void>();
-      push.addListener(() => refreshed.complete());
-      push.refresh();
-      await refreshed.future.timeout(const Duration(seconds: 5));
+      await refresh();
       expect(messaging.calls, isEmpty);
       expect(registrations, isEmpty);
     },
@@ -233,6 +248,59 @@ void main() {
     expect(messaging.calls, ['permission', 'fcm', 'register', 'init:true']);
     expect(registrations.single['p_platform'], 'android');
   });
+
+  test('iOS records provisional startup before APNs and commits only after registration', () async {
+    bool? provisional;
+    messaging.onEnable = () {
+      provisional = push.preferences.getBool(pendingKey);
+    };
+    await push.setEnabled(actor, true);
+    expect(provisional, isTrue);
+    expect(push.preferences.containsKey(pendingKey), isFalse);
+    expect(push.enabled(actor), isTrue);
+  });
+
+  test('restart without a session clears an interrupted APNs startup without a token', () async {
+    await push.preferences.setBool(pendingKey, true);
+    messaging.isAutoInitEnabled = true;
+    await push.client.auth.signOut(scope: SignOutScope.local);
+    await refresh();
+    expect(messaging.calls, ['init:false']);
+    expect(push.preferences.containsKey(pendingKey), isFalse);
+    expect(registrations, isEmpty);
+  });
+
+  test('a new account cannot inherit a failed rollback', () async {
+    messaging.failToken = true;
+    messaging.failDisable = true;
+    await push.setEnabled(actor, true);
+    expect(push.preferences.getBool(pendingKey), isTrue);
+    expect(messaging.isAutoInitEnabled, isTrue);
+    messaging.failDisable = false;
+    messaging.calls.clear();
+    account = '00000000-0000-4000-8000-000000000009';
+    await push.client.auth.signInWithPassword(
+      email: 'second@example.test',
+      password: 'synthetic',
+    );
+    expect(push.client.auth.currentUser?.id, account);
+    await refresh();
+    expect(messaging.calls, ['init:false']);
+    expect(messaging.isAutoInitEnabled, isFalse);
+    expect(push.preferences.containsKey(pendingKey), isFalse);
+    expect(registrations, isEmpty);
+  });
+
+  test(
+    'an unowned iOS auto-init is disabled before checking eligibility',
+    () async {
+      messaging.isAutoInitEnabled = true;
+      eligible = false;
+      await refresh();
+      expect(messaging.calls, ['init:false']);
+      expect(registrations, isEmpty);
+    },
+  );
 
   test(
     'logout during the system prompt prevents APNs initialization',

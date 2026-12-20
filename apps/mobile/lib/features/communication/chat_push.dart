@@ -61,6 +61,7 @@ class ChatPushController extends ChangeNotifier with WidgetsBindingObserver {
 
   String get _installationKey => 'dopmi.$namespace.chatPush.installation';
   String get _lastOwnerKey => 'dopmi.$namespace.chatPush.lastOwner';
+  String get _pendingInitKey => 'dopmi.$namespace.chatPush.pendingAutoInit';
   String _choiceKey(String owner) => 'dopmi.$namespace.$owner.chatPush';
   String? get _owner => client.auth.currentSession?.user.id;
   bool get _ios => defaultTargetPlatform == TargetPlatform.iOS;
@@ -176,8 +177,23 @@ class ChatPushController extends ChangeNotifier with WidgetsBindingObserver {
     unawaited(_serialized(() => _sync()).catchError((Object _) {}));
   }
 
+  // Firebase persists auto-init across launches. An interrupted APNs request
+  // may have no token to delete and no installation to revoke yet.
+  Future<void> _resetInterruptedInit() async {
+    if (!_ios) return;
+    final pending = preferences.getBool(_pendingInitKey) == true;
+    if (pending ||
+        (preferences.getString(_lastOwnerKey) == null &&
+            messaging.isAutoInitEnabled)) {
+      await messaging.setAutoInitEnabled(false);
+      if (pending) await preferences.remove(_pendingInitKey);
+    }
+  }
+
   Future<void> _sync({bool requestPermission = false}) async {
     final owner = _owner;
+    await _resetInterruptedInit();
+    if (_disposed || owner != _owner) return;
     final previous = preferences.getString(_lastOwnerKey);
     if (previous != null && previous != owner) {
       await _retireDevice();
@@ -222,7 +238,11 @@ class ChatPushController extends ChangeNotifier with WidgetsBindingObserver {
         // With auto-init off, FlutterFire defers APNs registration. Reading
         // the token alone never starts it. Only start after both opt-ins.
         if (!messaging.isAutoInitEnabled) {
+          if (!await preferences.setBool(_pendingInitKey, true)) {
+            throw StateError('push_start_not_saved');
+          }
           rollbackAutoInit = true;
+          if (cancelled()) return;
           await messaging.setAutoInitEnabled(true);
         }
         // A saved opt-in can start APNs on the first launch after an upgrade.
@@ -243,7 +263,9 @@ class ChatPushController extends ChangeNotifier with WidgetsBindingObserver {
       final storage = SecureSessionStorage.storage;
       final id = await storage.read(key: _installationKey) ?? const Uuid().v4();
       await storage.write(key: _installationKey, value: id);
-      await preferences.setString(_lastOwnerKey, owner);
+      if (!await preferences.setString(_lastOwnerKey, owner)) {
+        throw StateError('push_owner_not_saved');
+      }
       if (cancelled()) return;
       final token = await messaging.getToken().timeout(
         const Duration(seconds: 8),
@@ -254,7 +276,9 @@ class ChatPushController extends ChangeNotifier with WidgetsBindingObserver {
       if (cancelled()) return;
       if (!registered) throw StateError('push_registration_unavailable');
       if (!_ios) await messaging.setAutoInitEnabled(true);
+      if (rollbackAutoInit) await preferences.remove(_pendingInitKey);
       rollbackAutoInit = false;
+      if (cancelled()) return;
       _registeredOwner = owner;
       _message = null;
     } catch (_) {
@@ -263,7 +287,8 @@ class ChatPushController extends ChangeNotifier with WidgetsBindingObserver {
       }
     } finally {
       if (rollbackAutoInit) {
-        await messaging.setAutoInitEnabled(false).catchError((Object _) {});
+        // Leave the marker for the next sync if the native call fails.
+        await _resetInterruptedInit().catchError((Object _) {});
       }
       _notify();
     }
@@ -333,6 +358,7 @@ class ChatPushController extends ChangeNotifier with WidgetsBindingObserver {
     _pendingTap = null;
     try {
       await _serialized(() async {
+        await _resetInterruptedInit();
         if (preferences.getString(_lastOwnerKey) == owner) {
           await _disable(owner);
         }
