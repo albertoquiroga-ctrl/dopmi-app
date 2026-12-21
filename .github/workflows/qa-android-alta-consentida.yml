@@ -1,0 +1,113 @@
+name: Dopmi Android alta consentida instalada en TEST
+
+on:
+  push:
+    branches: [codex/qa-alta-android-20261221]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dopmi-qa-alta-android
+  cancel-in-progress: true
+
+jobs:
+  local-android-signup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: microsoft
+          java-version: 21
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: tools/verification/package-lock.json
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.4'
+          channel: stable
+          cache: true
+      - run: npm ci
+        working-directory: tools/verification
+      - name: Start disposable Auth and PostgreSQL with the commit migrations
+        run: |
+          set -euo pipefail
+          test -f supabase/migrations/20261120210928_adoption_measurement_consent_revision.sql
+          test -f supabase/migrations/20261121062012_usage_analytics_choice.sql
+          sed -i 's/^port = 54324$/port = 15424/' supabase/config.toml
+          tools/verification/node_modules/.bin/supabase start --exclude imgproxy,postgres-meta,studio,edge-runtime,logflare,vector,supavisor > "$RUNNER_TEMP/qa-alta-supabase-start.log" 2>&1
+          tools/verification/node_modules/.bin/supabase status --output json > "$RUNNER_TEMP/qa-alta-supabase.json"
+      - name: Seed loopback identities and build an isolated debug APK
+        run: |
+          set -euo pipefail
+          python3 scripts/write-ci-firebase-config.py
+          python3 - <<'PY'
+          import json
+          import os
+          import secrets
+          from pathlib import Path
+          from urllib.request import Request, urlopen
+
+          temp = Path(os.environ['RUNNER_TEMP'])
+          status = json.loads((temp / 'qa-alta-supabase.json').read_text())
+          api = status['API_URL']
+          if api != 'http://127.0.0.1:54321':
+              raise SystemExit('QA requires the disposable loopback API')
+          service = status['SERVICE_ROLE_KEY']
+          password = 'Qa9' + secrets.token_hex(16)
+          for fixture in ('on', 'off', 'early'):
+              request = Request(api + '/auth/v1/admin/users', data=json.dumps({
+                  'email': f'alta-qa-{fixture}@example.test',
+                  'password': password,
+                  'email_confirm': True,
+              }).encode(), headers={
+                  'apikey': service,
+                  'Authorization': 'Bearer ' + service,
+                  'Content-Type': 'application/json',
+              })
+              with urlopen(request, timeout=15) as response:
+                  if not json.load(response).get('id'):
+                      raise SystemExit('Synthetic account was not created')
+          (temp / 'qa-alta-android-config.json').write_text(json.dumps({
+              'DOPMI_ENVIRONMENT': 'test',
+              'SUPABASE_URL': api,
+              'SUPABASE_PUBLISHABLE_KEY': status['ANON_KEY'],
+              'DOPMI_QA_FIXTURE_PASSWORD': password,
+          }))
+          manifest = Path('apps/mobile/android/app/src/debug/AndroidManifest.xml')
+          # This is the disposable build directory. Source and release stay intact.
+          manifest.write_text(manifest.read_text().replace(
+              '</manifest>', '    <application android:usesCleartextTraffic="true" />\n</manifest>',
+          ))
+          PY
+          cd apps/mobile
+          flutter pub get
+          dart format --output=none --set-exit-if-changed tool/qa_alta_consentida_android.dart
+          flutter build apk --debug --target-platform android-x64 \
+            --target tool/qa_alta_consentida_android.dart \
+            --dart-define-from-file="$RUNNER_TEMP/qa-alta-android-config.json"
+      - name: Enable hardware acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Run the installed APK against disposable TEST
+        uses: reactivecircus/android-emulator-runner@4c44018e59b437e86cdfc41da381398f93ed8808 # v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: default
+          emulator-options: -no-window -no-snapshot -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          disable-animations: true
+          script: bash tools/verification/qa-android-alta-consentida.sh
+      - name: Stop disposable services
+        if: always()
+        run: |
+          rm -f -- "$RUNNER_TEMP/qa-alta-supabase.json" "$RUNNER_TEMP/qa-alta-supabase-start.log" "$RUNNER_TEMP/qa-alta-android-config.json"
+          if test -x tools/verification/node_modules/.bin/supabase; then
+            tools/verification/node_modules/.bin/supabase stop --no-backup
+          fi
