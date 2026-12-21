@@ -356,6 +356,7 @@ class MeasurementController extends ChangeNotifier {
       UsageAnalyticsChoice? remote;
       var pendingChoice = false;
       var reviewChoice = false;
+      var termsRequired = false;
       if (analyticsChoices != null && value != null) {
         // Never turn a restored preference into a new ON write. In particular,
         // a remote OFF/revision0 must survive reinstall and another phone.
@@ -380,6 +381,10 @@ class MeasurementController extends ChangeNotifier {
               throw StateError('analytics_preference_not_saved');
             }
           }
+        } on UsageAnalyticsTermsRequired {
+          invalidateMessageConsent();
+          allowed = false;
+          termsRequired = true;
         } catch (_) {
           // Uncertain state permits normal product use, with measurement OFF.
           invalidateMessageConsent();
@@ -422,12 +427,21 @@ class MeasurementController extends ChangeNotifier {
         return;
       }
       if (diagnosticsAllowed) _installErrorHandler();
+      // An auth notification can precede legal acceptance on a new account.
+      // Only a later, newly confirmed signup with effective consent qualifies.
+      final beforeFirstSignup =
+          termsRequired &&
+          savedAnalytics == null &&
+          (_owner != value || _analyticsChoice == null) &&
+          _confirmedSignupActor == null;
       _owner = value;
       _analyticsAllowed = allowed;
       _analyticsChoice = remote;
       _analyticsChoicePending = pendingChoice;
       _analyticsChoiceReview = reviewChoice;
-      if (!pendingChoice && !allowed) _discardConfirmedSignup(value);
+      if (!pendingChoice && !allowed && !beforeFirstSignup) {
+        _discardConfirmedSignup(value);
+      }
       diagnosticsEnabled = diagnosticsAllowed;
       lastAnalyticsEvent = null;
       lastAnalyticsResult = null;
@@ -707,9 +721,12 @@ class MeasurementController extends ChangeNotifier {
   /// Enabling optional analytics later never reconstructs a past signup.
   Future<void> confirmedSignup(String actor) {
     if (_signupDisposed ||
-        !preferencesReadyFor(actor) ||
-        hasLocalAnalyticsVeto(actor) ||
+        _requestedOwner != actor ||
         _confirmedSignupActor == actor) {
+      return Future.value();
+    }
+    if (!preferencesReadyFor(actor) || hasLocalAnalyticsVeto(actor)) {
+      _discardConfirmedSignup(actor);
       return Future.value();
     }
     _confirmedSignupActor = actor;

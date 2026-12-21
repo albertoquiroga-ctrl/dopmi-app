@@ -10,7 +10,7 @@ import 'usage_analytics_choice_test.dart' show ChoiceStore;
 
 void main() {
   late SharedPreferences preferences;
-  late ChoiceStore store;
+  late _SignupChoiceStore store;
   late AnalyticsSpy analytics;
   late MeasurementController controller;
   late Completer<void> consent, consentStarted;
@@ -23,7 +23,7 @@ void main() {
     holdConsent = false;
     SharedPreferences.setMockInitialValues({});
     preferences = await SharedPreferences.getInstance();
-    store = ChoiceStore();
+    store = _SignupChoiceStore();
     analytics = AnalyticsSpy();
     controller = MeasurementController(
       preferences,
@@ -43,6 +43,111 @@ void main() {
   tearDown(() {
     if (!disposed) controller.dispose();
   });
+
+  Future<void> startWithChoiceReadError(Object error) async {
+    store.readError = error;
+    await controller.owner('two');
+    expect(controller.analyticsConsentCurrent, isFalse);
+    expect(analytics.enableHistory, isNot(contains(true)));
+    expect(analytics.events, isEmpty);
+    expect(store.writes, isEmpty);
+  }
+
+  Future<void> acceptInitialAnalytics() async {
+    store.readError = null;
+    final saved = await store.save('two', true, 0);
+    expect(saved.applied, isTrue);
+    await controller.owner('two', refresh: true);
+    expect(
+      controller.hasCurrentAnalyticsGrant('two', saved.state.revision),
+      isTrue,
+    );
+    expect(analytics.events, isEmpty);
+  }
+
+  test(
+    'repeated initial terms prerequisites permit one future consented signup',
+    () async {
+      await startWithChoiceReadError(const UsageAnalyticsTermsRequired());
+      await controller.owner('two', refresh: true);
+      expect(controller.analyticsConsentCurrent, isFalse);
+      expect(analytics.events, isEmpty);
+      await acceptInitialAnalytics();
+
+      await Future.wait([
+        controller.confirmedSignup('two'),
+        controller.confirmedSignup('two'),
+      ]);
+      await controller.owner('two', refresh: true);
+      await controller.confirmedSignup('two');
+      expect(analytics.events, ['sign_up_completed']);
+    },
+  );
+
+  test(
+    'a signup confirmed before the first grant cannot be replayed',
+    () async {
+      await startWithChoiceReadError(const UsageAnalyticsTermsRequired());
+      await controller.confirmedSignup('two');
+      expect(analytics.events, isEmpty);
+
+      await acceptInitialAnalytics();
+      await controller.confirmedSignup('two');
+      expect(analytics.events, isEmpty);
+    },
+  );
+
+  test(
+    'a confirmation during the initial choice read cannot be replayed',
+    () async {
+      final read = Completer<UsageAnalyticsChoice>();
+      store.pendingRead = read;
+      store.readStarted = Completer<void>();
+      final loading = controller.owner('two');
+      await store.readStarted!.future;
+      expect(controller.loading, isTrue);
+      final confirmation = controller.confirmedSignup('two');
+      expect(analytics.events, isEmpty);
+
+      read.completeError(const UsageAnalyticsTermsRequired());
+      await Future.wait([loading, confirmation]);
+      store.pendingRead = null;
+      expect(controller.analyticsConsentCurrent, isFalse);
+      await acceptInitialAnalytics();
+      await controller.confirmedSignup('two');
+      expect(analytics.events, isEmpty);
+    },
+  );
+
+  test(
+    'a terms failure after a known grant closes signup eligibility',
+    () async {
+      await acceptInitialAnalytics();
+      store.readError = const UsageAnalyticsTermsRequired();
+      await controller.owner('two', refresh: true);
+      expect(controller.analyticsConsentCurrent, isFalse);
+      expect(analytics.events, isEmpty);
+
+      store.readError = null;
+      await controller.owner('two', refresh: true);
+      expect(
+        controller.hasCurrentAnalyticsGrant('two', store.state.revision),
+        isTrue,
+      );
+      await controller.confirmedSignup('two');
+      expect(analytics.events, isEmpty);
+    },
+  );
+
+  test(
+    'an unrelated initial read failure keeps signup closed for the session',
+    () async {
+      await startWithChoiceReadError(StateError('network'));
+      await acceptInitialAnalytics();
+      await controller.confirmedSignup('two');
+      expect(analytics.events, isEmpty);
+    },
+  );
 
   test(
     'signup without optional analytics is not backfilled by enabling it later',
@@ -348,6 +453,16 @@ void main() {
       expect(failing.attempts, 1);
     },
   );
+}
+
+class _SignupChoiceStore extends ChoiceStore {
+  Object? readError;
+
+  @override
+  Future<UsageAnalyticsChoice> read(String owner) {
+    final error = readError;
+    return error == null ? super.read(owner) : Future.error(error);
+  }
 }
 
 class SignupFailureAnalytics extends AnalyticsSpy {

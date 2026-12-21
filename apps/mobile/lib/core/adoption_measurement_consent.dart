@@ -44,10 +44,20 @@ class AdoptionMeasurementConsent implements UsageAnalyticsChoiceStore {
         client.auth.currentSession?.user.id != owner) {
       throw StateError('analytics_owner_changed');
     }
-    final state = await client
-        .rpc('dopmi_adoption_measurement_state')
-        .setHeader('Authorization', 'Bearer ${session.accessToken}')
-        .timeout(timeout);
+    final Object? state;
+    try {
+      state = await client
+          .rpc('dopmi_adoption_measurement_state')
+          .setHeader('Authorization', 'Bearer ${session.accessToken}')
+          .timeout(timeout);
+    } on PostgrestException catch (error) {
+      if (client.auth.currentSession?.user.id == owner &&
+          error.code == '22023' &&
+          error.message == 'Acepta el aviso de desarrollo desde tu perfil') {
+        throw const UsageAnalyticsTermsRequired();
+      }
+      rethrow;
+    }
     if (client.auth.currentSession?.user.id != owner) {
       throw StateError('analytics_owner_changed');
     }
