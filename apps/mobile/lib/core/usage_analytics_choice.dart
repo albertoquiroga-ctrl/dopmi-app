@@ -5,6 +5,11 @@ const adopterMessageAnalyticsNotice =
     'la primera vez que respondes a un mensaje del rescatista. Dopmi no adjunta a estos eventos '
     'identificadores de tu cuenta, de la mascota ni de la conversación.';
 
+/// The authenticated account cannot read a choice until it accepts its terms.
+class UsageAnalyticsTermsRequired implements Exception {
+  const UsageAnalyticsTermsRequired();
+}
+
 class UsageAnalyticsChoice {
   const UsageAnalyticsChoice({
     required this.hasChoice,
