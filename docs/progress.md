@@ -1,3 +1,9 @@
+## 22 de diciembre de 2026 — Los mensajes de seguimiento no ocultan la ficha
+
+El titular [aclaró el criterio](product-decisions.md#22-de-diciembre-de-2026--sólo-el-primer-contacto-de-cada-persona-inicia-el-plazo). La migración incremental toma el primer mensaje de cada persona sobre esa mascota. PGlite reprodujo dos fallos con la regla anterior y pasó los nueve recorridos con la corrección. En el recorrido sintético, la ficha siguió visible en detalle y catálogo al dejar un seguimiento en visto, se ocultó a las 120 horas de una primera consulta sin respuesta y se mostró de nuevo al contestar.
+
+[Seguimiento de entrega](https://github.com/albertoquiroga-ctrl/dopmi-operaciones/issues/19). Pendientes la comprobación en TEST y la aplicación autorizada en producción. Docker local no estaba disponible. La función se reemplaza conservando los contratos que usan las versiones instaladas.
+
 ## 10 de diciembre de 2026 — Visibilidad de adopción tras cinco días sin respuesta
 
 El titular confirmó que la ficha reaparece al cerrarse el último chat en que se podía contestar. Los nueve recorridos de la regla pasaron en PostgreSQL, incluido el cierre de uno o dos chats, el plazo de una consulta que sigue abierta y el caso de un destinatario con cuenta suspendida. El CI del producto `3e21ff89cd2a85911dc3a45c46f7e8d18e1e4c5e` aprobó las cuatro comprobaciones. [Ejecución](https://github.com/albertoquiroga-ctrl/dopmi-app/actions/runs/48653654372)

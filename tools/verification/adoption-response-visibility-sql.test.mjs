@@ -109,29 +109,40 @@ test('only an inquiry starts the clock, including confirmed contact; more questi
   assert.equal(await isPublic(pet), false);
 });
 
-test('answering any interested person restores only that pet and a later inquiry starts a new cycle', async () => {
+test('an answer restores only that pet; only a first inquiry from a new person starts the next cycle', async () => {
   const luna = await listing('Luna'), sol = await listing('Sol');
   const lunaFirst = await emptyThread(first, luna), lunaSecond = await emptyThread(second, luna);
-  const silent = await emptyThread(viewer, luna), solFirst = await emptyThread(first, sol);
+  const lunaNew = await emptyThread(viewer, luna), solFirst = await emptyThread(first, sol);
   const old = await message(first, lunaFirst, '¿Cómo adopto a Luna?');
   await ageMessage(old, '20 days');
   const recent = await message(second, lunaSecond, '¿Qué edad tiene Luna?');
   await ageMessage(recent, '18 days');
   const other = await message(first, solFirst, '¿Cómo adopto a Sol?');
   await ageMessage(other, '17 days');
-  await message(owner, silent, 'Hola, ¿hay alguna pregunta?');
+  await ageMessage(await message(owner, lunaNew, 'Hola, ¿hay alguna pregunta?'), '12 days');
   assert.equal(await isPublic(luna), false, 'the recipient never asked a question');
   assert.equal(await isPublic(sol), false);
   const reply = await message(owner, lunaSecond, 'Luna tiene dos años.');
   await ageMessage(reply, '10 days');
   assert.equal(await isPublic(luna), true);
   assert.equal(await isPublic(sol), false);
-  const followup = await message(first, lunaFirst, '¿Cuándo puedo conocerla?');
-  await ageMessage(followup, '10 days');
-  assert.equal(await isPublic(luna), true, 'a question sharing the last reply timestamp does not start a new cycle');
-  await ageMessage(followup, '6 days');
-  assert.equal(await isPublic(luna), false);
-  await message(owner, lunaFirst, 'Puedes conocerla el sábado.');
+  await ageMessage(await message(second, lunaSecond, 'Gracias, ¿cuándo puedo conocerla?'), '7 days');
+  await actor(owner);
+  await db.query('select public.dopmi_read_thread($1)', [lunaSecond]);
+  assert.equal(await isPublic(luna), true, 'leaving a follow-up on read does not hide Luna');
+  assert.ok((await value('select public.dopmi_catalog() value')).items.some(row => row.id === luna.id));
+  await ageMessage(await message(first, lunaFirst, '¿Todavía sigue en adopción?'), '6 days');
+  assert.equal(await isPublic(luna), true, 'a person who already asked before the reply is not a new person');
+
+  const inquiry = await message(viewer, lunaNew, '¿Cómo puedo conocer a Luna?');
+  await ageMessage(inquiry, '10 days');
+  assert.equal(await isPublic(luna), true, 'an inquiry at the reply timestamp does not start a new cycle');
+  await ageMessage(inquiry, '119 hours 59 minutes');
+  assert.equal(await isPublic(luna), true);
+  await message(viewer, lunaNew, '¿Me puedes compartir más detalles?');
+  await ageMessage(inquiry, '120 hours');
+  assert.equal(await isPublic(luna), false, 'a follow-up does not extend a new person’s original deadline');
+  await message(owner, lunaNew, 'Puedes conocerla el sábado.');
   assert.equal(await isPublic(luna), true);
   assert.equal(await isPublic(sol), false);
 });
@@ -199,6 +210,7 @@ test('after an old thread closes, the remaining inquiry uses its own original fi
 test('a valid answer still counts after its conversation closes', async () => {
   const pet = await listing('Mora');
   const answered = await emptyThread(first, pet), open = await emptyThread(second, pet);
+  const newContact = await emptyThread(viewer, pet);
   await ageMessage(await message(first, answered, '¿Qué edad tiene Mora?'), '20 days');
   await ageMessage(await message(second, open, '¿Cómo es su carácter?'), '18 days');
   assert.equal(await isPublic(pet), false);
@@ -206,6 +218,8 @@ test('a valid answer still counts after its conversation closes', async () => {
   await closeThread(owner, answered);
   assert.equal(await isPublic(pet), true);
   await ageMessage(await message(second, open, '¿Podría visitarla?'), '6 days');
+  assert.equal(await isPublic(pet), true);
+  await ageMessage(await message(viewer, newContact, '¿Cómo adopto a Mora?'), '6 days');
   assert.equal(await isPublic(pet), false);
 });
 
@@ -227,6 +241,9 @@ test('a hidden pet is unavailable across public surfaces and new contacts; owner
   await db.query('select public.dopmi_set_favorite($1,true)', [pet.id]);
   assert.equal((await value('select public.dopmi_match_favorites() value')).items[0].id, pet.id);
   assert.equal(await visiblePhoto(pet), true);
+  await db.exec('reset role');
+  const inquiry = await value("select id value from public.dopmi_messages where thread_id=$1 and origin='automatic_greeting'", [thread]);
+  await ageMessage(inquiry, '7 days');
   await ageMessage(await message(first, thread, '¿Luna sigue en adopción?'), '6 days');
   for (const id of [null, viewer]) {
     await actor(id);

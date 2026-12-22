@@ -1,8 +1,12 @@
+## 22 de diciembre de 2026 — Sólo el primer contacto de cada persona inicia el plazo
+
+Después de una respuesta de la rescatista, el siguiente plazo de 120 horas empieza cuando alguien pregunta por esa mascota por primera vez. Una persona que ya había preguntado puede enviar mensajes de seguimiento y la rescatista puede dejarlos en visto sin que esos mensajes oculten la ficha. Si la primera consulta de esa persona sigue pendiente, conserva su plazo original. La aclaración aplica por mascota.
+
 ## 10 de diciembre de 2026 — Cinco días sin respuesta sobre una mascota
 
 El titular decidió que el plazo se cuenta por mascota. Desde la primera consulta de un adoptante, la rescatista tiene cinco días completos para responder a cualquiera de las personas que preguntaron por esa mascota. Las consultas posteriores no alargan el plazo. Al cumplirse las 120 horas sin respuesta, los adoptantes dejan de ver la ficha.
 
-Responder en una conversación sobre esa misma mascota vuelve a hacerla visible si sigue publicada y su cuenta cumple las condiciones habituales. Una nueva consulta después de esa respuesta inicia otro plazo. El saludo que el adoptante confirma al contactar pide información sobre la mascota y cuenta como consulta. Visitar la ficha, guardarla, abrir un chat vacío o leer un mensaje no inicia el plazo. Cada mascota tiene su propio historial. [Seguimiento de la entrega](https://github.com/albertoquiroga-ctrl/dopmi-operaciones/issues/19)
+Responder en una conversación sobre esa misma mascota vuelve a hacerla visible si sigue publicada y su cuenta cumple las condiciones habituales. El siguiente plazo se rige por la aclaración del 22 de diciembre. El saludo que el adoptante confirma al contactar pide información sobre la mascota y cuenta como consulta. Visitar la ficha, guardarla, abrir un chat vacío o leer un mensaje no inicia el plazo. Cada mascota tiene su propio historial. [Seguimiento de la entrega](https://github.com/albertoquiroga-ctrl/dopmi-operaciones/issues/19)
 
 El titular confirmó que, si se cierra el último chat con una consulta pendiente o ya no queda nadie a quien la rescatista pueda contestar, la ficha vuelve a mostrarse. Si queda otra consulta en un chat abierto con un adoptante activo, se respeta la fecha en que esa persona preguntó. Las respuestas anteriores siguen contando aunque después se cierre el chat donde se enviaron.
 
