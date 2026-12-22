@@ -1,5 +1,7 @@
 ## 22 de diciembre de 2026 — Sólo el primer contacto de cada persona inicia el plazo
 
+El objetivo es que los adoptantes encuentren mascotas que probablemente siguen disponibles y tengan buenas posibilidades de recibir respuesta al contactar. Cinco días sin atender a ninguna persona nueva, cuando hay consultas pendientes, pueden indicar que la mascota dejó de estar disponible y la rescatista aún no lo ha declarado.
+
 Después de una respuesta de la rescatista, el siguiente plazo de 120 horas empieza cuando alguien pregunta por esa mascota por primera vez. Una persona que ya había preguntado puede enviar mensajes de seguimiento y la rescatista puede dejarlos en visto sin que esos mensajes oculten la ficha. Si la primera consulta de esa persona sigue pendiente, conserva su plazo original. La aclaración aplica por mascota.
 
 ## 10 de diciembre de 2026 — Cinco días sin respuesta sobre una mascota
