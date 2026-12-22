@@ -218,30 +218,29 @@ jobs:
       - name: Start local Auth, PostgreSQL, Storage, Realtime and test mail
         run: |
           python3 - <<'PY'
+          from contextlib import ExitStack
           from pathlib import Path
+          import os
           import re
           import socket
 
           config = Path('supabase/config.toml')
           text = config.read_text(encoding='utf-8')
-          # The tests discover this port from `supabase status`.
-          for port in range(15424, 15434):
-              with socket.socket() as probe:
-                  try:
-                      probe.bind(('0.0.0.0', port))
-                  except OSError:
-                      continue
-                  break
-          else:
-              raise SystemExit('No free port for the local test mailbox')
-          updated, count = re.subn(
-              r'(?m)(^\[local_smtp\]\nenabled = true\nport = )\d+$',
-              lambda match: f'{match[1]}{port}',
-              text,
-          )
-          if count != 1:
-              raise SystemExit('Expected one local SMTP port in Supabase config')
-          config.write_text(updated, encoding='utf-8')
+          ports = {}
+          with ExitStack() as probes:
+              for section in ('api', 'db', 'local_smtp'):
+                  probe = probes.enter_context(socket.socket())
+                  probe.bind(('0.0.0.0', 0))
+                  port = probe.getsockname()[1]
+                  ports[section] = port
+                  pattern = rf'(?m)(^\[{section}\]\n(?:^(?!\[)[^\n]*\n)*?^port = )\d+$'
+                  text, count = re.subn(pattern, lambda match: f'{match[1]}{port}', text)
+                  if count != 1:
+                      raise SystemExit(f'Expected one port for {section} in Supabase config')
+              config.write_text(text, encoding='utf-8')
+              with Path(os.environ['GITHUB_ENV']).open('a', encoding='utf-8') as environment:
+                  environment.write(f"DOPMI_CI_API_PORT={ports['api']}\n")
+                  environment.write(f"DOPMI_CI_DATABASE_PORT={ports['db']}\n")
           PY
           tools/verification/node_modules/.bin/supabase start --exclude imgproxy,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
       - name: Prepare temporary local test configuration

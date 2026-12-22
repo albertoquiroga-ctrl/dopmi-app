@@ -28,11 +28,19 @@ void main() {
       database.port == 54382 &&
       (configuredContainer == null ||
           configuredContainer == 'supabase_db_dopmi-dde1');
+  final ciApiPort = int.tryParse(
+    Platform.environment['DOPMI_CI_API_PORT'] ?? '54321',
+  );
+  final ciDatabasePort = int.tryParse(
+    Platform.environment['DOPMI_CI_DATABASE_PORT'] ?? '54322',
+  );
   final githubCi =
       Platform.environment['GITHUB_ACTIONS'] == 'true' &&
       configuredContainer == 'supabase_db_dopmi' &&
-      api.port == 54321 &&
-      database.port == 54322;
+      api.hasPort &&
+      database.hasPort &&
+      api.port == ciApiPort &&
+      database.port == ciDatabasePort;
   if (api.scheme != 'http' ||
       !['127.0.0.1', 'localhost'].contains(api.host) ||
       api.userInfo.isNotEmpty ||
