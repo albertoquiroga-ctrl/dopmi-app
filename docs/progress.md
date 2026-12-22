@@ -2,7 +2,9 @@
 
 El titular [aclaró el criterio](product-decisions.md#22-de-diciembre-de-2026--sólo-el-primer-contacto-de-cada-persona-inicia-el-plazo). La migración incremental toma el primer mensaje de cada persona sobre esa mascota. PGlite reprodujo dos fallos con la regla anterior y pasó los nueve recorridos con la corrección. En el recorrido sintético, la ficha siguió visible en detalle y catálogo al dejar un seguimiento en visto, se ocultó a las 120 horas de una primera consulta sin respuesta y se mostró de nuevo al contestar.
 
-[Seguimiento de entrega](https://github.com/albertoquiroga-ctrl/dopmi-operaciones/issues/19). Pendientes la comprobación en TEST y la aplicación autorizada en producción. Docker local no estaba disponible. La función se reemplaza conservando los contratos que usan las versiones instaladas.
+El mismo recorrido pasó contra PostgreSQL real en [CI del SHA `adcbe0d1`](https://github.com/albertoquiroga-ctrl/dopmi-app/actions/runs/51133263109/job/157909333157). La tarea de integración de identidad y adopción se detuvo antes de ejecutar sus pruebas porque el puerto local 54322 ya estaba ocupado. GitHub permite reintentar esa tarea cuando termine la ejecución. Docker local no estaba disponible. [Seguimiento de entrega](https://github.com/albertoquiroga-ctrl/dopmi-operaciones/issues/19#issuecomment-7962359451).
+
+Pendientes la comprobación en TEST y la aplicación autorizada en producción. La función se reemplaza conservando los contratos que usan las versiones instaladas.
 
 ## 10 de diciembre de 2026 — Visibilidad de adopción tras cinco días sin respuesta
 
